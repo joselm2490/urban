@@ -20,7 +20,7 @@
             Envía y rastrea tus paquetes en toda Venezuela
           </h1>
           <p class="text-sm sm:text-base text-sky-100/90 max-w-xl leading-relaxed">
-            Envíos nacionales <strong>Prepagados</strong> y <strong>COD (Cobro en Destino)</strong> con retiro en oficina, cálculo volumétrico transparente, tarifas en USD convertidas a tasa oficial BCV y seguimiento en mapa interactivo en tiempo real.
+            Envíos nacionales <strong>Prepagados</strong> y <strong>COD (Cobro en Destino)</strong> con retiro en oficina, tarifas claras por peso en kilos y zona, precios en USD convertidos a tasa oficial BCV y seguimiento en mapa interactivo en tiempo real.
           </p>
 
           <div class="flex flex-wrap items-center gap-5 pt-2 text-xs font-bold text-sky-100">
@@ -112,7 +112,7 @@
           <div class="text-[11px] font-extrabold uppercase tracking-wider text-sky-700">Cotizador Instantáneo</div>
           <h2 class="text-2xl font-black text-slate-900 mt-1 leading-tight">CALCULAR UN PRECIO</h2>
           <p class="text-xs sm:text-sm text-slate-600 mt-3 leading-relaxed">
-            Calcula tu tarifa nacional según el peso real o volumétrico <span class="font-mono text-xs">(L×A×H / 5000)</span>, seguro de mercancía, cobro en destino (COD) y distancia real en USD y Bolívares.
+            Calcula tu tarifa nacional según el peso en kilos y la zona de destino, con seguro de mercancía, cobro en destino (COD), IVA y franqueo postal en USD y Bolívares.
           </p>
         </div>
         <div class="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between text-xs font-extrabold uppercase tracking-wide" style="color:#006BB1;">
@@ -232,65 +232,43 @@
           <div class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-800 flex items-center justify-center mb-4">
             <span class="material-symbols-outlined text-2xl">deployed_code</span>
           </div>
-          <h3 class="text-lg font-black text-slate-900 uppercase">Peso Volumétrico y Seguro</h3>
+          <h3 class="text-lg font-black text-slate-900 uppercase">Tarifas por Peso y Seguro</h3>
           <p class="text-sm text-slate-600 mt-2 leading-relaxed">
-            Comparamos el peso real y el volumétrico <span class="font-mono text-xs">(L×A×H / 5000)</span> tomando el mayor, con seguro de envío según el valor declarado de tu mercancía.
+            Cotiza de forma transparente solo por los kilogramos de tu paquete según la zona nacional, con protección de encomienda sobre el valor declarado.
           </p>
         </div>
         <a href="{% url 'logistics:public_price_calculator' %}" class="mt-6 inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wide" style="color:#006BB1;">
-          Calcular peso volumétrico <span class="material-symbols-outlined text-base">chevron_right</span>
+          Calcular tarifa por peso <span class="material-symbols-outlined text-base">chevron_right</span>
         </a>
       </div>
     </div>
   </section>
 
-  <!-- National Coverage & Mobile Driver App Banner -->
+  <!-- National Coverage Section -->
   <section id="empresas" class="bg-white border-t border-slate-200 py-16">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-      <div class="lg:col-span-7 space-y-5">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 text-center space-y-6">
+      <div class="space-y-3">
         <span class="text-xs font-extrabold uppercase tracking-widest" style="color:#006BB1;">Cobertura en Todo el País</span>
         <h2 class="text-3xl font-black text-slate-900 leading-tight">
           Red Nacional de Oficinas URBAN
         </h2>
-        <p class="text-sm text-slate-600 max-w-xl">
+        <p class="text-sm text-slate-600 max-w-2xl mx-auto">
           Contamos con <strong>{{ total_branches }} oficinas activas</strong> distribuidas en <strong>{{ states_count }} estados</strong>, tarifas transparentes en USD y Bolívares, guías con código QR y seguimiento en vivo desde que consignas tu paquete hasta su retiro.
         </p>
-
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
-          <div class="bg-slate-50 rounded-2xl p-5 border border-slate-200 text-center">
-            <div class="text-3xl font-black" style="color:#006BB1;">{{ total_branches }}</div>
-            <div class="text-xs font-bold text-slate-600 mt-1">Oficinas Activas</div>
-          </div>
-          <div class="bg-slate-50 rounded-2xl p-5 border border-slate-200 text-center">
-            <div class="text-3xl font-black text-emerald-600">{{ states_count }}</div>
-            <div class="text-xs font-bold text-slate-600 mt-1">Estados Cubiertos</div>
-          </div>
-          <div class="bg-slate-50 rounded-2xl p-5 border border-slate-200 text-center">
-            <div class="text-3xl font-black text-sky-600">100%</div>
-            <div class="text-xs font-bold text-slate-600 mt-1">Rastreo en Vivo</div>
-          </div>
-        </div>
       </div>
 
-      <div class="lg:col-span-5">
-        <div class="rounded-3xl p-8 text-white shadow-2xl space-y-5" style="background: linear-gradient(135deg, #006BB1 0%, #052c52 100%);">
-          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 border border-white/25 text-sky-100 text-xs font-bold">
-            <span class="material-symbols-outlined text-sm text-emerald-300">smartphone</span>
-            Vista Móvil para Repartidores
-          </div>
-          <h3 class="text-2xl font-black leading-tight">APLICACIÓN MÓVIL PARA MAYOR COMODIDAD</h3>
-          <p class="text-xs sm:text-sm text-sky-100 leading-relaxed">
-            Los repartidores acceden a su ruta del día en el mapa, navegan a cada dirección y confirman entregas con <strong>firma digital en pantalla</strong> y <strong>foto comprobante</strong>.
-          </p>
-          <div class="flex flex-wrap gap-3 pt-2">
-            <a href="{% url 'demo_quick_login' 'driver' %}" class="btn-ridery-mint px-5 py-2.5 text-xs inline-flex items-center gap-1.5">
-              <span class="material-symbols-outlined text-base">delivery_dining</span>
-              Probar Vista Repartidor
-            </a>
-            <a href="{% url 'login' %}" class="px-5 py-2.5 rounded-full bg-white/15 hover:bg-white/25 text-white text-xs font-bold border border-white/25 transition">
-              Acceso 1-Clic por Rol
-            </a>
-          </div>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2 max-w-3xl mx-auto">
+        <div class="bg-slate-50 rounded-2xl p-6 border border-slate-200 text-center">
+          <div class="text-3xl font-black" style="color:#006BB1;">{{ total_branches }}</div>
+          <div class="text-xs font-bold text-slate-600 mt-1">Oficinas Activas</div>
+        </div>
+        <div class="bg-slate-50 rounded-2xl p-6 border border-slate-200 text-center">
+          <div class="text-3xl font-black text-emerald-600">{{ states_count }}</div>
+          <div class="text-xs font-bold text-slate-600 mt-1">Estados Cubiertos</div>
+        </div>
+        <div class="bg-slate-50 rounded-2xl p-6 border border-slate-200 text-center">
+          <div class="text-3xl font-black text-sky-600">100%</div>
+          <div class="text-xs font-bold text-slate-600 mt-1">Rastreo en Vivo</div>
         </div>
       </div>
     </div>

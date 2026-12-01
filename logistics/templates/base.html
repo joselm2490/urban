@@ -22,8 +22,8 @@
 </head>
 <body class="min-h-screen bg-background text-on-background">
   <div class="min-h-screen flex flex-col lg:flex-row">
-    <!-- Sidebar Navigation (Corporate Blue URBAN palette matching public portal) -->
-    <aside class="w-full lg:w-64 text-slate-100 flex-shrink-0 flex flex-col" style="background: linear-gradient(180deg, #004b87 0%, #052c52 100%);">
+    <!-- Sidebar Navigation (Sticky full-viewport height so user & logout are always visible) -->
+    <aside class="w-full lg:w-64 lg:sticky lg:top-0 lg:h-screen text-slate-100 flex-shrink-0 flex flex-col" style="background: linear-gradient(180deg, #004b87 0%, #052c52 100%);">
       <div class="px-5 py-4 border-b border-white/10 flex items-center justify-between">
         <a href="{% url 'logistics:dashboard' %}" class="flex items-center gap-3">
           <div class="w-9 h-9 rounded-xl flex items-center justify-center text-white font-bold shadow" style="background:#006BB1;">
@@ -113,24 +113,6 @@
           </a>
           {% endif %}
         {% endif %}
-
-        <div class="pt-3 pb-1 px-3 text-[10px] font-semibold uppercase tracking-wider text-slate-500">Portal Público</div>
-        <a href="{% url 'logistics:public_home' %}" target="_blank" class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-slate-800/80 transition">
-          <span class="material-symbols-outlined text-[20px] text-sky-400">home</span>
-          <span>Página Principal</span>
-        </a>
-        <a href="{% url 'logistics:public_price_calculator' %}" target="_blank" class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-slate-800/80 transition">
-          <span class="material-symbols-outlined text-[20px] text-sky-400">calculate</span>
-          <span>Consulta de Precios</span>
-        </a>
-        <a href="{% url 'logistics:public_tracking_search' %}" target="_blank" class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-slate-800/80 transition">
-          <span class="material-symbols-outlined text-[20px] text-cyan-400">radar</span>
-          <span>Tracking Público en Vivo</span>
-        </a>
-        <a href="{% url 'logistics:public_office_locator' %}" target="_blank" class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-slate-800/80 transition">
-          <span class="material-symbols-outlined text-[20px] text-emerald-400">location_on</span>
-          <span>Directorio de Oficinas</span>
-        </a>
       </nav>
 
       <div class="p-4 border-t border-white/10 bg-black/15">
@@ -168,6 +150,13 @@
             {% endif %}
           </div>
           {% block header_actions %}{% endblock %}
+          <form method="post" action="{% url 'logout' %}" class="inline">
+            {% csrf_token %}
+            <button type="submit" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition">
+              <span class="material-symbols-outlined text-base">logout</span>
+              <span>Cerrar Sesión</span>
+            </button>
+          </form>
         </div>
       </header>
 

@@ -7,7 +7,7 @@ from logistics.models import User, Shipment
 
 
 DEMO_ROLE_USERS = {
-    'super_admin': 'joselm2490',
+    'super_admin': 'superadmin',
     'company_admin': 'admin_express',
     'dispatcher': 'operador_express',
     'driver': 'repartidor_express',

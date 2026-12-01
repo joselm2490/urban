@@ -68,18 +68,18 @@ class Command(BaseCommand):
 
         # 3. Super Admin SaaS
         superadmin, created = User.objects.get_or_create(
-            username='joselm2490',
+            username='superadmin',
             defaults={
-                'first_name': 'José',
-                'last_name': 'Super Admin',
-                'email': 'joselm2490@gmail.com',
+                'first_name': 'Super',
+                'last_name': 'Admin',
+                'email': 'superadmin@urban.logistica',
                 'role': 'super_admin',
                 'is_staff': True,
                 'is_superuser': True,
             },
         )
         if created:
-            superadmin.set_password('Keiler*2490')
+            superadmin.set_password('Demo1234!')
             superadmin.save()
 
         # 4. Tenant #1: Envíos Express C.A. (EXP)

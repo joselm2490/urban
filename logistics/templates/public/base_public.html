@@ -55,10 +55,10 @@
           Ir a mi Panel
         </a>
         {% else %}
-        <button type="button" id="btn-open-login-modal" class="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full text-white text-xs font-extrabold uppercase tracking-wide shadow transition hover:opacity-95" style="background:#006BB1;">
+        <a href="{% url 'login' %}" class="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full text-white text-xs font-extrabold uppercase tracking-wide shadow transition hover:opacity-95" style="background:#006BB1;">
           <span class="material-symbols-outlined text-base">person</span>
           Iniciar Sesión
-        </button>
+        </a>
         {% endif %}
       </div>
     </div>
@@ -105,7 +105,7 @@
         <h4 class="font-extrabold text-white uppercase tracking-wider mb-3">Herramientas</h4>
         <ul class="space-y-2 text-slate-300">
           <li><a href="{% url 'logistics:public_tracking_search' %}" class="hover:text-white">URBAN Track (Rastreo en Vivo)</a></li>
-          <li><a href="{% url 'logistics:public_price_calculator' %}" class="hover:text-white">Consulta de Precios y Peso Volumétrico</a></li>
+          <li><a href="{% url 'logistics:public_price_calculator' %}" class="hover:text-white">Consulta de Precios y Tarifas</a></li>
           <li><a href="{% url 'logistics:public_office_locator' %}" class="hover:text-white">Encuentra tu Oficina</a></li>
           <li><a href="{% url 'login' %}" class="hover:text-white">Portal de Empresas</a></li>
         </ul>
@@ -137,75 +137,6 @@
     </div>
   </footer>
 
-  <!-- Role Area Login Modal -->
-  <div id="home-login-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/70 backdrop-blur-sm p-4">
-    <div class="bg-white rounded-3xl shadow-2xl max-w-lg w-full p-6 sm:p-7 relative text-slate-900">
-      <button type="button" id="btn-close-login-modal" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600">
-        <span class="material-symbols-outlined text-lg">close</span>
-      </button>
-
-      <div class="text-center mb-6">
-        <div class="text-xs font-extrabold uppercase tracking-widest" style="color:#006BB1;">Acceso Rápido 1-Clic</div>
-        <h3 class="text-2xl font-black text-slate-900 mt-1">INICIAR SESIÓN</h3>
-        <p class="text-xs text-slate-500 mt-1">Seleccione el área a la cual desea ingresar:</p>
-      </div>
-
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <a href="{% url 'demo_quick_login' 'company_admin' %}" class="p-4 rounded-2xl border border-slate-200 hover:border-sky-500 hover:bg-sky-50/50 transition text-left">
-          <span class="material-symbols-outlined text-2xl mb-2" style="color:#006BB1;">storefront</span>
-          <div class="font-extrabold text-sm text-slate-900">MI PANEL EMPRESA</div>
-          <div class="text-[11px] text-slate-500 mt-0.5">Admin de sucursales, tarifas y flota</div>
-        </a>
-        <a href="{% url 'demo_quick_login' 'dispatcher' %}" class="p-4 rounded-2xl border border-slate-200 hover:border-sky-500 hover:bg-sky-50/50 transition text-left">
-          <span class="material-symbols-outlined text-2xl text-emerald-600 mb-2">qr_code_2</span>
-          <div class="font-extrabold text-sm text-slate-900">TAQUILLA / ENVÍOS</div>
-          <div class="text-[11px] text-slate-500 mt-0.5">Registrar paquetes, etiquetas QR y despacho</div>
-        </a>
-        <a href="{% url 'demo_quick_login' 'driver' %}" class="p-4 rounded-2xl border border-slate-200 hover:border-sky-500 hover:bg-sky-50/50 transition text-left">
-          <span class="material-symbols-outlined text-2xl text-amber-600 mb-2">delivery_dining</span>
-          <div class="font-extrabold text-sm text-slate-900">APP REPARTIDOR</div>
-          <div class="text-[11px] text-slate-500 mt-0.5">Entregas del día y firma digital</div>
-        </a>
-        <a href="{% url 'demo_quick_login' 'super_admin' %}" class="p-4 rounded-2xl border border-slate-200 hover:border-sky-500 hover:bg-sky-50/50 transition text-left">
-          <span class="material-symbols-outlined text-2xl text-violet-600 mb-2">admin_panel_settings</span>
-          <div class="font-extrabold text-sm text-slate-900">ADMINISTRADOR GENERAL</div>
-          <div class="text-[11px] text-slate-500 mt-0.5">Gestión global de empresas y planes</div>
-        </a>
-      </div>
-
-      <div class="mt-5 pt-4 border-t border-slate-100 text-center">
-        <a href="{% url 'login' %}" class="text-xs font-bold hover:underline" style="color:#006BB1;">
-          O ingresar con usuario y contraseña →
-        </a>
-      </div>
-    </div>
-  </div>
-
-  <script>
-    (function () {
-      const modal = document.getElementById('home-login-modal');
-      const openBtn = document.getElementById('btn-open-login-modal');
-      const closeBtn = document.getElementById('btn-close-login-modal');
-      if (openBtn && modal) {
-        openBtn.addEventListener('click', () => {
-          modal.classList.remove('hidden');
-          modal.classList.add('flex');
-        });
-      }
-      if (closeBtn && modal) {
-        closeBtn.addEventListener('click', () => {
-          modal.classList.add('hidden');
-          modal.classList.remove('flex');
-        });
-        modal.addEventListener('click', (e) => {
-          if (e.target === modal) {
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
-          }
-        });
-      }
-    })();
-  </script>
   {% block extra_js %}{% endblock %}
 </body>
 </html>

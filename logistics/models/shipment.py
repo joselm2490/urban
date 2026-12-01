@@ -17,7 +17,7 @@ class Shipment(TenantScopedModel):
         ('assigned', 'Asignado a Ruta'),
         ('in_transit', 'En Tránsito Nacional'),
         ('at_destination_branch', 'Disponible para Retiro en Oficina'),
-        ('out_for_delivery', 'En Reparto Puerta a Puerta'),
+        ('out_for_delivery', 'En Ruta a Oficina Destino'),
         ('delivered', 'Entregado'),
         ('failed', 'Entrega Fallida'),
         ('cancelled', 'Cancelado'),

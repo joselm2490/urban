@@ -13,9 +13,6 @@
 
   const piecesEl = document.getElementById('pub-pieces');
   const weightEl = document.getElementById('pub-weight');
-  const lengthEl = document.getElementById('pub-length');
-  const widthEl = document.getElementById('pub-width');
-  const heightEl = document.getElementById('pub-height');
 
   const currentScope = 'national';
   let currentTenantBranches = [];
@@ -117,26 +114,11 @@
     syncSelection({ fitBounds: true });
   }
 
-  // Exact live weight preview (L*W*H/5000 + ft3 ceil*2/2)
+  // Weight-only preview (strictly real kg)
   function updateLocalWeightPreview() {
-    const pieces = Math.max(1, parseInt(piecesEl.value || '1', 10));
-    const realW = Math.max(0.1, parseFloat(weightEl.value || '0.1'));
-    const l = Math.max(0, parseFloat(lengthEl.value || '0'));
-    const w = Math.max(0, parseFloat(widthEl.value || '0'));
-    const h = Math.max(0, parseFloat(heightEl.value || '0'));
-
-    let volW = 0;
-    let billCuft = 0;
-    if (l > 0 && w > 0 && h > 0) {
-      volW = ((l * w * h) / 5000) * pieces;
-      const ft3 = (((l * 0.39370) * (w * 0.39370) * (h * 0.39370)) / 1728) * pieces;
-      billCuft = Math.ceil(ft3 * 2) / 2;
-    }
-    const chargeable = Math.max(realW, volW);
-    document.getElementById('res-vol-weight').textContent = `${volW.toFixed(2)} kg`;
-    document.getElementById('res-charge-weight').textContent = `${chargeable.toFixed(2)} kg`;
-    document.getElementById('res-weight-basis').textContent = volW > realW ? 'Aplica Peso Volumétrico' : 'Aplica Peso Real';
-    document.getElementById('res-cuft').textContent = `${billCuft.toFixed(2)} ft³`;
+    const realW = Math.max(0.01, parseFloat(weightEl.value || '0.01'));
+    const chargeEl = document.getElementById('res-charge-weight');
+    if (chargeEl) chargeEl.textContent = `${realW.toFixed(2)} kg`;
   }
 
   let debounce = null;
@@ -172,15 +154,14 @@
         body: JSON.stringify({
           tenant_id: parseInt(tenantSel.value, 10),
           shipping_scope: currentScope,
+          origin_branch_id: o.id,
+          dest_branch_id: d.id,
           origin_lat: o.lat,
           origin_lng: o.lng,
           dest_lat: d.lat,
           dest_lng: d.lng,
           pieces_count: parseInt(piecesEl.value || '1', 10),
           weight_kg: parseFloat(weightEl.value || '1'),
-          length_cm: parseFloat(lengthEl.value || '0'),
-          width_cm: parseFloat(widthEl.value || '0'),
-          height_cm: parseFloat(heightEl.value || '0'),
           package_type: packageTypeSel.value,
           declared_value: parseFloat(declaredInput.value || '0'),
           payment_modality: paymentSel.value,
@@ -197,19 +178,44 @@
       }
       const q = payload.quote;
       const sym = q.currency_symbol || '$';
-      document.getElementById('res-tariff-label').textContent = `URBAN • ${q.tariff_name}`;
+      const zoneEl = document.getElementById('res-zone-badge');
+      if (zoneEl) zoneEl.textContent = q.zone_label || `Zona ${q.zone}`;
+      const bracketEl = document.getElementById('res-weight-bracket');
+      if (bracketEl && q.weight_bracket_label) bracketEl.textContent = q.weight_bracket_label;
+      const chargeEl = document.getElementById('res-charge-weight');
+      if (chargeEl) chargeEl.textContent = `${q.weight_kg.toFixed(2)} kg`;
+
+      document.getElementById('res-tariff-label').textContent = `URBAN • ${q.zone_label} • ${q.weight_bracket_label}`;
+      const destLink = document.getElementById('res-dest-office-link');
+      if (destLink) destLink.textContent = `${d.name} (${d.city})`;
       document.getElementById('res-total-price').textContent = `${sym}${q.total_price.toFixed(2)}`;
       document.getElementById('res-total-price-bs').textContent = UrbanUI.formatBs(q.total_price_bs);
-      document.getElementById('res-rate-info').textContent = `Tasa BCV (${q.exchange_rate_date}): Bs. ${q.exchange_rate_display} / $`;
+      document.getElementById('res-rate-info').textContent = `Tasa BCV (${q.exchange_rate_date}): Bs. ${q.exchange_rate_display} / USD$`;
       document.getElementById('res-dist-eta').textContent = `${q.distance_km.toFixed(1)} km • ${q.duration_min} min`;
-      document.getElementById('res-freight').innerHTML = `${sym}${q.freight_subtotal.toFixed(2)}<span class="block text-[10px] text-sky-200">${UrbanUI.formatBs(q.freight_subtotal_bs)}</span>`;
-      document.getElementById('res-insurance').innerHTML = `${sym}${q.insurance_fee.toFixed(2)} (${q.insurance_rate_pct}%)<span class="block text-[10px] text-emerald-200">${UrbanUI.formatBs(q.insurance_fee_bs)}</span>`;
-      document.getElementById('res-extras').innerHTML = `${sym}${q.cod_fee.toFixed(2)}<span class="block text-[10px] text-amber-200">${UrbanUI.formatBs(q.cod_fee_bs)}</span>`;
+
+      const codTag = document.getElementById('res-cod-tag');
+      if (codTag) codTag.textContent = q.cod_fee > 0 ? `(Tarifa COD • +${sym}${q.cod_fee.toFixed(2)})` : '(Contado)';
+      document.getElementById('res-freight-bs').textContent = UrbanUI.formatBs(q.freight_total_bs);
+      document.getElementById('res-freight-usd').textContent = `(${sym}${q.freight_total.toFixed(2)})`;
+
+      const insPct = document.getElementById('res-ins-pct');
+      if (insPct) insPct.textContent = q.insurance_fee > 0 ? `(${q.insurance_rate_pct}%)` : '';
+      document.getElementById('res-insurance-bs').textContent = UrbanUI.formatBs(q.insurance_fee_bs);
+      document.getElementById('res-insurance-usd').textContent = `(${sym}${q.insurance_fee.toFixed(2)})`;
+
+      document.getElementById('res-subtotal-bs').textContent = UrbanUI.formatBs(q.subtotal_bs);
+      document.getElementById('res-subtotal-usd').textContent = `(${sym}${q.subtotal.toFixed(2)})`;
+
+      document.getElementById('res-iva-bs').textContent = UrbanUI.formatBs(q.iva_fee_bs);
+      document.getElementById('res-iva-usd').textContent = `(${sym}${q.iva_fee.toFixed(2)})`;
+
+      const fpoNote = document.getElementById('res-fpo-note');
+      if (fpoNote) fpoNote.textContent = q.fpo_applicable ? '(8% < 30 kg)' : '(Exento ≥ 30 kg)';
+      document.getElementById('res-postal-bs').textContent = UrbanUI.formatBs(q.postal_stamp_fee_bs);
+      document.getElementById('res-postal-usd').textContent = `(${sym}${q.postal_stamp_fee.toFixed(2)})`;
+
       if (routeBadge) routeBadge.textContent = q.provider === 'osrm' ? 'Ruta por Carretera' : 'Ruta Estimada';
-      if (q.nearest_branch) {
-        document.getElementById('res-nearest-office').textContent =
-          `Oficina de origen: ${o.city} — ${o.name} → Destino: ${d.city} — ${d.name}`;
-      }
+      document.getElementById('res-nearest-office').textContent = `${o.city} → ${d.city}`;
 
       if (q.coords_latlng && q.coords_latlng.length >= 2) {
         UrbanMap.drawRoute(map, 'pub-calc-route', q.coords_latlng, {
@@ -232,7 +238,7 @@
     declaredReq.classList.toggle('hidden', packageTypeSel.value !== 'merchandise');
     scheduleQuote({ fitBounds: false });
   });
-  [paymentSel, declaredInput, piecesEl, weightEl, lengthEl, widthEl, heightEl].forEach((el) => {
+  [paymentSel, declaredInput, piecesEl, weightEl].forEach((el) => {
     el.addEventListener('input', () => scheduleQuote({ fitBounds: false }));
     el.addEventListener('change', () => scheduleQuote({ fitBounds: false }));
   });

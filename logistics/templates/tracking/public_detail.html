@@ -99,7 +99,7 @@
           <div class="flex justify-between gap-2"><span class="text-slate-500">Destinatario</span><strong class="text-slate-900 text-right">{{ shipment.recipient_name }}</strong></div>
           <div class="flex justify-between gap-2"><span class="text-slate-500">Pago</span><strong class="text-slate-900 text-right">{{ shipment.get_payment_modality_display }}</strong></div>
           <div class="flex justify-between gap-2"><span class="text-slate-500">Entrega</span><strong class="text-slate-900 text-right">{{ shipment.get_delivery_modality_display }}</strong></div>
-          <div class="flex justify-between gap-2"><span class="text-slate-500">Peso Real / Vol. / Fact.</span><strong class="text-right" style="color:#006BB1;">{{ shipment.weight_kg }} / {{ shipment.volumetric_weight_kg }} / {{ shipment.chargeable_weight_kg }} kg</strong></div>
+          <div class="flex justify-between gap-2"><span class="text-slate-500">Peso</span><strong class="text-right" style="color:#006BB1;">{{ shipment.weight_kg }} kg</strong></div>
           <div class="pt-3 border-t border-slate-100">
             <span class="text-[11px] font-bold uppercase text-emerald-700 block">Origen</span>
             <span class="text-slate-700">{{ shipment.origin_address }}</span>

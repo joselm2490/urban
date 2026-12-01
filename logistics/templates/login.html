@@ -1,133 +1,137 @@
 {% extends "public/base_public.html" %}
 {% load static %}
 
-{% block title %}Iniciar Sesión — Acceso Corporativo{% endblock %}
+{% block title %}Iniciar Sesión{% endblock %}
 
 {% block content %}
-  <!-- Corporate Blue Sub-Hero -->
-  <section class="text-white" style="background: linear-gradient(125deg, #006BB1 0%, #004b87 100%);">
-    <div class="max-w-5xl mx-auto px-4 sm:px-6 pt-10 pb-20 text-center space-y-2">
-      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 border border-white/25 text-sky-100 text-xs font-bold">
-        <span class="material-symbols-outlined text-sm text-emerald-300">lock_open</span>
-        Portal Multi-Empresa • Envíos Nacionales
-      </div>
-      <h1 class="text-3xl sm:text-4xl font-black tracking-tight text-white">Acceso Corporativo URBAN</h1>
-      <p class="text-xs sm:text-sm text-sky-100/90">Inicia sesión con tus credenciales o prueba el sistema en 1 clic según el rol operativo.</p>
-    </div>
-  </section>
-
-  <main class="max-w-5xl mx-auto px-4 sm:px-6 -mt-12 pb-10 relative z-10">
-    <div class="grid grid-cols-1 lg:grid-cols-12 rounded-3xl overflow-hidden shadow-2xl border border-slate-200 bg-white">
-      <!-- Left Showcase Panel + 1-Click Demo Access -->
-      <div class="lg:col-span-7 p-8 lg:p-10 text-white flex flex-col justify-between gap-8" style="background: linear-gradient(145deg, #006BB1 0%, #052c52 100%);">
-        <div>
-          <div class="text-xs font-extrabold uppercase tracking-widest text-sky-200 mb-2">Plataforma Logística Multi-Empresa</div>
-          <h2 class="text-2xl font-black tracking-tight text-white">Gestiona taquillas, rutas de entrega y rastreo en vivo</h2>
-          <p class="mt-2 text-xs sm:text-sm text-sky-100/90 leading-relaxed">
-            Cada empresa opera en su propio espacio privado con red de sucursales, tarifas en USD y Bolívares, etiquetas PDF con código QR y aplicación móvil para repartidores.
+  <main class="max-w-5xl mx-auto px-4 sm:px-6 py-10 sm:py-14">
+    <div class="grid grid-cols-1 lg:grid-cols-12 rounded-3xl overflow-hidden shadow-xl border border-slate-200 bg-white">
+      <!-- Left Friendly Welcome Panel -->
+      <div class="lg:col-span-6 p-8 sm:p-10 text-white flex flex-col justify-between gap-8" style="background: linear-gradient(145deg, #006BB1 0%, #052c52 100%);">
+        <div class="space-y-4">
+          <div class="w-12 h-12 rounded-2xl bg-white/15 border border-white/25 flex items-center justify-center">
+            <span class="material-symbols-outlined text-2xl text-white">local_shipping</span>
+          </div>
+          <h1 class="text-3xl font-black tracking-tight leading-tight text-white">
+            Tus envíos nacionales, simples y seguros
+          </h1>
+          <p class="text-sm text-sky-100/90 leading-relaxed">
+            Accede a tu cuenta para consultar tus guías, despachar paquetes o hacer seguimiento a tus encomiendas en toda nuestra red de oficinas.
           </p>
+
+          <div class="pt-2 space-y-2.5 text-xs font-semibold text-sky-100">
+            <a href="{% url 'logistics:public_tracking_search' %}" class="flex items-center gap-2.5 hover:text-white transition">
+              <span class="material-symbols-outlined text-lg text-emerald-300">radar</span>
+              <span>Rastrear un paquete sin iniciar sesión →</span>
+            </a>
+            <a href="{% url 'logistics:public_price_calculator' %}" class="flex items-center gap-2.5 hover:text-white transition">
+              <span class="material-symbols-outlined text-lg text-emerald-300">calculate</span>
+              <span>Calcular el precio de un envío →</span>
+            </a>
+            <a href="{% url 'logistics:public_office_locator' %}" class="flex items-center gap-2.5 hover:text-white transition">
+              <span class="material-symbols-outlined text-lg text-emerald-300">storefront</span>
+              <span>Ver nuestras oficinas disponibles →</span>
+            </a>
+          </div>
         </div>
 
         {% if demo_mode %}
-        <div class="space-y-3">
-          <div class="flex items-center justify-between">
-            <h3 class="text-xs font-extrabold uppercase tracking-wider text-sky-200">Acceso Rápido 1-Clic por Rol</h3>
-            <span class="text-[11px] text-sky-200/80">Sin escribir contraseñas</span>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            <a href="{% url 'demo_quick_login' 'super_admin' %}" class="flex items-center gap-3 p-3.5 rounded-2xl bg-white/10 hover:bg-white/20 border border-white/15 transition">
-              <div class="w-9 h-9 rounded-xl bg-white/15 text-white flex items-center justify-center">
-                <span class="material-symbols-outlined text-xl">shield_person</span>
-              </div>
-              <div>
-                <div class="text-xs font-extrabold text-white">Administrador General</div>
-                <div class="text-[11px] text-sky-100/80">Empresas, planes y métricas</div>
-              </div>
-            </a>
-
-            <a href="{% url 'demo_quick_login' 'company_admin' %}" class="flex items-center gap-3 p-3.5 rounded-2xl bg-white/10 hover:bg-white/20 border border-white/15 transition">
-              <div class="w-9 h-9 rounded-xl bg-white/15 text-sky-200 flex items-center justify-center">
-                <span class="material-symbols-outlined text-xl">business</span>
-              </div>
-              <div>
-                <div class="text-xs font-extrabold text-white">Admin Empresa</div>
-                <div class="text-[11px] text-sky-100/80">Envíos Express C.A. (EXP)</div>
-              </div>
-            </a>
-
-            <a href="{% url 'demo_quick_login' 'dispatcher' %}" class="flex items-center gap-3 p-3.5 rounded-2xl bg-white/10 hover:bg-white/20 border border-white/15 transition">
-              <div class="w-9 h-9 rounded-xl bg-white/15 text-emerald-300 flex items-center justify-center">
-                <span class="material-symbols-outlined text-xl">inventory_2</span>
-              </div>
-              <div>
-                <div class="text-xs font-extrabold text-white">Operador / Taquilla</div>
-                <div class="text-[11px] text-sky-100/80">Guías con QR y Rutas</div>
-              </div>
-            </a>
-
-            <a href="{% url 'demo_quick_login' 'driver' %}" class="flex items-center gap-3 p-3.5 rounded-2xl bg-white/10 hover:bg-white/20 border border-white/15 transition">
-              <div class="w-9 h-9 rounded-xl bg-white/15 text-amber-300 flex items-center justify-center">
-                <span class="material-symbols-outlined text-xl">local_shipping</span>
-              </div>
-              <div>
-                <div class="text-xs font-extrabold text-white">Repartidor Móvil</div>
-                <div class="text-[11px] text-sky-100/80">Entregas y firma digital</div>
-              </div>
-            </a>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
-            <a href="{% url 'logistics:public_tracking_detail' demo_tracking_code %}" class="btn-ridery-mint flex items-center justify-center gap-2 py-3 px-4 text-xs">
-              <span class="material-symbols-outlined text-lg">radar</span>
-              Tracking Público ({{ demo_tracking_code }})
-            </a>
-            <a href="{% url 'demo_quick_login' 'rapido_admin' %}" class="flex items-center justify-center gap-2 py-3 px-4 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 text-white font-bold text-xs transition">
-              <span class="material-symbols-outlined text-lg">swap_horiz</span>
-              Empresa #2: Rápido Cargo
-            </a>
+        <div class="pt-5 border-t border-white/15 space-y-2.5">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-sky-200">Accesos rápidos de prueba (autollenar)</div>
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <button type="button" data-role-label="Administrador" data-fill-user="superadmin" data-fill-pass="Demo1234!" class="btn-autofill-role px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 font-bold text-white transition text-center cursor-pointer">
+              Administrador
+            </button>
+            <button type="button" data-role-label="Gerente" data-fill-user="admin_express" data-fill-pass="Demo1234!" class="btn-autofill-role px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 font-bold text-white transition text-center cursor-pointer">
+              Gerente
+            </button>
+            <button type="button" data-role-label="Taquilla" data-fill-user="operador_express" data-fill-pass="Demo1234!" class="btn-autofill-role px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 font-bold text-white transition text-center cursor-pointer">
+              Taquilla
+            </button>
+            <button type="button" data-role-label="Repartidor" data-fill-user="repartidor_express" data-fill-pass="Demo1234!" class="btn-autofill-role px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 font-bold text-white transition text-center cursor-pointer">
+              Repartidor
+            </button>
           </div>
         </div>
         {% endif %}
       </div>
 
-      <!-- Right Standard Login Form -->
-      <div class="lg:col-span-5 p-8 lg:p-10 bg-white text-slate-900 flex flex-col justify-center">
-        <div class="mb-6">
-          <div class="text-xs font-extrabold uppercase tracking-widest" style="color:#006BB1;">Ingresar</div>
-          <h2 class="text-2xl font-black text-slate-900 mt-0.5">Credenciales de Acceso</h2>
-          <p class="text-xs text-slate-500 mt-1">Usa tu usuario y contraseña asignados.</p>
+      <!-- Right Clean Login Form -->
+      <div class="lg:col-span-6 p-8 sm:p-10 bg-white text-slate-900 flex flex-col justify-center">
+        <div class="mb-7">
+          <h2 class="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">¡Bienvenido de vuelta!</h2>
+          <p class="text-sm text-slate-500 mt-1.5">Ingresa tu usuario y contraseña para continuar.</p>
         </div>
 
         {% if messages %}
         <div class="mb-4 space-y-2">
           {% for message in messages %}
-          <div class="px-3.5 py-2.5 rounded-xl text-xs font-medium bg-rose-50 text-rose-700 border border-rose-200">{{ message }}</div>
+          <div class="px-4 py-3 rounded-xl text-xs font-medium bg-rose-50 text-rose-700 border border-rose-200">{{ message }}</div>
           {% endfor %}
         </div>
         {% endif %}
 
         {% if form.errors %}
-        <div class="mb-4 px-3.5 py-2.5 rounded-xl text-xs font-medium bg-rose-50 text-rose-700 border border-rose-200">
-          Usuario o contraseña incorrectos. Verifica tus datos.
+        <div class="mb-4 px-4 py-3 rounded-xl text-xs font-medium bg-rose-50 text-rose-700 border border-rose-200">
+          Usuario o contraseña incorrectos. Verifica tus datos e intenta nuevamente.
         </div>
         {% endif %}
 
         <form method="post" class="space-y-4">
           {% csrf_token %}
           <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Usuario</label>
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">Usuario</label>
             {{ form.username }}
           </div>
           <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Contraseña</label>
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">Contraseña</label>
             {{ form.password }}
           </div>
-          <button type="submit" class="w-full py-3 rounded-full text-white font-extrabold text-sm uppercase tracking-wider transition shadow-lg hover:opacity-95" style="background:#006BB1;">
+          <div id="autofill-feedback" class="hidden px-3.5 py-2 rounded-xl bg-sky-50 border border-sky-200 text-sky-800 text-xs font-semibold"></div>
+          <button type="submit" id="btn-login-submit" class="w-full py-3.5 rounded-full text-white font-extrabold text-sm tracking-wide transition shadow-lg hover:opacity-95 mt-2" style="background:#006BB1;">
             Iniciar Sesión
           </button>
         </form>
+
+        <p class="mt-6 text-center text-xs text-slate-500">
+          ¿Solo quieres ver dónde va tu paquete?
+          <a href="{% url 'logistics:public_tracking_detail' demo_tracking_code %}" class="font-bold hover:underline" style="color:#006BB1;">
+            Ver ejemplo de rastreo
+          </a>
+        </p>
       </div>
     </div>
   </main>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  (function () {
+    const userInput = document.getElementById('id_username');
+    const passInput = document.getElementById('id_password');
+    const feedback = document.getElementById('autofill-feedback');
+    const submitBtn = document.getElementById('btn-login-submit');
+    const buttons = document.querySelectorAll('.btn-autofill-role');
+
+    buttons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (userInput) {
+          userInput.value = '';
+          userInput.value = btn.dataset.fillUser || '';
+        }
+        if (passInput) {
+          passInput.value = '';
+          passInput.value = btn.dataset.fillPass || '';
+        }
+        buttons.forEach((b) => b.classList.remove('ring-2', 'ring-emerald-300', 'bg-white/25'));
+        btn.classList.add('ring-2', 'ring-emerald-300', 'bg-white/25');
+        if (feedback) {
+          feedback.textContent = `Credenciales de ${btn.dataset.roleLabel} cargadas. Pulsa Iniciar Sesión para entrar.`;
+          feedback.classList.remove('hidden');
+        }
+        submitBtn?.focus();
+      });
+    });
+  })();
+</script>
 {% endblock %}

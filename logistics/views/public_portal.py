@@ -4,7 +4,7 @@ from django.db.models import Count, Q
 from django.http import JsonResponse
 from django.shortcuts import render
 from logistics.models import Branch, Organization, Shipment
-from logistics.services.pricing import quote_shipment, search_offices
+from logistics.services.pricing import quote_shipment, search_offices, validate_declared_value
 from logistics.utils.decimal_utils import q2
 
 
@@ -105,16 +105,19 @@ def api_public_quote(request):
         shipping_scope = body.get('shipping_scope', 'national')
         package_type = body.get('package_type', 'merchandise')
         declared_value = q2(body.get('declared_value', '0.00'))
-        if shipping_scope == 'national' and package_type == 'merchandise' and declared_value <= Decimal('0.00'):
-            return JsonResponse({
-                'success': False,
-                'error': 'Para envíos de tipo Mercancía el Valor Declarado es obligatorio (regla SPE).',
-            }, status=400)
+        is_valid_val, val_err = validate_declared_value(declared_value, package_type=package_type)
+        if not is_valid_val:
+            return JsonResponse({'success': False, 'error': val_err}, status=400)
 
         origin_lat = float(body['origin_lat'])
         origin_lng = float(body['origin_lng'])
         dest_lat = float(body['dest_lat'])
         dest_lng = float(body['dest_lng'])
+
+        origin_branch_id = body.get('origin_branch_id')
+        dest_branch_id = body.get('dest_branch_id')
+        origin_branch = Branch.all_objects.filter(pk=origin_branch_id, active=True).first() if origin_branch_id else None
+        dest_branch = Branch.all_objects.filter(pk=dest_branch_id, active=True).first() if dest_branch_id else None
 
         quote = quote_shipment(
             tenant=tenant,
@@ -124,15 +127,14 @@ def api_public_quote(request):
             dest_lng=dest_lng,
             weight_kg=body.get('weight_kg', '1.00'),
             service_level=body.get('service_level', 'standard'),
-            length_cm=body.get('length_cm', '0.00'),
-            width_cm=body.get('width_cm', '0.00'),
-            height_cm=body.get('height_cm', '0.00'),
             pieces_count=body.get('pieces_count', 1),
             package_type=package_type,
             declared_value=declared_value,
             payment_modality=body.get('payment_modality', 'prepaid'),
-            delivery_modality=body.get('delivery_modality', 'door_to_door'),
+            delivery_modality=body.get('delivery_modality', 'pickup_office'),
             shipping_scope=shipping_scope,
+            origin_branch=origin_branch,
+            dest_branch=dest_branch,
         )
 
         nearest = quote['nearest_branch']
@@ -145,6 +147,11 @@ def api_public_quote(request):
                 'currency_symbol': quote['currency_symbol'],
                 'distance_km': float(quote['distance_km']),
                 'duration_min': quote['duration_min'],
+                'zone': quote['zone'],
+                'zone_label': quote['zone_label'],
+                'weight_bracket_label': quote['weight_bracket_label'],
+                'extra_kg_rate_usd': float(quote['extra_kg_rate_usd']),
+                'fpo_applicable': quote['fpo_applicable'],
                 'pieces_count': quote['pieces_count'],
                 'weight_kg': float(quote['weight_kg']),
                 'length_cm': float(quote['length_cm']),
@@ -161,21 +168,31 @@ def api_public_quote(request):
                 'weight_cost': float(quote['weight_cost']),
                 'multiplier': float(quote['multiplier']),
                 'freight_subtotal': float(quote['freight_subtotal']),
+                'freight_total': float(quote['freight_total']),
                 'door_to_door_fee': float(quote['door_to_door_fee']),
                 'declared_value': float(quote['declared_value']),
                 'insurance_rate_pct': float(quote['insurance_rate_pct']),
                 'insurance_fee': float(quote['insurance_fee']),
                 'cod_surcharge_pct': float(quote['cod_surcharge_pct']),
                 'cod_fee': float(quote['cod_fee']),
+                'subtotal': float(quote['subtotal']),
+                'iva_rate_pct': float(quote['iva_rate_pct']),
+                'iva_fee': float(quote['iva_fee']),
+                'postal_stamp_rate_pct': float(quote['postal_stamp_rate_pct']),
+                'postal_stamp_fee': float(quote['postal_stamp_fee']),
                 'total_price': float(quote['total_price']),
                 'exchange_rate_value': float(quote['exchange_rate_value']),
                 'exchange_rate_display': quote['exchange_rate_display'],
                 'exchange_rate_date': quote['exchange_rate_date'],
                 'exchange_rate_source': quote['exchange_rate_source'],
                 'freight_subtotal_bs': float(quote['freight_subtotal_bs']),
+                'freight_total_bs': float(quote['freight_total_bs']),
                 'door_to_door_fee_bs': float(quote['door_to_door_fee_bs']),
                 'insurance_fee_bs': float(quote['insurance_fee_bs']),
                 'cod_fee_bs': float(quote['cod_fee_bs']),
+                'subtotal_bs': float(quote['subtotal_bs']),
+                'iva_fee_bs': float(quote['iva_fee_bs']),
+                'postal_stamp_fee_bs': float(quote['postal_stamp_fee_bs']),
                 'total_price_bs': float(quote['total_price_bs']),
                 'provider': quote['provider'],
                 'coords_latlng': quote['coords_latlng'],

@@ -7,9 +7,6 @@
   const destLatEl = document.getElementById('dest_lat');
   const destLngEl = document.getElementById('dest_lng');
   const weightEl = document.getElementById('weight_kg_input');
-  const lengthEl = document.getElementById('length_cm_input');
-  const widthEl = document.getElementById('width_cm_input');
-  const heightEl = document.getElementById('height_cm_input');
   const piecesEl = document.getElementById('pieces_count_input');
   const paymentEl = document.getElementById('payment_modality_select');
   const pkgTypeEl = document.getElementById('package_type_select');
@@ -122,15 +119,14 @@
           'X-CSRFToken': UrbanUI.getCsrfToken(),
         },
         body: JSON.stringify({
+          origin_branch_id: branchSelect?.value ? parseInt(branchSelect.value, 10) : null,
+          dest_branch_id: destBranchSelect?.value ? parseInt(destBranchSelect.value, 10) : null,
           origin_lat: parseFloat(originLatEl.value),
           origin_lng: parseFloat(originLngEl.value),
           dest_lat: parseFloat(destLatEl.value),
           dest_lng: parseFloat(destLngEl.value),
           pieces_count: parseInt(piecesEl?.value || '1', 10),
           weight_kg: parseFloat(weightEl.value) || 1.0,
-          length_cm: parseFloat(lengthEl?.value || '0'),
-          width_cm: parseFloat(widthEl?.value || '0'),
-          height_cm: parseFloat(heightEl?.value || '0'),
           service_level: 'standard',
           payment_modality: paymentEl?.value || 'prepaid',
           delivery_modality: 'pickup_office',
@@ -140,26 +136,28 @@
       });
       const payload = await res.json();
       if (!payload.success) {
-        badge.textContent = 'Error en cotización';
+        badge.textContent = payload.error || 'Error en cotización';
         return;
       }
       const q = payload.quote;
       const sym = q.currency_symbol || '$';
-      const basisTxt = q.billing_basis === 'volumetric' ? 'Volumétrico' : 'Real';
-      document.getElementById('q-tariff-name').textContent = `${q.tariff_name} • Real: ${q.weight_kg.toFixed(2)} kg | Vol: ${q.volumetric_weight_kg.toFixed(2)} kg`;
-      document.getElementById('q-charge-weight').textContent = `${q.chargeable_weight_kg.toFixed(2)} kg (${basisTxt})`;
+      document.getElementById('q-tariff-name').textContent = `${q.zone_label} • Franja: ${q.weight_bracket_label}`;
+      document.getElementById('q-charge-weight').textContent = `${q.weight_kg.toFixed(2)} kg`;
       document.getElementById('q-distance').textContent = `${q.distance_km.toFixed(1)} km / ${q.duration_min}m`;
       document.getElementById('q-total').textContent = `${sym}${q.total_price.toFixed(2)}`;
       const bsEl = document.getElementById('q-total-bs');
       if (bsEl) bsEl.textContent = UrbanUI.formatBs(q.total_price_bs);
+      const fpoLabel = q.fpo_applicable ? 'Franqueo Postal (8%)' : 'Franqueo Postal (Exento ≥30 kg)';
       document.getElementById('q-breakdown').innerHTML = `
-        <span>Flete: <strong>${sym}${q.freight_subtotal.toFixed(2)}</strong> (${UrbanUI.formatBs(q.freight_subtotal_bs)})</span>
-        <span>Seguro (${q.insurance_rate_pct}%): <strong>${sym}${q.insurance_fee.toFixed(2)}</strong></span>
-        <span>COD: <strong>${sym}${q.cod_fee.toFixed(2)}</strong></span>
+        <span>Flete: <strong>${sym}${q.freight_total.toFixed(2)}</strong> (${UrbanUI.formatBs(q.freight_total_bs)})</span>
+        <span>Protección (${q.insurance_rate_pct}%): <strong>${sym}${q.insurance_fee.toFixed(2)}</strong></span>
+        <span>Subtotal: <strong>${sym}${q.subtotal.toFixed(2)}</strong></span>
+        <span>IVA (16%): <strong>${sym}${q.iva_fee.toFixed(2)}</strong></span>
+        <span>${fpoLabel}: <strong>${sym}${q.postal_stamp_fee.toFixed(2)}</strong></span>
         <span class="text-emerald-300">Tasa BCV: <strong>Bs. ${q.exchange_rate_display}/$</strong></span>
       `;
       if (q.nearest_branch) {
-        document.getElementById('q-nearest-branch').textContent = `Retiro en Oficina • Tarifa Estándar`;
+        document.getElementById('q-nearest-branch').textContent = `Retiro en Oficina • Tarifa por Peso (kg)`;
       }
       badge.textContent = q.provider === 'osrm' ? 'Ruta por carretera' : 'Ruta estimada';
 
@@ -183,7 +181,7 @@
   branchSelect.addEventListener('change', syncOfficeSelection);
   destBranchSelect?.addEventListener('change', syncOfficeSelection);
 
-  [weightEl, lengthEl, widthEl, heightEl, piecesEl, paymentEl, pkgTypeEl, declaredEl].forEach((el) => {
+  [weightEl, piecesEl, paymentEl, pkgTypeEl, declaredEl].forEach((el) => {
     if (!el) return;
     el.addEventListener('input', scheduleQuote);
     el.addEventListener('change', scheduleQuote);

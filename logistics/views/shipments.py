@@ -13,7 +13,7 @@ from django.utils import timezone
 from logistics.decorators import requires_role, tenant_required
 from logistics.models import Branch, Shipment, ShipmentEvent, TariffRule, User, Vehicle
 from logistics.services.pdf_label import generate_shipping_label_pdf
-from logistics.services.pricing import quote_shipment
+from logistics.services.pricing import quote_shipment, validate_declared_value
 from logistics.utils.audit_utils import append_history_log
 from logistics.utils.decimal_utils import q2
 
@@ -68,20 +68,20 @@ def shipment_create_view(request):
             dest_lng = float(request.POST.get('dest_lng'))
 
             weight_kg = q2(request.POST.get('weight_kg', '1.00'))
-            length_cm = q2(request.POST.get('length_cm', '0.00'))
-            width_cm = q2(request.POST.get('width_cm', '0.00'))
-            height_cm = q2(request.POST.get('height_cm', '0.00'))
             pieces_count = max(1, int(request.POST.get('pieces_count', '1') or 1))
             service_level = request.POST.get('service_level', 'standard')
             payment_modality = request.POST.get('payment_modality', 'prepaid')
-            delivery_modality = request.POST.get('delivery_modality', 'door_to_door')
+            delivery_modality = request.POST.get('delivery_modality', 'pickup_office')
             package_type = request.POST.get('package_type', 'merchandise')
             declared_value = q2(request.POST.get('declared_value', '0.00'))
 
-            if package_type == 'merchandise' and declared_value <= Decimal('0.00'):
-                messages.error(request, 'Para envíos de tipo Mercancía debes indicar el Valor Declarado (Protección SPE).')
+            is_valid_val, val_err = validate_declared_value(declared_value, package_type=package_type)
+            if not is_valid_val:
+                messages.error(request, val_err)
                 return redirect('logistics:shipment_create')
 
+            origin_branch_id = request.POST.get('origin_branch') or None
+            origin_branch = Branch.objects.filter(pk=origin_branch_id).first() if origin_branch_id else None
             dest_branch_id = request.POST.get('destination_branch') or None
             dest_branch = Branch.objects.filter(pk=dest_branch_id).first() if (delivery_modality == 'pickup_office' and dest_branch_id) else None
             if delivery_modality == 'pickup_office' and dest_branch and dest_branch.location:
@@ -96,21 +96,18 @@ def shipment_create_view(request):
                 dest_lng=dest_lng,
                 weight_kg=weight_kg,
                 service_level=service_level,
-                length_cm=length_cm,
-                width_cm=width_cm,
-                height_cm=height_cm,
                 pieces_count=pieces_count,
                 package_type=package_type,
                 declared_value=declared_value,
                 payment_modality=payment_modality,
                 delivery_modality=delivery_modality,
                 shipping_scope='national',
+                origin_branch=origin_branch,
+                dest_branch=dest_branch,
             )
 
-            origin_branch_id = request.POST.get('origin_branch') or None
-            origin_branch = Branch.objects.filter(pk=origin_branch_id).first() if origin_branch_id else (
-                quote['nearest_branch']['branch'] if quote['nearest_branch'] else None
-            )
+            if not origin_branch and quote['nearest_branch']:
+                origin_branch = quote['nearest_branch']['branch']
             driver_id = request.POST.get('assigned_driver') or None
             vehicle_id = request.POST.get('assigned_vehicle') or None
             driver = User.objects.filter(pk=driver_id, tenant=request.tenant, role='driver').first() if driver_id else None
@@ -176,15 +173,15 @@ def shipment_create_view(request):
                     history_log=append_history_log('', 'Guía nacional creada y cotizada en taquilla', request.user),
                 )
 
-                basis_txt = 'volumétrico' if quote['billing_basis'] == 'volumetric' else 'real'
                 ShipmentEvent.objects.create(
                     tenant=request.tenant,
                     shipment=shipment,
                     status='created',
                     title='Paquete recibido en taquilla',
                     description=(
-                        f"Peso facturable: {quote['chargeable_weight_kg']} kg ({basis_txt}) • "
-                        f"Total {quote['currency_symbol']}{quote['total_price']} ({shipment.get_payment_modality_display()})."
+                        f"Peso: {quote['weight_kg']} kg ({quote['weight_bracket_label']}) • "
+                        f"{quote['zone_label']} • Total {quote['currency_symbol']}{quote['total_price']} "
+                        f"({shipment.get_payment_modality_display()})."
                     ),
                     location=shipment.origin_location,
                     location_label=shipment.origin_address,
@@ -266,6 +263,16 @@ def api_quote_shipment(request):
         return JsonResponse({'success': False, 'error': 'Método no permitido'}, status=405)
     try:
         body = json.loads(request.body)
+        package_type = body.get('package_type', 'merchandise')
+        declared_value = q2(body.get('declared_value', '0.00'))
+        is_valid_val, val_err = validate_declared_value(declared_value, package_type=package_type)
+        if not is_valid_val:
+            return JsonResponse({'success': False, 'error': val_err}, status=400)
+        origin_branch_id = body.get('origin_branch_id')
+        dest_branch_id = body.get('dest_branch_id')
+        origin_branch = Branch.objects.filter(pk=origin_branch_id).first() if origin_branch_id else None
+        dest_branch = Branch.objects.filter(pk=dest_branch_id).first() if dest_branch_id else None
+
         quote = quote_shipment(
             tenant=request.tenant,
             origin_lat=float(body['origin_lat']),
@@ -274,15 +281,14 @@ def api_quote_shipment(request):
             dest_lng=float(body['dest_lng']),
             weight_kg=body.get('weight_kg', '1.00'),
             service_level=body.get('service_level', 'standard'),
-            length_cm=body.get('length_cm', '0.00'),
-            width_cm=body.get('width_cm', '0.00'),
-            height_cm=body.get('height_cm', '0.00'),
             pieces_count=body.get('pieces_count', 1),
-            package_type=body.get('package_type', 'merchandise'),
-            declared_value=body.get('declared_value', '0.00'),
+            package_type=package_type,
+            declared_value=declared_value,
             payment_modality=body.get('payment_modality', 'prepaid'),
-            delivery_modality=body.get('delivery_modality', 'door_to_door'),
+            delivery_modality=body.get('delivery_modality', 'pickup_office'),
             shipping_scope=body.get('shipping_scope', 'national'),
+            origin_branch=origin_branch,
+            dest_branch=dest_branch,
         )
 
         nearest = quote['nearest_branch']
@@ -293,6 +299,11 @@ def api_quote_shipment(request):
                 'currency_symbol': quote['currency_symbol'],
                 'distance_km': float(quote['distance_km']),
                 'duration_min': quote['duration_min'],
+                'zone': quote['zone'],
+                'zone_label': quote['zone_label'],
+                'weight_bracket_label': quote['weight_bracket_label'],
+                'extra_kg_rate_usd': float(quote['extra_kg_rate_usd']),
+                'fpo_applicable': quote['fpo_applicable'],
                 'weight_kg': float(quote['weight_kg']),
                 'volumetric_weight_kg': float(quote['volumetric_weight_kg']),
                 'chargeable_weight_kg': float(quote['chargeable_weight_kg']),
@@ -305,20 +316,30 @@ def api_quote_shipment(request):
                 'weight_cost': float(quote['weight_cost']),
                 'multiplier': float(quote['multiplier']),
                 'freight_subtotal': float(quote['freight_subtotal']),
+                'freight_total': float(quote['freight_total']),
                 'door_to_door_fee': float(quote['door_to_door_fee']),
                 'insurance_rate_pct': float(quote['insurance_rate_pct']),
                 'insurance_fee': float(quote['insurance_fee']),
                 'cod_surcharge_pct': float(quote['cod_surcharge_pct']),
                 'cod_fee': float(quote['cod_fee']),
+                'subtotal': float(quote['subtotal']),
+                'iva_rate_pct': float(quote['iva_rate_pct']),
+                'iva_fee': float(quote['iva_fee']),
+                'postal_stamp_rate_pct': float(quote['postal_stamp_rate_pct']),
+                'postal_stamp_fee': float(quote['postal_stamp_fee']),
                 'total_price': float(quote['total_price']),
                 'exchange_rate_value': float(quote['exchange_rate_value']),
                 'exchange_rate_display': quote['exchange_rate_display'],
                 'exchange_rate_date': quote['exchange_rate_date'],
                 'exchange_rate_source': quote['exchange_rate_source'],
                 'freight_subtotal_bs': float(quote['freight_subtotal_bs']),
+                'freight_total_bs': float(quote['freight_total_bs']),
                 'door_to_door_fee_bs': float(quote['door_to_door_fee_bs']),
                 'insurance_fee_bs': float(quote['insurance_fee_bs']),
                 'cod_fee_bs': float(quote['cod_fee_bs']),
+                'subtotal_bs': float(quote['subtotal_bs']),
+                'iva_fee_bs': float(quote['iva_fee_bs']),
+                'postal_stamp_fee_bs': float(quote['postal_stamp_fee_bs']),
                 'total_price_bs': float(quote['total_price_bs']),
                 'provider': quote['provider'],
                 'coords_latlng': quote['coords_latlng'],

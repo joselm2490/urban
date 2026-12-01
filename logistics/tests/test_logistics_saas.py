@@ -19,7 +19,9 @@ from logistics.models import (
 )
 from logistics.services.pdf_label import generate_shipping_label_pdf
 from logistics.services.pricing import (
+    calculate_office_weight_freight,
     calculate_package_weights,
+    determine_shipping_zone,
     find_nearest_branch,
     quote_shipment,
     search_offices,
@@ -209,7 +211,8 @@ class UrbanLogisticsSaaSTests(TestCase):
 
     @patch('logistics.services.routing.requests.get', side_effect=Exception('offline test'))
     def test_zoom_public_calculator_offices_and_document_tracking(self, _mock_get):
-        """Verify SPE insurance, COD surcharge, PostGIS office locator, and tracking by Cédula/Reference."""
+        """Verify weight-only TEALCA zonal pricing, SPE insurance, COD, PostGIS office locator, and tracking by Cédula/Reference."""
+        # Weight-only: even if box dimensions are passed, billing uses strictly real weight_kg (1.00 kg)
         q_cod = quote_shipment(
             tenant=self.org_a,
             origin_lat=10.4910, origin_lng=-66.8535,
@@ -217,13 +220,57 @@ class UrbanLogisticsSaaSTests(TestCase):
             weight_kg=Decimal('1.00'),
             length_cm=Decimal('50'), width_cm=Decimal('40'), height_cm=Decimal('30'),
             package_type='merchandise', declared_value=Decimal('100.00'),
-            payment_modality='cod', delivery_modality='door_to_door',
+            payment_modality='cod', delivery_modality='pickup_office',
         )
-        # 50*40*30 / 5000 = 12.00 kg volumetric
-        self.assertEqual(q_cod['chargeable_weight_kg'], Decimal('12.00'))
+        # Urban Gran Caracas (Zona 1), 1.00 kg: CONTADO=$3.36, COD=$3.54 -> cod_fee=$0.18
+        self.assertEqual(q_cod['zone'], 1)
+        self.assertEqual(q_cod['chargeable_weight_kg'], Decimal('1.00'))
+        self.assertEqual(q_cod['billing_basis'], 'real')
+        self.assertEqual(q_cod['freight_subtotal'], Decimal('3.36'))
+        self.assertEqual(q_cod['freight_total'], Decimal('3.54'))
+        self.assertEqual(q_cod['cod_fee'], Decimal('0.18'))
         self.assertEqual(q_cod['insurance_fee'], Decimal('2.00'))  # 2% of 100
-        self.assertGreater(q_cod['cod_fee'], Decimal('0.00'))
-        self.assertEqual(q_cod['door_to_door_fee'], Decimal('1.50'))
+        self.assertEqual(q_cod['door_to_door_fee'], Decimal('0.00'))
+        # Subtotal = Flete COD + Protección; IVA = 16% of Subtotal; FPO = 8% of CONTADO base freight (<30 kg)
+        expected_subtotal = q_cod['freight_total'] + q_cod['insurance_fee']
+        self.assertEqual(q_cod['subtotal'], expected_subtotal)
+        self.assertEqual(q_cod['iva_fee'], (expected_subtotal * Decimal('0.16')).quantize(Decimal('0.01')))
+        self.assertEqual(q_cod['postal_stamp_fee'], (q_cod['freight_subtotal'] * Decimal('0.08')).quantize(Decimal('0.01')))
+        self.assertEqual(q_cod['total_price'], q_cod['subtotal'] + q_cod['iva_fee'] + q_cod['postal_stamp_fee'])
+        self.assertEqual(q_cod['total_price_bs'], q_cod['subtotal_bs'] + q_cod['iva_fee_bs'] + q_cod['postal_stamp_fee_bs'])
+
+        # Verify TEALCA Zonas 1..5 brackets, >4 kg extra-kg calculation, Nueva Esparta Zona 5, and FPO=0 for >=30 kg
+        self.assertEqual(determine_shipping_zone(Decimal('15.00'))[0], 1)
+        self.assertEqual(determine_shipping_zone(Decimal('180.00'))[0], 2)
+        self.assertEqual(determine_shipping_zone(Decimal('450.00'))[0], 3)
+        self.assertEqual(determine_shipping_zone(Decimal('750.00'))[0], 4)
+        self.assertEqual(determine_shipping_zone(Decimal('250.00'), dest_lat=10.9577, dest_lng=-63.8697)[0], 5)
+
+        # Zona 2 CONTADO 2 kg = $6.56; COD 2 kg = $6.90
+        z2_2kg = calculate_office_weight_freight(Decimal('2.00'), zone=2, payment_modality='prepaid')
+        self.assertEqual(z2_2kg['freight_total_usd'], Decimal('6.56'))
+        z2_2kg_cod = calculate_office_weight_freight(Decimal('2.00'), zone=2, payment_modality='cod')
+        self.assertEqual(z2_2kg_cod['freight_total_usd'], Decimal('6.90'))
+
+        # Zona 3 CONTADO 6 kg: 4kg base ($13.22) + 2 extra kg * $2.49 = $18.20
+        z3_6kg = calculate_office_weight_freight(Decimal('6.00'), zone=3, payment_modality='prepaid')
+        self.assertEqual(z3_6kg['freight_total_usd'], Decimal('18.20'))
+
+        # Zona 5 Nueva Esparta 35 kg: FPO must be $0.00 (>= 30 kg)
+        q_heavy = quote_shipment(
+            tenant=self.org_a,
+            origin_lat=10.4910, origin_lng=-66.8535,
+            dest_lat=10.9577, dest_lng=-63.8697,
+            weight_kg=Decimal('35.00'),
+            package_type='merchandise', declared_value=Decimal('50.00'),
+            payment_modality='prepaid', delivery_modality='pickup_office',
+        )
+        self.assertEqual(q_heavy['zone'], 5)
+        self.assertFalse(q_heavy['fpo_applicable'])
+        self.assertEqual(q_heavy['postal_stamp_fee'], Decimal('0.00'))
+        self.assertEqual(q_heavy['postal_stamp_fee_bs'], Decimal('0.00'))
+        # 30kg base ($86.08) + 5 extra kg * $2.55 = $98.83
+        self.assertEqual(q_heavy['freight_subtotal'], Decimal('98.83'))
 
         # Office locator by PostGIS radius
         near_qs = search_offices(tenant=self.org_a, lat=10.4910, lng=-66.8535, radius_km=3)

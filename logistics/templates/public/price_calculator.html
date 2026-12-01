@@ -1,7 +1,7 @@
 {% extends "public/base_public.html" %}
 {% load static %}
 
-{% block title %}Consulta de Precios y Peso Volumétrico{% endblock %}
+{% block title %}Consulta de Precios y Tarifas Nacionales{% endblock %}
 
 {% block extra_head %}
   <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" />
@@ -13,8 +13,8 @@
     <div class="max-w-7xl mx-auto px-4 sm:px-6 py-7 flex flex-wrap items-center justify-between gap-4">
       <div>
         <div class="text-[11px] font-bold uppercase tracking-wider text-sky-200">Cotizador Oficial de Envíos Nacionales</div>
-        <h1 class="text-2xl sm:text-3xl font-black tracking-tight text-white mt-0.5">Consulta de Precios y Peso Volumétrico</h1>
-        <p class="text-xs sm:text-sm text-sky-100/90 mt-1">Peso Real vs. Volumétrico (L×A×H / 5000) • Seguro de Envío • Cobro en Destino (COD) • USD y Bolívares</p>
+        <h1 class="text-2xl sm:text-3xl font-black tracking-tight text-white mt-0.5">Consulta de Precios por Peso (kg)</h1>
+        <p class="text-xs sm:text-sm text-sky-100/90 mt-1">Tarifas por Peso en Kilogramos y Zona Nacional • Retiro en Oficina • Contado o COD • USD y Bolívares</p>
       </div>
       <input type="hidden" id="pub-tenant-select" value="{{ selected_org.id }}" />
     </div>
@@ -92,53 +92,38 @@
             <label class="block text-xs font-bold text-slate-700 mb-1">
               Valor Declarado ($) <span id="pub-declared-req" class="text-rose-600">*</span>
             </label>
-            <input type="number" step="0.01" min="0" id="pub-declared-value" value="50.00" />
+            <input type="number" step="0.01" min="10" max="5000" id="pub-declared-value" value="50.00" />
+            <span class="block text-[10px] text-slate-500 mt-0.5">Mín. $10 — Máx. $5.000</span>
           </div>
         </div>
 
-        <!-- Weight & Volumetric Dimensions Box -->
+        <!-- Weight-Only Package Box -->
         <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-3">
           <div class="flex items-center justify-between">
-            <span class="text-xs font-extrabold text-slate-800 uppercase tracking-wide">Cálculo de Peso Real vs. Volumétrico</span>
-            <span class="text-[11px] font-mono text-slate-500">(L × A × H) / 5000</span>
+            <span class="text-xs font-extrabold text-slate-800 uppercase tracking-wide">Peso del Envío (Solo Kilos)</span>
+            <span id="res-weight-bracket" class="text-[11px] font-bold text-sky-800 bg-sky-50 border border-sky-200 px-2.5 py-0.5 rounded-full">De 1,01 a 2 kg</span>
           </div>
 
-          <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Piezas</label>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Peso del Paquete (kg)</label>
+              <input type="number" min="0.05" step="0.05" id="pub-weight" value="2.00" />
+              <span class="block text-[10px] text-slate-500 mt-0.5">Ej: 0.15 (150 g), 0.50 (500 g), 2.00, 10.00 kg</span>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Cantidad de Piezas</label>
               <input type="number" min="1" step="1" id="pub-pieces" value="1" />
             </div>
-            <div>
-              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Peso Real (kg)</label>
-              <input type="number" min="0.1" step="0.1" id="pub-weight" value="2.00" />
-            </div>
-            <div>
-              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Largo (cm)</label>
-              <input type="number" min="0" step="1" id="pub-length" value="40" />
-            </div>
-            <div>
-              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Ancho (cm)</label>
-              <input type="number" min="0" step="1" id="pub-width" value="30" />
-            </div>
-            <div>
-              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Alto (cm)</label>
-              <input type="number" min="0" step="1" id="pub-height" value="20" />
-            </div>
           </div>
 
-          <div class="grid grid-cols-3 gap-2 pt-2 text-center">
+          <div class="grid grid-cols-2 gap-2.5 pt-1 text-center">
             <div class="p-2.5 rounded-xl bg-white border border-slate-200">
-              <div class="text-[10px] text-slate-500 uppercase font-semibold">Peso Volumétrico</div>
-              <div id="res-vol-weight" class="text-base font-extrabold text-slate-900">4.80 kg</div>
+              <div class="text-[10px] text-slate-500 uppercase font-semibold">Zona Tarifaria</div>
+              <div id="res-zone-badge" class="text-xs sm:text-sm font-extrabold text-slate-900 mt-0.5">—</div>
             </div>
             <div class="p-2.5 rounded-xl text-white" style="background:#006BB1;">
-              <div class="text-[10px] text-sky-200 uppercase font-semibold">Peso Facturable</div>
-              <div id="res-charge-weight" class="text-base font-extrabold">4.80 kg</div>
-              <div id="res-weight-basis" class="text-[10px] text-sky-100">Aplica Volumétrico</div>
-            </div>
-            <div class="p-2.5 rounded-xl bg-white border border-slate-200">
-              <div class="text-[10px] text-slate-500 uppercase font-semibold">Volumen (ft³)</div>
-              <div id="res-cuft" class="text-base font-extrabold text-slate-900">1.00 ft³</div>
+              <div class="text-[10px] text-sky-200 uppercase font-semibold">Peso Cotizado</div>
+              <div id="res-charge-weight" class="text-base font-extrabold">2.00 kg</div>
             </div>
           </div>
         </div>
@@ -173,33 +158,63 @@
           </div>
         </div>
 
-        <!-- Corporate Blue Tariff Breakdown Card -->
+        <!-- Official Venezuelan Courier Tariff Breakdown Card (Flete + Protección + Subtotal + IVA 16% + Franqueo Postal 8%) -->
         <div class="rounded-3xl p-6 text-white shadow-xl space-y-4" style="background: linear-gradient(125deg, #006BB1 0%, #052c52 100%);">
-          <div class="flex items-start justify-between gap-4">
+          <div class="flex flex-wrap items-start justify-between gap-4 border-b border-white/15 pb-4">
             <div>
-              <div class="text-xs uppercase tracking-wider text-sky-200 font-extrabold">Estimación de Tarifa Nacional</div>
-              <div id="res-tariff-label" class="text-sm text-white/90 font-semibold mt-0.5">—</div>
-              <div id="res-rate-info" class="text-[11px] text-emerald-200 mt-1">Tasa BCV del día: Bs. {{ current_usd_rate_display }} / $</div>
+              <div class="text-xs uppercase tracking-wider text-sky-200 font-extrabold">Precio Estimado del Envío</div>
+              <div id="res-tariff-label" class="text-sm text-white font-bold mt-0.5">—</div>
+              <div class="text-xs text-sky-100 mt-1">
+                Oficina a Retirar:
+                <a href="{% url 'logistics:public_office_locator' %}" id="res-dest-office-link" class="font-extrabold text-emerald-300 underline hover:text-white">—</a>
+              </div>
+              <div id="res-rate-info" class="text-[11px] text-sky-200 mt-1">Tasa BCV del día: Bs. {{ current_usd_rate_display }} / $</div>
             </div>
             <div class="text-right">
-              <div class="text-[11px] text-sky-200 font-semibold">Total Estimado</div>
-              <div id="res-total-price" class="text-4xl font-black text-white">$0.00</div>
-              <div id="res-total-price-bs" class="text-base font-extrabold text-emerald-300 mt-0.5">Bs. 0,00</div>
+              <div class="text-[11px] text-sky-200 font-semibold uppercase">Total a Pagar (Bs.)</div>
+              <div id="res-total-price-bs" class="text-3xl font-black text-emerald-300">Bs. 0,00</div>
+              <div class="text-xs font-extrabold text-white mt-0.5">Total a Pagar (USD$): <span id="res-total-price" class="text-lg text-sky-200">$0.00</span></div>
             </div>
           </div>
 
           <div id="res-error-box" class="hidden px-3.5 py-2.5 rounded-xl bg-rose-500/25 border border-rose-300/40 text-white text-xs font-medium"></div>
 
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-4 border-t border-white/15 text-xs">
-            <div><span class="text-sky-200 block">Distancia y Tiempo</span><strong id="res-dist-eta" class="text-white">—</strong></div>
-            <div><span class="text-sky-200 block">Flete Base + Dist + Peso</span><strong id="res-freight" class="text-white">$0.00</strong></div>
-            <div><span class="text-sky-200 block">Seguro de Envío</span><strong id="res-insurance" class="text-emerald-200">$0.00</strong></div>
-            <div><span class="text-sky-200 block">Recargo COD</span><strong id="res-extras" class="text-amber-200">$0.00</strong></div>
+          <!-- Detailed Fiscal & Postal Breakdown Table -->
+          <div class="space-y-2 text-xs">
+            <div class="flex items-center justify-between py-1 border-b border-white/10">
+              <span class="text-sky-100">Flete <span id="res-cod-tag" class="text-[10px] text-amber-200 font-bold"></span></span>
+              <span class="text-right font-bold text-white"><span id="res-freight-bs">Bs. 0,00</span> <span id="res-freight-usd" class="text-sky-200 font-semibold ml-1.5">($0.00)</span></span>
+            </div>
+            <div class="flex items-center justify-between py-1 border-b border-white/10">
+              <span class="text-sky-100">Protección de Encomienda <span id="res-ins-pct" class="text-[10px] text-emerald-200"></span></span>
+              <span class="text-right font-bold text-white"><span id="res-insurance-bs">Bs. 0,00</span> <span id="res-insurance-usd" class="text-sky-200 font-semibold ml-1.5">($0.00)</span></span>
+            </div>
+            <div class="flex items-center justify-between py-1 border-b border-white/15 font-extrabold">
+              <span class="text-white">Subtotal</span>
+              <span class="text-right text-white"><span id="res-subtotal-bs">Bs. 0,00</span> <span id="res-subtotal-usd" class="text-sky-200 font-semibold ml-1.5">($0.00)</span></span>
+            </div>
+            <div class="flex items-center justify-between py-1 border-b border-white/10">
+              <span class="text-sky-100">IVA (16%)</span>
+              <span class="text-right font-bold text-white"><span id="res-iva-bs">Bs. 0,00</span> <span id="res-iva-usd" class="text-sky-200 font-semibold ml-1.5">($0.00)</span></span>
+            </div>
+            <div class="flex items-center justify-between py-1 border-b border-white/10">
+              <span class="text-sky-100">Franqueo Postal Obligatorio <span id="res-fpo-note" class="text-[10px] text-sky-200">(8% &lt; 30 kg)</span></span>
+              <span class="text-right font-bold text-white"><span id="res-postal-bs">Bs. 0,00</span> <span id="res-postal-usd" class="text-sky-200 font-semibold ml-1.5">($0.00)</span></span>
+            </div>
+            <div class="flex items-center justify-between pt-1 text-[11px] text-sky-200">
+              <span>Distancia y Tiempo estimado</span>
+              <strong id="res-dist-eta" class="text-white">—</strong>
+            </div>
           </div>
 
-          <div class="pt-3 border-t border-white/15 flex flex-wrap items-center justify-between gap-2 text-xs text-sky-100">
-            <span id="res-nearest-office"></span>
-            <a href="{% url 'login' %}" class="text-emerald-300 font-extrabold hover:underline">¿Listo para enviar? Accede a Taquilla →</a>
+          <div class="pt-3 border-t border-white/15 space-y-2 text-[11px] text-sky-100/90">
+            <p class="leading-relaxed">
+              * Tarifas por peso real (kg) y zona nacional para retiro en oficina. El Franqueo Postal Obligatorio (8%) aplica para envíos menores a 30 kg sobre el flete sin impuestos. Los montos en bolívares se calculan a la tasa oficial BCV del día. Pagos en moneda distinta al Bolívar en efectivo están sujetos al 3% de IGTF. No incluye material de embalaje.
+            </p>
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+              <span id="res-nearest-office" class="text-sky-200"></span>
+              <a href="{% url 'login' %}" class="text-emerald-300 font-extrabold hover:underline">¿Listo para enviar? Accede a Taquilla →</a>
+            </div>
           </div>
         </div>
       </div>
