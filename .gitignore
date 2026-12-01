@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+*$py.class
+.env
+node_modules/
+media/
+staticfiles/
+.pytest_cache/
+.DS_Store
+*.log

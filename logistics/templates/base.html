@@ -1,0 +1,207 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}{{ brand_name }}{% endblock %} | Urban SaaS</title>
+  <link rel="icon" type="image/svg+xml" href="{% static 'favicon.svg' %}" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght@400;500;600;700" rel="stylesheet" />
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <link rel="stylesheet" href="{% static 'css/output.css' %}?v={{ static_build_version }}" />
+  <style>
+    :root {
+      --color-primary: {{ brand_primary_color }};
+      --color-secondary: {{ brand_secondary_color }};
+    }
+  </style>
+  {% block extra_head %}{% endblock %}
+</head>
+<body class="min-h-screen bg-background text-on-background">
+  <div class="min-h-screen flex flex-col lg:flex-row">
+    <!-- Sidebar Navigation (Corporate Blue URBAN palette matching public portal) -->
+    <aside class="w-full lg:w-64 text-slate-100 flex-shrink-0 flex flex-col" style="background: linear-gradient(180deg, #004b87 0%, #052c52 100%);">
+      <div class="px-5 py-4 border-b border-white/10 flex items-center justify-between">
+        <a href="{% url 'logistics:dashboard' %}" class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl flex items-center justify-center text-white font-bold shadow" style="background:#006BB1;">
+            <span class="material-symbols-outlined text-xl">local_shipping</span>
+          </div>
+          <div class="leading-tight">
+            <div class="font-black text-sm tracking-tight text-white">{{ brand_name|truncatechars:22 }}</div>
+            <div class="text-[11px] text-sky-200/80">
+              {% if active_tenant %}Tenant: {{ active_tenant.code_prefix }}{% else %}Plataforma SaaS Global{% endif %}
+            </div>
+          </div>
+        </a>
+      </div>
+
+      {% if is_super_admin and available_tenants %}
+      <div class="px-4 py-3 border-b border-white/10 bg-black/15">
+        <form method="post" action="{% url 'logistics:saas_switch_tenant' %}">
+          {% csrf_token %}
+          <label class="block text-[10px] uppercase tracking-wider text-sky-200 font-semibold mb-1">Contexto Multi-Tenant</label>
+          <select name="tenant_id" onchange="this.form.submit()" class="!bg-white/10 !border-white/20 !text-white !text-xs !py-1.5">
+            <option value="global" class="text-slate-900" {% if not active_tenant %}selected{% endif %}>Vista Global SaaS</option>
+            {% for org in available_tenants %}
+            <option value="{{ org.id }}" class="text-slate-900" {% if active_tenant and active_tenant.id == org.id %}selected{% endif %}>{{ org.name }} ({{ org.code_prefix }})</option>
+            {% endfor %}
+          </select>
+        </form>
+      </div>
+      {% endif %}
+
+      <nav class="flex-1 px-3 py-4 space-y-1 text-sm overflow-y-auto">
+        <a href="{% url 'logistics:dashboard' %}" class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-slate-800/80 transition">
+          <span class="material-symbols-outlined text-[20px] text-sky-400">dashboard</span>
+          <span>Panel Principal</span>
+        </a>
+
+        {% if is_super_admin %}
+        <div class="pt-3 pb-1 px-3 text-[10px] font-semibold uppercase tracking-wider text-slate-500">Plataforma SaaS</div>
+        <a href="{% url 'logistics:saas_tenants' %}" class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-slate-800/80 transition">
+          <span class="material-symbols-outlined text-[20px] text-violet-400">domain</span>
+          <span>Empresas (Tenants)</span>
+        </a>
+        <a href="/admin/" class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-slate-800/80 transition">
+          <span class="material-symbols-outlined text-[20px] text-slate-400">admin_panel_settings</span>
+          <span>Admin Unfold</span>
+        </a>
+        {% endif %}
+
+        {% if active_tenant %}
+          {% if is_dispatcher %}
+          <div class="pt-3 pb-1 px-3 text-[10px] font-semibold uppercase tracking-wider text-slate-500">Operaciones y Despacho</div>
+          <a href="{% url 'logistics:shipment_create' %}" class="flex items-center gap-3 px-3 py-2 rounded-lg bg-blue-900/60 text-white font-medium hover:bg-blue-800/80 transition">
+            <span class="material-symbols-outlined text-[20px] text-sky-300">add_box</span>
+            <span>Nuevo Envío / Cotizador</span>
+          </a>
+          <a href="{% url 'logistics:shipment_list' %}" class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-slate-800/80 transition">
+            <span class="material-symbols-outlined text-[20px] text-slate-300">inventory_2</span>
+            <span>Guías y Envíos</span>
+          </a>
+          <a href="{% url 'logistics:route_list' %}" class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-slate-800/80 transition">
+            <span class="material-symbols-outlined text-[20px] text-emerald-400">alt_route</span>
+            <span>Rutas y Optimización TSP</span>
+          </a>
+          {% endif %}
+
+          <a href="{% url 'logistics:driver_dashboard' %}" class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-slate-800/80 transition">
+            <span class="material-symbols-outlined text-[20px] text-amber-400">delivery_dining</span>
+            <span>App Repartidor</span>
+          </a>
+
+          {% if is_company_admin %}
+          <div class="pt-3 pb-1 px-3 text-[10px] font-semibold uppercase tracking-wider text-slate-500">Configuración Empresa</div>
+          <a href="{% url 'logistics:branch_list' %}" class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-slate-800/80 transition">
+            <span class="material-symbols-outlined text-[20px] text-slate-300">storefront</span>
+            <span>Sucursales / Agencias</span>
+          </a>
+          <a href="{% url 'logistics:tariff_list' %}" class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-slate-800/80 transition">
+            <span class="material-symbols-outlined text-[20px] text-slate-300">payments</span>
+            <span>Tarifas Peso/Km</span>
+          </a>
+          <a href="{% url 'logistics:vehicle_list' %}" class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-slate-800/80 transition">
+            <span class="material-symbols-outlined text-[20px] text-slate-300">directions_car</span>
+            <span>Flota de Vehículos</span>
+          </a>
+          <a href="{% url 'logistics:user_list' %}" class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-slate-800/80 transition">
+            <span class="material-symbols-outlined text-[20px] text-slate-300">group</span>
+            <span>Equipo y Roles</span>
+          </a>
+          {% endif %}
+        {% endif %}
+
+        <div class="pt-3 pb-1 px-3 text-[10px] font-semibold uppercase tracking-wider text-slate-500">Portal Público</div>
+        <a href="{% url 'logistics:public_home' %}" target="_blank" class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-slate-800/80 transition">
+          <span class="material-symbols-outlined text-[20px] text-sky-400">home</span>
+          <span>Página Principal</span>
+        </a>
+        <a href="{% url 'logistics:public_price_calculator' %}" target="_blank" class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-slate-800/80 transition">
+          <span class="material-symbols-outlined text-[20px] text-sky-400">calculate</span>
+          <span>Consulta de Precios</span>
+        </a>
+        <a href="{% url 'logistics:public_tracking_search' %}" target="_blank" class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-slate-800/80 transition">
+          <span class="material-symbols-outlined text-[20px] text-cyan-400">radar</span>
+          <span>Tracking Público en Vivo</span>
+        </a>
+        <a href="{% url 'logistics:public_office_locator' %}" target="_blank" class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-slate-800/80 transition">
+          <span class="material-symbols-outlined text-[20px] text-emerald-400">location_on</span>
+          <span>Directorio de Oficinas</span>
+        </a>
+      </nav>
+
+      <div class="p-4 border-t border-white/10 bg-black/15">
+        <div class="flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <p class="text-xs font-bold text-white truncate">{{ request.user.display_name }}</p>
+            <p class="text-[11px] text-sky-200/80 truncate">{{ request.user.role_display }}</p>
+          </div>
+          <form method="post" action="{% url 'logout' %}">
+            {% csrf_token %}
+            <button type="submit" title="Cerrar sesión" class="p-2 rounded-lg text-sky-200 hover:text-white hover:bg-white/10 transition">
+              <span class="material-symbols-outlined text-[20px]">logout</span>
+            </button>
+          </form>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="flex-1 flex flex-col min-w-0">
+      <header class="bg-surface-container-lowest border-b border-outline-variant/50 px-6 py-4 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 class="text-xl font-bold text-slate-900">{% block page_title %}Panel de Control{% endblock %}</h1>
+          <p class="text-xs text-slate-500">{% block page_subtitle %}Gestión logística multi-tenant con PostGIS y OSRM{% endblock %}</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2.5">
+          <!-- Tasa del Día (BCV) -->
+          <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs font-semibold shadow-sm" title="Fuente: {{ current_usd_rate_source }} ({{ current_usd_rate_date }})">
+            <span class="material-symbols-outlined text-base text-emerald-600">currency_exchange</span>
+            <span>Tasa del Día: <strong id="header-usd-rate-display">Bs. {{ current_usd_rate_display }}</strong> / $</span>
+            {% if is_dispatcher %}
+            <button type="button" id="btn-sync-bcv" data-sync-url="{% url 'logistics:api_sync_exchange_rate' %}" title="Actualizar tasa BCV y recalcular envíos en Bs." class="ml-1 p-1 rounded-lg hover:bg-emerald-200/70 text-emerald-700 transition">
+              <span class="material-symbols-outlined text-sm">sync</span>
+            </button>
+            {% endif %}
+          </div>
+          {% block header_actions %}{% endblock %}
+        </div>
+      </header>
+
+      {% if messages %}
+      <div class="px-6 pt-4 space-y-2">
+        {% for message in messages %}
+        <div class="px-4 py-3 rounded-xl text-sm font-medium flex items-center gap-2 border {% if message.tags == 'error' %}bg-rose-50 text-rose-800 border-rose-200{% elif message.tags == 'warning' %}bg-amber-50 text-amber-800 border-amber-200{% else %}bg-emerald-50 text-emerald-800 border-emerald-200{% endif %}">
+          <span class="material-symbols-outlined text-lg">{% if message.tags == 'error' %}error{% elif message.tags == 'warning' %}warning{% else %}check_circle{% endif %}</span>
+          <span>{{ message }}</span>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+
+      <div class="p-6 flex-1">
+        {% block content %}{% endblock %}
+      </div>
+    </main>
+  </div>
+
+  <!-- Reusable Result Modal (Zero native alert()) -->
+  <div id="urban-result-modal" class="hidden fixed inset-0 z-50 items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-elevation-3 text-center space-y-4">
+      <span id="urban-modal-icon" class="material-symbols-outlined text-4xl text-emerald-600">check_circle</span>
+      <h3 id="urban-modal-title" class="text-lg font-bold text-slate-900">Operación Exitosa</h3>
+      <p id="urban-modal-message" class="text-sm text-slate-600"></p>
+      <button id="urban-modal-close" type="button" class="w-full py-2.5 rounded-xl text-white font-semibold text-sm shadow" style="background: var(--color-primary);">
+        Entendido
+      </button>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script src="{% static 'js/base.js' %}?v={{ static_build_version }}"></script>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

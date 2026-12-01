@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% load logistics_tags %}
+{% block title %}Flota{% endblock %}
+{% block page_title %}Flota de Vehículos{% endblock %}
+{% block page_subtitle %}Vehículos disponibles para asignación de rutas y monitoreo GPS{% endblock %}
+
+{% block header_actions %}
+<a href="{% url 'logistics:vehicle_create' %}" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-white text-sm font-semibold shadow" style="background: var(--color-primary);">
+  <span class="material-symbols-outlined text-lg">add</span>Nuevo Vehículo
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="card-elevation overflow-hidden">
+  <div class="overflow-x-auto">
+    <table class="w-full text-sm text-left">
+      <thead class="bg-slate-50 text-xs uppercase text-slate-500">
+        <tr>
+          <th class="px-5 py-3">Placa</th>
+          <th class="px-4 py-3">Vehículo</th>
+          <th class="px-4 py-3">Capacidad</th>
+          <th class="px-4 py-3">Sucursal Base</th>
+          <th class="px-4 py-3">Conductor</th>
+          <th class="px-4 py-3">Estado</th>
+          <th class="px-4 py-3 text-right">Acciones</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-100">
+        {% for v in vehicles %}
+        <tr class="hover:bg-slate-50">
+          <td class="px-5 py-3.5 font-bold text-slate-900">{{ v.plate }}</td>
+          <td class="px-4 py-3.5">{{ v.brand_model }} <span class="text-xs text-slate-400">({{ v.get_vehicle_type_display }})</span></td>
+          <td class="px-4 py-3.5">{{ v.max_capacity_kg }} kg</td>
+          <td class="px-4 py-3.5">{{ v.home_branch|default:"—" }}</td>
+          <td class="px-4 py-3.5">{{ v.assigned_driver.display_name|default:"Sin asignar" }}</td>
+          <td class="px-4 py-3.5"><span class="text-xs font-semibold px-2.5 py-0.5 rounded-full border {{ v.status|status_badge }}">{{ v.get_status_display }}</span></td>
+          <td class="px-4 py-3.5 text-right"><a href="{% url 'logistics:vehicle_edit' v.pk %}" class="text-xs font-semibold text-primary hover:underline">Editar</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

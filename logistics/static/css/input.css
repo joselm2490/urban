@@ -1,0 +1,310 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-background text-on-background font-sans antialiased selection:bg-primary selection:text-on-primary;
+  }
+
+  input[type="text"],
+  input[type="email"],
+  input[type="number"],
+  input[type="password"],
+  input[type="date"],
+  select,
+  textarea {
+    @apply w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2 text-sm text-on-surface focus:border-primary focus:ring-2 focus:ring-blue-500/25 outline-none transition-all;
+  }
+
+  select {
+    padding-right: 2.5rem !important;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    overflow: hidden;
+    background-position: right 0.7rem center;
+  }
+}
+
+@layer components {
+  .card-elevation {
+    @apply bg-surface-container-lowest border border-outline-variant/50 rounded-2xl shadow-elevation-1 transition-shadow duration-200;
+  }
+
+  .card-elevation:hover {
+    @apply shadow-elevation-2;
+  }
+}
+
+.ridery-search-input {
+  padding-left: 2.35rem !important;
+  border-radius: 0.75rem !important;
+}
+
+/* ============================================================
+   Ridery / Yummy MapLibre GL JS Styling (Clean Light Mode Only)
+   ============================================================ */
+.maplibregl-map {
+  font-family: 'Inter', system-ui, sans-serif !important;
+  position: relative;
+  background-color: #f4f6f9 !important;
+}
+
+/* Never let custom pin classes override MapLibre's absolute marker positioning */
+.maplibregl-marker {
+  position: absolute !important;
+}
+
+.maplibregl-ctrl-attrib,
+.maplibregl-ctrl-logo {
+  display: none !important;
+}
+
+.maplibregl-popup-content {
+  border-radius: 16px !important;
+  padding: 14px 36px 14px 16px !important;
+  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.2) !important;
+  color: #0f172a !important;
+  font-size: 12px !important;
+  line-height: 1.45 !important;
+}
+
+.maplibregl-popup-close-button {
+  top: 8px !important;
+  right: 8px !important;
+  width: 24px !important;
+  height: 24px !important;
+  border-radius: 9999px !important;
+  background: #f1f5f9 !important;
+  color: #475569 !important;
+  font-size: 16px !important;
+  line-height: 1 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.maplibregl-popup-close-button:hover {
+  background: #e2e8f0 !important;
+  color: #0f172a !important;
+}
+
+.maplibregl-popup-close-button:focus,
+.maplibregl-popup-close-button:focus-visible {
+  outline: none !important;
+  box-shadow: 0 0 0 2px rgba(0, 107, 177, 0.25) !important;
+}
+
+/* Exact Ridery Donut Pin + Floating Pill */
+.ridery-donut-pin {
+  width: 28px;
+  height: 28px;
+  border-radius: 9999px;
+  background: #ffffff;
+  border: 7px solid #df1c67;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.34);
+  cursor: pointer;
+  user-select: none;
+}
+
+.ridery-donut-pill {
+  position: absolute;
+  bottom: 33px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #df1c67;
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 12.5px;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  padding: 7px 15px;
+  border-radius: 9999px;
+  white-space: nowrap;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.24);
+  pointer-events: auto;
+}
+
+/* Ridery Blue GPS User Dot */
+.ridery-user-dot {
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: #3b82f6;
+  border: 3px solid #ffffff;
+  box-shadow: 0 0 0 7px rgba(59, 130, 246, 0.28), 0 3px 10px rgba(0, 0, 0, 0.3);
+  cursor: pointer;
+}
+
+/* Compact Circular Ridery Badge for Branches (A/H) & TSP Stops (1, 2, 3...) */
+.ridery-badge-pin {
+  width: 30px;
+  height: 30px;
+  border-radius: 9999px;
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 12px;
+  line-height: 1;
+  border: 3px solid #ffffff;
+  box-shadow: 0 5px 15px rgba(15, 23, 42, 0.34);
+  cursor: pointer;
+  user-select: none;
+  box-sizing: border-box;
+}
+
+@keyframes ridery-pulse-magenta {
+  0% { box-shadow: 0 0 0 0 rgba(223, 28, 103, 0.55), 0 4px 14px rgba(15, 23, 42, 0.34); }
+  70% { box-shadow: 0 0 0 14px rgba(223, 28, 103, 0), 0 4px 14px rgba(15, 23, 42, 0.34); }
+  100% { box-shadow: 0 0 0 0 rgba(223, 28, 103, 0), 0 4px 14px rgba(15, 23, 42, 0.34); }
+}
+
+@keyframes ridery-pulse-mint {
+  0% { box-shadow: 0 0 0 0 rgba(46, 212, 163, 0.55), 0 4px 14px rgba(15, 23, 42, 0.34); }
+  70% { box-shadow: 0 0 0 14px rgba(46, 212, 163, 0), 0 4px 14px rgba(15, 23, 42, 0.34); }
+  100% { box-shadow: 0 0 0 0 rgba(46, 212, 163, 0), 0 4px 14px rgba(15, 23, 42, 0.34); }
+}
+
+.ridery-pulse-magenta {
+  animation: ridery-pulse-magenta 2.1s infinite;
+}
+
+.ridery-pulse-mint {
+  animation: ridery-pulse-mint 2.1s infinite;
+}
+
+/* Floating Map Controls (Zoom +/- and Locate FAB) */
+.urban-map-bottom-controls {
+  position: absolute;
+  bottom: 18px;
+  right: 14px;
+  z-index: 15;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.urban-map-zoom-group {
+  display: flex;
+  flex-direction: column;
+  background: #ffffff;
+  border-radius: 9999px;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.18);
+  overflow: hidden;
+}
+
+.urban-map-zoom-btn {
+  width: 40px;
+  height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  color: #1e293b;
+  border: none;
+  cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+
+.urban-map-zoom-btn:hover {
+  background: #f1f5f9;
+  color: #006BB1;
+}
+
+.urban-map-zoom-divider {
+  height: 1px;
+  width: 24px;
+  margin: 0 auto;
+  background: #e2e8f0;
+}
+
+.urban-map-fab-locate {
+  width: 44px;
+  height: 44px;
+  border-radius: 9999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #ffffff;
+  color: #1e293b;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.2);
+  cursor: pointer;
+  transition: transform 0.12s ease, background 0.15s ease, color 0.15s ease;
+}
+
+.urban-map-fab-locate:hover {
+  transform: scale(1.05);
+  color: #006BB1;
+}
+
+.urban-map-toast {
+  position: absolute;
+  bottom: 18px;
+  left: 14px;
+  z-index: 20;
+  background: rgba(15, 23, 42, 0.88);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 7px 13px;
+  border-radius: 9999px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+
+/* Ridery Mint Primary CTA Button */
+.btn-ridery-mint {
+  background: #36d3a5;
+  color: #0b1b26;
+  font-weight: 800;
+  border-radius: 9999px;
+  box-shadow: 0 8px 22px rgba(54, 211, 165, 0.32);
+  transition: all 0.15s ease;
+}
+
+.btn-ridery-mint:hover {
+  background: #2bc296;
+  transform: translateY(-1px);
+}
+
+/* Photon Autocomplete Dropdown */
+.photon-dropdown {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  margin-top: 6px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  box-shadow: 0 14px 34px rgba(15, 23, 42, 0.18);
+  z-index: 60;
+  overflow: hidden;
+}
+
+.photon-item {
+  padding: 10px 14px;
+  font-size: 12px;
+  cursor: pointer;
+  border-bottom: 1px solid #f1f5f9;
+  color: #0f172a;
+}
+
+.photon-item:last-child {
+  border-bottom: none;
+}
+
+.photon-item:hover {
+  background: #fdf2f8;
+}

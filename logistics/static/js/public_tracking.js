@@ -1,0 +1,229 @@
+(function () {
+  const initialData = JSON.parse(document.getElementById('initial-tracking-payload').textContent);
+  const urls = window.TRACKING_URLS || {};
+
+  const startLng = Number(initialData.current.lng || -66.879);
+  const startLat = Number(initialData.current.lat || 10.488);
+
+  const map = UrbanMap.createMap('public-tracking-map', {
+    center: [startLng, startLat],
+    zoom: 14,
+    pitch: 0,
+    bearing: 0,
+  });
+
+  const routeCoords = initialData.route_coords || [];
+
+  function drawTrackingRoute(fit = false) {
+    if (routeCoords.length < 2) return;
+    UrbanMap.drawRoute(map, 'tracking-route', routeCoords, {
+      width: 6,
+      fitBounds: fit,
+      padding: 65,
+    });
+  }
+
+  if (routeCoords.length >= 2) {
+    const originEl = UrbanMap.makePinEl('O', initialData.tenant.primary_color || '#0f3d91');
+    new maplibregl.Marker({ element: originEl })
+      .setLngLat([Number(routeCoords[0][1]), Number(routeCoords[0][0])])
+      .setPopup(new maplibregl.Popup({ offset: 18 }).setHTML(`<strong>Origen</strong><br>${initialData.origin.address}`))
+      .addTo(map);
+
+    const lastPt = routeCoords[routeCoords.length - 1];
+    const destEl = UrbanMap.makePinEl('D', '#00d285', true);
+    new maplibregl.Marker({ element: destEl })
+      .setLngLat([Number(lastPt[1]), Number(lastPt[0])])
+      .setPopup(new maplibregl.Popup({ offset: 18 }).setHTML(`<strong>Destino</strong><br>${initialData.destination.address}`))
+      .addTo(map);
+
+    drawTrackingRoute(true);
+  }
+
+  const vehicleEl = UrbanMap.makeVehicleEl('#00d285');
+  const truckMarker = new maplibregl.Marker({ element: vehicleEl })
+    .setLngLat([startLng, startLat])
+    .setPopup(new maplibregl.Popup({ offset: 22 }).setHTML(`<strong>${initialData.tracking_code}</strong><br>Unidad en ruta`))
+    .addTo(map);
+
+  // Precompute cumulative distances along routeCoords ([[lat, lng], ...]) for smooth 60fps interpolation
+  const cumDist = [0];
+  let totalRouteLen = 0;
+  for (let i = 1; i < routeCoords.length; i++) {
+    const dLat = Number(routeCoords[i][0]) - Number(routeCoords[i - 1][0]);
+    const dLng = Number(routeCoords[i][1]) - Number(routeCoords[i - 1][1]);
+    totalRouteLen += Math.hypot(dLat, dLng);
+    cumDist.push(totalRouteLen);
+  }
+
+  function sampleRouteAt(progress) {
+    if (routeCoords.length < 2 || totalRouteLen === 0) {
+      return { lng: startLng, lat: startLat, bearing: 0 };
+    }
+    const clamped = Math.max(0, Math.min(1, progress));
+    const targetDist = clamped * totalRouteLen;
+    let idx = 0;
+    while (idx < cumDist.length - 2 && cumDist[idx + 1] < targetDist) {
+      idx++;
+    }
+    const segLen = cumDist[idx + 1] - cumDist[idx] || 1e-9;
+    const t = Math.max(0, Math.min(1, (targetDist - cumDist[idx]) / segLen));
+    const lat1 = Number(routeCoords[idx][0]);
+    const lng1 = Number(routeCoords[idx][1]);
+    const lat2 = Number(routeCoords[idx + 1][0]);
+    const lng2 = Number(routeCoords[idx + 1][1]);
+    const lat = lat1 + (lat2 - lat1) * t;
+    const lng = lng1 + (lng2 - lng1) * t;
+    const bearing = UrbanMap.computeBearing(lng1, lat1, lng2, lat2);
+    return { lng, lat, bearing };
+  }
+
+  let isSimulating = false;
+
+  function applyTrackingData(d, skipMarkerMove = false) {
+    document.getElementById('trk-status-badge').textContent = d.status_display;
+    if (!skipMarkerMove) {
+      document.getElementById('trk-progress-label').textContent = `${d.progress}%`;
+      document.getElementById('trk-progress-bar').style.width = `${d.progress}%`;
+    }
+    document.getElementById('trk-rem-km').textContent = `${Number(d.remaining_distance_km || 0).toFixed(2)} km`;
+    document.getElementById('trk-rem-eta').textContent = d.status === 'delivered' ? 'Entregado' : `${d.remaining_eta_min} min`;
+    document.getElementById('trk-driver').textContent = d.driver_name || 'Por asignar';
+
+    if (!skipMarkerMove && d.current && d.current.lat != null && d.current.lng != null) {
+      truckMarker.setLngLat([Number(d.current.lng), Number(d.current.lat)]);
+    }
+
+    const eventsEl = document.getElementById('trk-events-list');
+    if (eventsEl && Array.isArray(d.events)) {
+      eventsEl.innerHTML = d.events.map((ev) => `
+        <div class="relative">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 ring-4 ring-emerald-50 absolute -left-[22px] top-1"></span>
+          <div class="text-xs font-extrabold text-slate-900">${ev.title}</div>
+          <div class="text-[11px] text-slate-600 mt-0.5">${ev.description || ''}</div>
+          <div class="text-[10px] text-slate-400 font-medium mt-0.5">${ev.timestamp} • ${ev.location_label || ''}</div>
+        </div>
+      `).join('');
+    }
+  }
+
+  applyTrackingData(initialData);
+
+  // Native Server-Sent Events (SSE) live stream
+  let evtSource = null;
+  function connectSSE() {
+    if (!urls.sse || typeof EventSource === 'undefined') return;
+    evtSource = new EventSource(urls.sse);
+    evtSource.addEventListener('shipment_update', (e) => {
+      try {
+        const data = JSON.parse(e.data);
+        applyTrackingData(data, isSimulating);
+      } catch (_) {}
+    });
+    evtSource.onerror = () => {
+      evtSource.close();
+      setTimeout(connectSSE, 3000);
+    };
+  }
+  connectSSE();
+
+  // 60fps requestAnimationFrame Vehicle Movement Simulator along real OSRM polyline
+  let rafId = null;
+  let simProgress = 0.0;
+  let lastFrameTs = null;
+  let lastBackendSyncTs = 0;
+  let lastCamEaseTs = 0;
+  const SIM_DURATION_MS = 14000;
+
+  const btnSim = document.getElementById('btn-simulate-truck');
+  const btnReset = document.getElementById('btn-reset-sim');
+
+  async function pushSimStep(payload, skipMarkerMove = false) {
+    try {
+      const res = await fetch(urls.simStep, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': UrbanUI.getCsrfToken(),
+        },
+        body: JSON.stringify(payload),
+      });
+      const json = await res.json();
+      if (json.success && json.data) {
+        applyTrackingData(json.data, skipMarkerMove);
+      }
+    } catch (_) {}
+  }
+
+  function stopSim() {
+    isSimulating = false;
+    if (rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+    lastFrameTs = null;
+    if (btnSim) {
+      btnSim.innerHTML = '<span class="material-symbols-outlined text-base">play_arrow</span> Simular recorrido del camión';
+    }
+  }
+
+  function animateStep(ts) {
+    if (!isSimulating) return;
+    if (lastFrameTs === null) lastFrameTs = ts;
+    const dt = ts - lastFrameTs;
+    lastFrameTs = ts;
+
+    simProgress = Math.min(1.0, simProgress + dt / SIM_DURATION_MS);
+    const { lng, lat, bearing } = sampleRouteAt(simProgress);
+
+    truckMarker.setLngLat([lng, lat]);
+    UrbanMap.setVehicleRotation(vehicleEl, bearing);
+
+    const pct = Math.round(simProgress * 100);
+    document.getElementById('trk-progress-label').textContent = `${pct}%`;
+    document.getElementById('trk-progress-bar').style.width = `${pct}%`;
+
+    // Smooth camera follow like Ridery/Yummy navigation
+    if (ts - lastCamEaseTs > 350) {
+      lastCamEaseTs = ts;
+      map.easeTo({ center: [lng, lat], duration: 350, essential: true });
+    }
+
+    // Sync PostGIS checkpoint & SSE stream every ~1.2s
+    if (ts - lastBackendSyncTs >= 1200 || simProgress >= 1.0) {
+      lastBackendSyncTs = ts;
+      pushSimStep({ action: 'step', progress: simProgress }, simProgress < 1.0);
+    }
+
+    if (simProgress >= 1.0) {
+      stopSim();
+      return;
+    }
+    rafId = requestAnimationFrame(animateStep);
+  }
+
+  btnSim?.addEventListener('click', () => {
+    if (isSimulating) {
+      stopSim();
+      return;
+    }
+    if (simProgress >= 1.0) simProgress = 0.0;
+    isSimulating = true;
+    lastFrameTs = null;
+    lastBackendSyncTs = 0;
+    lastCamEaseTs = 0;
+    btnSim.innerHTML = '<span class="material-symbols-outlined text-base">pause</span> Pausar simulación';
+    pushSimStep({ action: 'step', progress: Math.max(0.02, simProgress) }, true);
+    rafId = requestAnimationFrame(animateStep);
+  });
+
+  btnReset?.addEventListener('click', async () => {
+    stopSim();
+    simProgress = 0.0;
+    const startSample = sampleRouteAt(0);
+    truckMarker.setLngLat([startSample.lng, startSample.lat]);
+    UrbanMap.setVehicleRotation(vehicleEl, startSample.bearing);
+    await pushSimStep({ action: 'reset' }, false);
+    drawTrackingRoute(true);
+  });
+})();

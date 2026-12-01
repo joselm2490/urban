@@ -1,0 +1,87 @@
+{% extends "public/base_public.html" %}
+{% load static logistics_tags %}
+
+{% block title %}Rastreo de Envíos en Tiempo Real{% endblock %}
+
+{% block content %}
+  <!-- Corporate Blue Hero -->
+  <section class="text-white" style="background: linear-gradient(125deg, #006BB1 0%, #004b87 100%);">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 pt-12 pb-20 text-center space-y-4">
+      <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/15 border border-white/25 text-sky-100 text-xs font-bold">
+        <span class="w-2 h-2 rounded-full bg-emerald-300 animate-pulse"></span>
+        Envíos Nacionales • Seguimiento en Tiempo Real
+      </div>
+      <h1 class="text-3xl sm:text-5xl font-black tracking-tight text-white">URBAN Track — Rastrea tu envío</h1>
+      <p class="text-sm sm:text-base text-sky-100/90 max-w-2xl mx-auto">
+        Consulta por Número de Guía, Referencia Comercial o Cédula/RIF del remitente o destinatario sin necesidad de iniciar sesión.
+      </p>
+    </div>
+  </section>
+
+  <!-- Main Search Card overlapping hero -->
+  <main class="max-w-3xl mx-auto px-4 sm:px-6 -mt-12 pb-8 space-y-6 relative z-10">
+    {% if not_found_code %}
+    <div class="px-5 py-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-sm font-medium shadow-sm">
+      No se encontraron envíos para <strong>{{ not_found_code }}</strong>. Verifica el código o intenta con una guía de ejemplo.
+    </div>
+    {% endif %}
+
+    <form method="get" action="{% url 'logistics:public_tracking_search' %}" class="bg-white rounded-3xl border border-slate-200 shadow-xl p-6 sm:p-7 space-y-4">
+      <div class="grid grid-cols-1 sm:grid-cols-12 gap-4">
+        <div class="sm:col-span-5">
+          <label class="block text-[11px] font-extrabold uppercase text-slate-500 mb-1">Tipo de Consulta</label>
+          <select name="search_type" class="!rounded-xl !py-2.5 font-semibold text-slate-800">
+            <option value="tracking_code" {% if search_type == 'tracking_code' %}selected{% endif %}>Número de Guía</option>
+            <option value="reference" {% if search_type == 'reference' %}selected{% endif %}>Referencia Comercial</option>
+            <option value="document" {% if search_type == 'document' %}selected{% endif %}>Cédula / RIF</option>
+          </select>
+        </div>
+        <div class="sm:col-span-7">
+          <label class="block text-[11px] font-extrabold uppercase text-slate-500 mb-1">Dato a Consultar</label>
+          <input type="text" name="code" value="{{ query }}" placeholder="Ej: EXP-00001 o V-18450220" required class="!rounded-xl !py-2.5 font-semibold" />
+        </div>
+      </div>
+
+      <button type="submit" class="w-full py-3.5 rounded-xl text-white font-extrabold text-sm uppercase tracking-wider shadow-lg transition hover:opacity-95 flex items-center justify-center gap-2" style="background:#006BB1;">
+        <span class="material-symbols-outlined text-xl">search</span>
+        Consultar Rastreo en Vivo
+      </button>
+    </form>
+
+    {% if matched_shipments %}
+    <div class="space-y-3">
+      <div class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Resultados encontrados ({{ matched_shipments|length }})</div>
+      {% for s in matched_shipments %}
+      <a href="{% url 'logistics:public_tracking_detail' s.tracking_code %}" class="flex flex-wrap items-center justify-between gap-3 p-5 rounded-2xl bg-white hover:border-sky-400 border border-slate-200 shadow-sm transition">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-black text-base" style="color:#006BB1;">{{ s.tracking_code }}</span>
+            {% if s.external_reference %}<span class="text-xs text-slate-500 font-semibold">Ref: {{ s.external_reference }}</span>{% endif %}
+          </div>
+          <div class="text-xs text-slate-600 mt-0.5">{{ s.sender_name }} → <strong>{{ s.recipient_name }}</strong> ({{ s.recipient_document|default:"—" }})</div>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-bold px-3 py-1 rounded-full bg-sky-50 text-sky-800 border border-sky-200">{{ s.get_status_display }}</span>
+          <span class="material-symbols-outlined text-slate-400">chevron_right</span>
+        </div>
+      </a>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    {% if sample_shipments %}
+    <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-6">
+      <div class="text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-3">Guías activas de ejemplo (1 clic para ver mapa en vivo)</div>
+      <div class="flex flex-wrap gap-2.5">
+        {% for s in sample_shipments %}
+        <a href="{% url 'logistics:public_tracking_detail' s.tracking_code %}" class="px-4 py-2 rounded-full bg-sky-50 hover:bg-sky-100 border border-sky-200 text-xs font-extrabold text-sky-800 transition inline-flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+          <span>{{ s.tracking_code }}</span>
+          <span class="text-slate-500 font-semibold">• {{ s.get_status_display }}</span>
+        </a>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+  </main>
+{% endblock %}

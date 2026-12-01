@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% load logistics_tags %}
+{% block title %}Guías y Envíos{% endblock %}
+{% block page_title %}Gestión de Envíos y Guías{% endblock %}
+{% block page_subtitle %}Registro de paquetes, etiquetas PDF con código QR y seguimiento operativo{% endblock %}
+
+{% block header_actions %}
+<a href="{% url 'logistics:shipment_create' %}" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-white text-sm font-semibold shadow" style="background: var(--color-primary);">
+  <span class="material-symbols-outlined text-lg">add_box</span>Nuevo Envío
+</a>
+{% endblock %}
+
+{% block content %}
+<form method="get" class="card-elevation p-4 mb-5 flex flex-wrap items-center gap-3">
+  <input type="text" name="q" value="{{ q }}" placeholder="Buscar por guía (ej. EXP-00001), remitente, destinatario o dirección..." class="flex-1 min-w-[240px]" />
+  <select name="status" class="w-52">
+    <option value="">Todos los estados</option>
+    {% for code, label in status_choices %}
+    <option value="{{ code }}" {% if status_filter == code %}selected{% endif %}>{{ label }}</option>
+    {% endfor %}
+  </select>
+  <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-sm font-semibold">Filtrar</button>
+</form>
+
+<div class="card-elevation overflow-hidden">
+  <div class="overflow-x-auto">
+    <table class="w-full text-sm text-left">
+      <thead class="bg-slate-50 text-xs uppercase text-slate-500">
+        <tr>
+          <th class="px-5 py-3">Guía</th>
+          <th class="px-4 py-3">Remitente → Destinatario</th>
+          <th class="px-4 py-3">Ruta / Peso</th>
+          <th class="px-4 py-3">Estado</th>
+          <th class="px-4 py-3 text-right">Costo</th>
+          <th class="px-4 py-3 text-right">Acciones</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-100">
+        {% for s in shipments %}
+        <tr class="hover:bg-slate-50">
+          <td class="px-5 py-3.5">
+            <a href="{% url 'logistics:shipment_detail' s.pk %}" class="font-bold text-slate-900 hover:text-primary">{{ s.tracking_code }}</a>
+            <div class="text-[11px] text-slate-400">{{ s.get_service_level_display }}</div>
+          </td>
+          <td class="px-4 py-3.5">
+            <div class="font-medium text-slate-900">{{ s.sender_name }} → {{ s.recipient_name }}</div>
+            <div class="text-xs text-slate-500 truncate max-w-xs">{{ s.destination_address }}</div>
+          </td>
+          <td class="px-4 py-3.5 text-xs text-slate-600">
+            <div>{{ s.distance_km }} km • {{ s.estimated_duration_min }} min</div>
+            <div class="text-slate-400">{{ s.weight_kg }} kg</div>
+          </td>
+          <td class="px-4 py-3.5">
+            <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full border {{ s.status|status_badge }}">{{ s.get_status_display }}</span>
+          </td>
+          <td class="px-4 py-3.5 text-right font-mono">
+            <div class="font-bold text-slate-900">{{ s.quoted_price|money:active_tenant.currency_symbol }}</div>
+            <div class="text-[11px] text-emerald-700 font-semibold">{{ s.quoted_price_bs|money_bs }}</div>
+          </td>
+          <td class="px-4 py-3.5 text-right whitespace-nowrap space-x-1.5">
+            <a href="{% url 'logistics:shipment_label_pdf' s.pk %}" target="_blank" title="Etiqueta PDF + QR" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-800">
+              <span class="material-symbols-outlined text-sm">qr_code_2</span>PDF
+            </a>
+            <a href="{% url 'logistics:public_tracking_detail' s.tracking_code %}" target="_blank" title="Tracking Público" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-xs font-semibold text-sky-700">
+              <span class="material-symbols-outlined text-sm">radar</span>Track
+            </a>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="p-8 text-center text-slate-400">No se encontraron envíos con estos criterios.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

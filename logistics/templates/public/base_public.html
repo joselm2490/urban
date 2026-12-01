@@ -1,0 +1,211 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}Urban Envíos Nacionales{% endblock %} | URBAN</title>
+  <link rel="icon" type="image/svg+xml" href="{% static 'favicon.svg' %}" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght@400;500;600;700" rel="stylesheet" />
+  {% block extra_head %}{% endblock %}
+  <link rel="stylesheet" href="{% static 'css/output.css' %}?v={{ static_build_version }}" />
+</head>
+<body class="min-h-screen flex flex-col bg-slate-50 text-slate-900 font-sans">
+
+  <!-- Top BCV Official Exchange Rate Strip -->
+  <div style="background:#004b87;" class="text-white text-xs">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2 flex items-center justify-end">
+      <span class="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-white/15 border border-white/20 font-semibold" title="{{ current_usd_rate_source }} ({{ current_usd_rate_date }})">
+        <span class="material-symbols-outlined text-sm text-emerald-300">currency_exchange</span>
+        Tasa Oficial BCV: <strong class="text-emerald-200">Bs. {{ current_usd_rate_display }}</strong> / USD $
+      </span>
+    </div>
+  </div>
+
+  <!-- Main Clean Corporate Navigation Bar -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-40 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-between gap-4">
+      <a href="{% url 'logistics:public_home' %}" class="flex items-center gap-2.5 group">
+        <div class="w-10 h-10 rounded-xl flex items-center justify-center text-white font-black shadow" style="background:#006BB1;">
+          <span class="material-symbols-outlined text-2xl">local_shipping</span>
+        </div>
+        <div class="leading-none">
+          <div class="text-2xl font-black tracking-tight" style="color:#006BB1;">URBAN</div>
+          <div class="text-[10px] font-bold uppercase tracking-widest text-slate-400">Envíos y Logística</div>
+        </div>
+      </a>
+
+      {% with cur=request.resolver_match.url_name %}
+      <nav class="hidden lg:flex items-center gap-6 text-xs font-extrabold uppercase tracking-wide text-slate-700">
+        <a href="{% url 'logistics:public_home' %}" class="{% if cur == 'public_home' %}text-sky-700 underline underline-offset-8 decoration-2{% else %}hover:text-sky-700{% endif %} transition">Inicio</a>
+        <a href="{% url 'logistics:public_tracking_search' %}" class="{% if cur == 'public_tracking_search' or cur == 'public_tracking_detail' %}text-sky-700 underline underline-offset-8 decoration-2{% else %}hover:text-sky-700{% endif %} transition">Rastreo de Envíos</a>
+        <a href="{% url 'logistics:public_price_calculator' %}" class="{% if cur == 'public_price_calculator' %}text-sky-700 underline underline-offset-8 decoration-2{% else %}hover:text-sky-700{% endif %} transition">Calcular un Precio</a>
+        <a href="{% url 'logistics:public_office_locator' %}" class="{% if cur == 'public_office_locator' %}text-sky-700 underline underline-offset-8 decoration-2{% else %}hover:text-sky-700{% endif %} transition">Encuentra tu Oficina</a>
+      </nav>
+      {% endwith %}
+
+      <div class="flex items-center gap-2.5">
+        {% block header_right_extra %}{% endblock %}
+        {% if user.is_authenticated %}
+        <a href="{% url 'logistics:dashboard' %}" class="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full text-white text-xs font-extrabold uppercase tracking-wide shadow transition hover:opacity-95" style="background:#006BB1;">
+          <span class="material-symbols-outlined text-base">dashboard</span>
+          Ir a mi Panel
+        </a>
+        {% else %}
+        <button type="button" id="btn-open-login-modal" class="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full text-white text-xs font-extrabold uppercase tracking-wide shadow transition hover:opacity-95" style="background:#006BB1;">
+          <span class="material-symbols-outlined text-base">person</span>
+          Iniciar Sesión
+        </button>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Mobile Compact Sub-Nav -->
+    <div class="lg:hidden border-t border-slate-100 px-4 py-2 flex items-center gap-4 overflow-x-auto text-[11px] font-extrabold uppercase text-slate-600">
+      <a href="{% url 'logistics:public_home' %}" class="whitespace-nowrap {% if nav_active == 'home' %}text-sky-700{% endif %}">Inicio</a>
+      <a href="{% url 'logistics:public_tracking_search' %}" class="whitespace-nowrap {% if nav_active == 'track' %}text-sky-700{% endif %}">Rastreo</a>
+      <a href="{% url 'logistics:public_price_calculator' %}" class="whitespace-nowrap {% if nav_active == 'calc' %}text-sky-700{% endif %}">Cotizador</a>
+      <a href="{% url 'logistics:public_office_locator' %}" class="whitespace-nowrap {% if nav_active == 'offices' %}text-sky-700{% endif %}">Oficinas</a>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <div class="flex-1">
+    {% block content %}{% endblock %}
+  </div>
+
+  <!-- Corporate Footer -->
+  <footer id="ayuda" style="background:#052c52;" class="text-slate-200 mt-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 text-xs">
+      <div class="space-y-3">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-lg flex items-center justify-center text-white" style="background:#006BB1;">
+            <span class="material-symbols-outlined text-lg">local_shipping</span>
+          </div>
+          <span class="text-lg font-black text-white tracking-tight">URBAN</span>
+        </div>
+        <p class="text-slate-300 leading-relaxed">
+          Red nacional de envíos, encomiendas, oficinas y seguimiento en tiempo real en toda Venezuela.
+        </p>
+      </div>
+
+      <div>
+        <h4 class="font-extrabold text-white uppercase tracking-wider mb-3">Servicios de Envío</h4>
+        <ul class="space-y-2 text-slate-300">
+          <li><a href="{% url 'logistics:public_price_calculator' %}" class="hover:text-white">Envíos Nacionales Prepagados</a></li>
+          <li><a href="{% url 'logistics:public_price_calculator' %}" class="hover:text-white">Envíos Cobro en Destino (COD)</a></li>
+          <li><a href="{% url 'logistics:public_office_locator' %}" class="hover:text-white">Retiro en Oficina / Taquilla</a></li>
+        </ul>
+      </div>
+
+      <div>
+        <h4 class="font-extrabold text-white uppercase tracking-wider mb-3">Herramientas</h4>
+        <ul class="space-y-2 text-slate-300">
+          <li><a href="{% url 'logistics:public_tracking_search' %}" class="hover:text-white">URBAN Track (Rastreo en Vivo)</a></li>
+          <li><a href="{% url 'logistics:public_price_calculator' %}" class="hover:text-white">Consulta de Precios y Peso Volumétrico</a></li>
+          <li><a href="{% url 'logistics:public_office_locator' %}" class="hover:text-white">Encuentra tu Oficina</a></li>
+          <li><a href="{% url 'login' %}" class="hover:text-white">Portal de Empresas</a></li>
+        </ul>
+      </div>
+
+      <div>
+        <h4 class="font-extrabold text-white uppercase tracking-wider mb-3">Atención al Cliente</h4>
+        <ul class="space-y-2 text-slate-300">
+          <li class="flex items-center gap-2 font-bold text-white">
+            <span class="material-symbols-outlined text-base text-sky-300">call</span>
+            0501-URBAN-00
+          </li>
+          <li class="flex items-center gap-2">
+            <span class="material-symbols-outlined text-base text-sky-300">mail</span>
+            atencionalcliente@urban.logistica
+          </li>
+          <li class="pt-2 text-[11px] text-emerald-300 font-semibold">
+            Tasa Oficial BCV ({{ current_usd_rate_date }}): Bs. {{ current_usd_rate_display }} / $
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="border-t border-white/10">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
+        <span>© Urban Envíos y Logística. Todos los derechos reservados.</span>
+        <span>Envíos Nacionales • Rastreo en Vivo • Seguro de Mercancía</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Role Area Login Modal -->
+  <div id="home-login-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/70 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-3xl shadow-2xl max-w-lg w-full p-6 sm:p-7 relative text-slate-900">
+      <button type="button" id="btn-close-login-modal" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600">
+        <span class="material-symbols-outlined text-lg">close</span>
+      </button>
+
+      <div class="text-center mb-6">
+        <div class="text-xs font-extrabold uppercase tracking-widest" style="color:#006BB1;">Acceso Rápido 1-Clic</div>
+        <h3 class="text-2xl font-black text-slate-900 mt-1">INICIAR SESIÓN</h3>
+        <p class="text-xs text-slate-500 mt-1">Seleccione el área a la cual desea ingresar:</p>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <a href="{% url 'demo_quick_login' 'company_admin' %}" class="p-4 rounded-2xl border border-slate-200 hover:border-sky-500 hover:bg-sky-50/50 transition text-left">
+          <span class="material-symbols-outlined text-2xl mb-2" style="color:#006BB1;">storefront</span>
+          <div class="font-extrabold text-sm text-slate-900">MI PANEL EMPRESA</div>
+          <div class="text-[11px] text-slate-500 mt-0.5">Admin de sucursales, tarifas y flota</div>
+        </a>
+        <a href="{% url 'demo_quick_login' 'dispatcher' %}" class="p-4 rounded-2xl border border-slate-200 hover:border-sky-500 hover:bg-sky-50/50 transition text-left">
+          <span class="material-symbols-outlined text-2xl text-emerald-600 mb-2">qr_code_2</span>
+          <div class="font-extrabold text-sm text-slate-900">TAQUILLA / ENVÍOS</div>
+          <div class="text-[11px] text-slate-500 mt-0.5">Registrar paquetes, etiquetas QR y despacho</div>
+        </a>
+        <a href="{% url 'demo_quick_login' 'driver' %}" class="p-4 rounded-2xl border border-slate-200 hover:border-sky-500 hover:bg-sky-50/50 transition text-left">
+          <span class="material-symbols-outlined text-2xl text-amber-600 mb-2">delivery_dining</span>
+          <div class="font-extrabold text-sm text-slate-900">APP REPARTIDOR</div>
+          <div class="text-[11px] text-slate-500 mt-0.5">Entregas del día y firma digital</div>
+        </a>
+        <a href="{% url 'demo_quick_login' 'super_admin' %}" class="p-4 rounded-2xl border border-slate-200 hover:border-sky-500 hover:bg-sky-50/50 transition text-left">
+          <span class="material-symbols-outlined text-2xl text-violet-600 mb-2">admin_panel_settings</span>
+          <div class="font-extrabold text-sm text-slate-900">ADMINISTRADOR GENERAL</div>
+          <div class="text-[11px] text-slate-500 mt-0.5">Gestión global de empresas y planes</div>
+        </a>
+      </div>
+
+      <div class="mt-5 pt-4 border-t border-slate-100 text-center">
+        <a href="{% url 'login' %}" class="text-xs font-bold hover:underline" style="color:#006BB1;">
+          O ingresar con usuario y contraseña →
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const modal = document.getElementById('home-login-modal');
+      const openBtn = document.getElementById('btn-open-login-modal');
+      const closeBtn = document.getElementById('btn-close-login-modal');
+      if (openBtn && modal) {
+        openBtn.addEventListener('click', () => {
+          modal.classList.remove('hidden');
+          modal.classList.add('flex');
+        });
+      }
+      if (closeBtn && modal) {
+        closeBtn.addEventListener('click', () => {
+          modal.classList.add('hidden');
+          modal.classList.remove('flex');
+        });
+        modal.addEventListener('click', (e) => {
+          if (e.target === modal) {
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+          }
+        });
+      }
+    })();
+  </script>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

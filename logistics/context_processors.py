@@ -1,0 +1,74 @@
+import os
+from django.conf import settings
+
+
+def _compute_static_version():
+    """Return latest mtime of compiled CSS and JS assets so browsers never serve stale files."""
+    base_dir = getattr(settings, 'BASE_DIR', None)
+    if base_dir:
+        paths = [os.path.join(base_dir, 'logistics', 'static', 'css', 'output.css')]
+        js_dir = os.path.join(base_dir, 'logistics', 'static', 'js')
+        if os.path.isdir(js_dir):
+            for fname in os.listdir(js_dir):
+                if fname.endswith('.js'):
+                    paths.append(os.path.join(js_dir, fname))
+        mtimes = [int(os.path.getmtime(p)) for p in paths if os.path.exists(p)]
+        if mtimes:
+            return str(max(mtimes))
+    return getattr(settings, 'STATIC_BUILD_VERSION', '1')
+
+
+def tenant_config(request):
+    """Inject active tenant branding and global SaaS tenant switcher list."""
+    tenant = getattr(request, 'tenant', None)
+    available_tenants = []
+    user = getattr(request, 'user', None)
+    if user and user.is_authenticated and getattr(user, 'is_super_admin', False):
+        try:
+            from logistics.models.tenant import Organization
+            available_tenants = list(Organization.objects.all().order_by('name'))
+        except Exception:
+            available_tenants = []
+
+    return {
+        'active_tenant': tenant,
+        'available_tenants': available_tenants,
+        'brand_name': tenant.name if tenant else 'Urban Logistics SaaS',
+        'brand_primary_color': (tenant.primary_color if tenant and tenant.primary_color else '#0f3d91'),
+        'brand_secondary_color': (tenant.secondary_color if tenant and tenant.secondary_color else '#0ea5e9'),
+        'static_build_version': _compute_static_version(),
+        'demo_mode': getattr(settings, 'DEMO_MODE', True),
+    }
+
+
+def role_context(request):
+    """Inject role flags for clean template navigation."""
+    user = getattr(request, 'user', None)
+    is_auth = bool(user and user.is_authenticated)
+    is_super = bool(is_auth and user.is_super_admin)
+    role = getattr(user, 'role', '') if is_auth else ''
+
+    return {
+        'is_super_admin': is_super,
+        'is_company_admin': bool(is_super or role == 'company_admin'),
+        'is_dispatcher': bool(is_super or role in ('company_admin', 'dispatcher')),
+        'is_driver': bool(role == 'driver'),
+        'user_role_code': 'super_admin' if is_super else role,
+    }
+
+
+def exchange_rate_context(request):
+    """Inject daily official USD -> Bs. (BCV) exchange rate into all templates."""
+    try:
+        from logistics.services.currency import get_current_usd_rate
+        rate_obj = get_current_usd_rate(auto_sync=True)
+    except Exception:
+        rate_obj = None
+
+    return {
+        'current_usd_rate': rate_obj,
+        'current_usd_rate_value': rate_obj.rate if rate_obj else 0,
+        'current_usd_rate_display': rate_obj.rate_display if rate_obj else '0,00',
+        'current_usd_rate_date': rate_obj.rate_date.strftime('%d/%m/%Y') if rate_obj else '',
+        'current_usd_rate_source': rate_obj.source if rate_obj else 'BCV',
+    }

@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+{% load logistics_tags %}
+
+{% block title %}Panel {{ active_tenant.name }}{% endblock %}
+{% block page_title %}Operación Logística — {{ active_tenant.name }}{% endblock %}
+{% block page_subtitle %}Espacio aislado multi-tenant ({{ active_tenant.code_prefix }}) • PostGIS + OSRM{% endblock %}
+
+{% block header_actions %}
+<a href="{% url 'logistics:shipment_create' %}" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-white text-sm font-semibold shadow" style="background: var(--color-primary);">
+  <span class="material-symbols-outlined text-lg">add_box</span>
+  Registrar Envío
+</a>
+<a href="{% url 'logistics:route_create' %}" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-900 text-white text-sm font-semibold shadow hover:bg-slate-800">
+  <span class="material-symbols-outlined text-lg">alt_route</span>
+  Crear Ruta TSP
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-6">
+  <div class="card-elevation p-5">
+    <div class="text-xs font-semibold text-slate-500 uppercase">Total Envíos</div>
+    <div class="mt-2 text-3xl font-extrabold text-slate-900">{{ total_shipments }}</div>
+    <div class="mt-1 text-xs text-slate-500">{{ pending_count }} en taquilla • {{ delivered_count }} entregados</div>
+  </div>
+  <div class="card-elevation p-5">
+    <div class="text-xs font-semibold text-slate-500 uppercase">En Tránsito / Reparto</div>
+    <div class="mt-2 text-3xl font-extrabold text-sky-600">{{ in_transit_count }}</div>
+    <div class="mt-1 text-xs text-slate-500">Monitoreados con GPS y SSE</div>
+  </div>
+  <div class="card-elevation p-5">
+    <div class="text-xs font-semibold text-slate-500 uppercase">Flota & Agencias</div>
+    <div class="mt-2 text-3xl font-extrabold text-slate-900">{{ vehicles_available }}/{{ vehicles_total }}</div>
+    <div class="mt-1 text-xs text-emerald-600 font-medium">{{ branches_count }} sucursales georreferenciadas</div>
+  </div>
+  <div class="card-elevation p-5">
+    <div class="text-xs font-semibold text-slate-500 uppercase">Facturación Envíos</div>
+    <div class="mt-2 text-2xl font-extrabold text-slate-900">{{ total_revenue|money:active_tenant.currency_symbol }}</div>
+    <div class="mt-1 text-xs font-bold text-emerald-700">{{ total_revenue|to_bs:current_usd_rate_value }}</div>
+  </div>
+</div>
+
+<div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
+  <!-- Live Operational Map -->
+  <div class="xl:col-span-7 card-elevation overflow-hidden flex flex-col">
+    <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+      <div>
+        <h2 class="font-bold text-slate-900">Mapa Operativo en Tiempo Real</h2>
+        <p class="text-xs text-slate-500">Sucursales PostGIS (azul) y vehículos/paquetes en ruta (celeste)</p>
+      </div>
+    </div>
+    <div id="tenant-overview-map" class="w-full" style="height: 380px; min-height: 380px;"></div>
+  </div>
+
+  <!-- Active Routes & Latest Shipments -->
+  <div class="xl:col-span-5 space-y-6">
+    <div class="card-elevation overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <h2 class="font-bold text-slate-900">Rutas Activas (TSP)</h2>
+        <a href="{% url 'logistics:route_list' %}" class="text-xs font-semibold text-primary hover:underline">Ver todas</a>
+      </div>
+      <div class="divide-y divide-slate-100">
+        {% for r in active_routes %}
+        <a href="{% url 'logistics:route_detail' r.pk %}" class="block px-5 py-3 hover:bg-slate-50 transition">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-sm text-slate-900">{{ r.code }} — {{ r.name }}</span>
+            <span class="text-[10px] px-2 py-0.5 rounded-full border font-semibold {{ r.status|status_badge }}">{{ r.get_status_display }}</span>
+          </div>
+          <div class="text-xs text-slate-500 mt-1">
+            {{ r.total_distance_km }} km • {{ r.estimated_duration_min }} min
+            {% if r.is_optimized %}<span class="text-emerald-600 font-semibold ml-1">• Optimizada TSP</span>{% endif %}
+          </div>
+        </a>
+        {% empty %}
+        <div class="p-5 text-center text-xs text-slate-400">Sin rutas activas aún.</div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="card-elevation overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <h2 class="font-bold text-slate-900">Últimas Guías</h2>
+        <a href="{% url 'logistics:shipment_list' %}" class="text-xs font-semibold text-primary hover:underline">Ver listado</a>
+      </div>
+      <div class="divide-y divide-slate-100">
+        {% for s in recent_shipments|slice:":5" %}
+        <div class="px-5 py-3 flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <a href="{% url 'logistics:shipment_detail' s.pk %}" class="font-bold text-sm text-slate-900 hover:text-primary">{{ s.tracking_code }}</a>
+            <div class="text-xs text-slate-500 truncate">{{ s.recipient_name }} • {{ s.destination_address }}</div>
+          </div>
+          <div class="flex items-center gap-2 flex-shrink-0">
+            <span class="text-[10px] px-2 py-0.5 rounded-full border font-semibold {{ s.status|status_badge }}">{{ s.get_status_display }}</span>
+            <a href="{% url 'logistics:shipment_label_pdf' s.pk %}" target="_blank" title="Descargar Guía PDF + QR" class="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700">
+              <span class="material-symbols-outlined text-base">qr_code_2</span>
+            </a>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{{ map_points|json_script:"tenant-map-points" }}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function() {
+  const points = JSON.parse(document.getElementById('tenant-map-points').textContent || '[]');
+  const map = UrbanMap.createMap('tenant-overview-map', {
+    defaultTheme: 'light',
+    center: [-66.879, 10.488],
+    zoom: 12.5,
+    pitch: 0,
+    bearing: 0,
+  });
+  const lngLatPairs = [];
+  points.forEach((p) => {
+    if (p.lat == null || p.lng == null) return;
+    const el = p.type === 'branch'
+      ? UrbanMap.makePinEl('A', '{{ brand_primary_color }}')
+      : UrbanMap.makeVehicleEl('#36d3a5');
+    const linkHtml = p.url ? `<br><a href="${p.url}" target="_blank" style="color:#df1c67;font-weight:700;">Ver tracking en vivo →</a>` : '';
+    new maplibregl.Marker({ element: el })
+      .setLngLat([Number(p.lng), Number(p.lat)])
+      .setPopup(new maplibregl.Popup({ offset: 18 }).setHTML(`<strong>${p.label}</strong><br>${p.sub}${linkHtml}`))
+      .addTo(map);
+    lngLatPairs.push([Number(p.lng), Number(p.lat)]);
+  });
+  if (lngLatPairs.length > 0) {
+    UrbanMap.fitLngLatBounds(map, lngLatPairs, { padding: 55, maxZoom: 14 });
+  }
+})();
+</script>
+{% endblock %}

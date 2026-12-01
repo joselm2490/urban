@@ -1,0 +1,136 @@
+{% extends "public/base_public.html" %}
+{% load static logistics_tags %}
+
+{% block title %}Tracking {{ shipment.tracking_code }} — {{ tenant.name }}{% endblock %}
+
+{% block extra_head %}
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" />
+{% endblock %}
+
+{% block content %}
+  <!-- Corporate Blue Sub-Hero Strip -->
+  <section class="text-white" style="background: linear-gradient(125deg, #006BB1 0%, #004b87 100%);">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-6 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3.5">
+        <div class="w-11 h-11 rounded-2xl bg-white/15 border border-white/25 flex items-center justify-center text-white font-bold">
+          <span class="material-symbols-outlined text-2xl">radar</span>
+        </div>
+        <div>
+          <div class="text-[11px] font-bold uppercase tracking-wider text-sky-200">URBAN • Rastreo Público en Tiempo Real</div>
+          <div class="flex flex-wrap items-center gap-2.5 mt-0.5">
+            <h1 class="text-2xl sm:text-3xl font-black tracking-tight text-white">Guía {{ shipment.tracking_code }}</h1>
+            <span id="trk-status-badge" class="text-xs font-extrabold px-3 py-1 rounded-full bg-white text-sky-900 shadow-sm">{{ shipment.get_status_display }}</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2.5">
+        <span id="sse-indicator" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-500/20 border border-emerald-300/40 text-emerald-100 text-xs font-bold">
+          <span class="w-2 h-2 rounded-full bg-emerald-300 animate-pulse"></span>
+          En vivo
+        </span>
+        <a href="{% url 'logistics:public_tracking_search' %}" class="px-4 py-1.5 rounded-full bg-white/15 hover:bg-white/25 text-white text-xs font-bold border border-white/25 transition">
+          Consultar otra guía
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+    <!-- Left Map & Live Simulator Controls -->
+    <div class="lg:col-span-8 space-y-5">
+      <div class="bg-white rounded-3xl overflow-hidden border border-slate-200 shadow-lg">
+        <div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3 bg-slate-50/70">
+          <div>
+            <div class="text-xs font-extrabold uppercase tracking-wide" style="color:#006BB1;">Mapa de Recorrido en Vivo</div>
+            <div class="text-[11px] text-slate-500">Recorrido por carretera en tiempo real</div>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button id="btn-simulate-truck" type="button" class="btn-ridery-mint inline-flex items-center gap-1.5 px-5 py-2 text-xs">
+              <span class="material-symbols-outlined text-base">play_arrow</span>
+              Simular recorrido del camión
+            </button>
+            <button id="btn-reset-sim" type="button" title="Reiniciar simulación" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 flex items-center justify-center transition">
+              <span class="material-symbols-outlined text-base">replay</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="public-tracking-map" class="w-full" style="height: 460px; min-height: 460px;"></div>
+
+        <!-- Progress Bar & Live ETA Strip -->
+        <div class="p-6 bg-white border-t border-slate-100">
+          <div class="flex items-center justify-between text-xs mb-2">
+            <span class="font-bold text-slate-700">Progreso del Recorrido</span>
+            <span id="trk-progress-label" class="font-extrabold" style="color:#006BB1;">{{ shipment.progress_percentage }}%</span>
+          </div>
+          <div class="w-full h-3 rounded-full bg-slate-100 overflow-hidden border border-slate-200/70">
+            <div id="trk-progress-bar" class="h-full rounded-full transition-all duration-300" style="width: {{ shipment.progress_percentage }}%; background: linear-gradient(90deg, #006BB1, #00b876);"></div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-5 pt-5 border-t border-slate-100 text-center">
+            <div class="p-3 rounded-2xl bg-slate-50 border border-slate-100">
+              <div class="text-[10px] uppercase text-slate-500 font-bold tracking-wider">Distancia Restante</div>
+              <div id="trk-rem-km" class="text-xl font-black text-slate-900 mt-0.5">{{ shipment.remaining_distance_km }} km</div>
+            </div>
+            <div class="p-3 rounded-2xl bg-sky-50 border border-sky-100">
+              <div class="text-[10px] uppercase text-sky-700 font-bold tracking-wider">Tiempo Estimado de Llegada</div>
+              <div id="trk-rem-eta" class="text-xl font-black mt-0.5" style="color:#006BB1;">{{ shipment.remaining_eta_min }} min</div>
+            </div>
+            <div class="p-3 rounded-2xl bg-slate-50 border border-slate-100">
+              <div class="text-[10px] uppercase text-slate-500 font-bold tracking-wider">Repartidor / Unidad</div>
+              <div id="trk-driver" class="text-sm font-extrabold text-slate-800 mt-1.5 truncate">{{ shipment.assigned_driver.display_name|default:"Por asignar" }}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Shipment Details & Live Timeline -->
+    <div class="lg:col-span-4 space-y-5">
+      <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 space-y-3">
+        <div class="flex items-center gap-2 border-b border-slate-100 pb-3">
+          <span class="material-symbols-outlined text-lg" style="color:#006BB1;">inventory_2</span>
+          <h2 class="font-extrabold text-slate-900 text-sm uppercase tracking-wide">Detalles del Paquete</h2>
+        </div>
+        <div class="text-xs space-y-2.5 text-slate-600">
+          <div class="flex justify-between gap-2"><span class="text-slate-500">Remitente</span><strong class="text-slate-900 text-right">{{ shipment.sender_name }}</strong></div>
+          <div class="flex justify-between gap-2"><span class="text-slate-500">Destinatario</span><strong class="text-slate-900 text-right">{{ shipment.recipient_name }}</strong></div>
+          <div class="flex justify-between gap-2"><span class="text-slate-500">Pago</span><strong class="text-slate-900 text-right">{{ shipment.get_payment_modality_display }}</strong></div>
+          <div class="flex justify-between gap-2"><span class="text-slate-500">Entrega</span><strong class="text-slate-900 text-right">{{ shipment.get_delivery_modality_display }}</strong></div>
+          <div class="flex justify-between gap-2"><span class="text-slate-500">Peso Real / Vol. / Fact.</span><strong class="text-right" style="color:#006BB1;">{{ shipment.weight_kg }} / {{ shipment.volumetric_weight_kg }} / {{ shipment.chargeable_weight_kg }} kg</strong></div>
+          <div class="pt-3 border-t border-slate-100">
+            <span class="text-[11px] font-bold uppercase text-emerald-700 block">Origen</span>
+            <span class="text-slate-700">{{ shipment.origin_address }}</span>
+          </div>
+          <div>
+            <span class="text-[11px] font-bold uppercase block" style="color:#df1c67;">Destino</span>
+            <span class="text-slate-900 font-semibold">{{ shipment.destination_address }}</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-6">
+        <div class="flex items-center gap-2 border-b border-slate-100 pb-3 mb-4">
+          <span class="material-symbols-outlined text-lg" style="color:#006BB1;">timeline</span>
+          <h2 class="font-extrabold text-slate-900 text-sm uppercase tracking-wide">Historial en Tiempo Real</h2>
+        </div>
+        <div id="trk-events-list" class="space-y-4 border-l-2 border-sky-200 pl-4 max-h-[360px] overflow-y-auto"></div>
+      </div>
+    </div>
+  </main>
+{% endblock %}
+
+{% block extra_js %}
+  {{ initial_payload|json_script:"initial-tracking-payload" }}
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script src="{% static 'js/base.js' %}?v={{ static_build_version }}"></script>
+  <script>
+    window.TRACKING_URLS = {
+      sse: "{% url 'logistics:api_tracking_sse' shipment.tracking_code %}",
+      simStep: "{% url 'logistics:api_tracking_simulate_step' shipment.tracking_code %}",
+    };
+  </script>
+  <script src="{% static 'js/public_tracking.js' %}?v={{ static_build_version }}"></script>
+{% endblock %}

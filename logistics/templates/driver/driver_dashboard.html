@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+{% load static logistics_tags %}
+{% block title %}App Repartidor{% endblock %}
+{% block page_title %}Entregas del Día — Modo Repartidor{% endblock %}
+{% block page_subtitle %}Lista móvil simplificada ordenada por ruta óptima TSP, navegación y firma digital{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto space-y-5">
+  <!-- KPI Strip -->
+  <div class="grid grid-cols-3 gap-3">
+    <div class="card-elevation p-4 text-center">
+      <div class="text-[11px] uppercase font-semibold text-slate-500">Pendientes</div>
+      <div class="text-2xl font-black text-amber-600 mt-0.5">{{ pending_stops_count }}</div>
+    </div>
+    <div class="card-elevation p-4 text-center">
+      <div class="text-[11px] uppercase font-semibold text-slate-500">Entregadas Hoy</div>
+      <div class="text-2xl font-black text-emerald-600 mt-0.5">{{ delivered_today_count }}</div>
+    </div>
+    <div class="card-elevation p-4 text-center">
+      <div class="text-[11px] uppercase font-semibold text-slate-500">Ruta Activa</div>
+      <div class="text-sm font-extrabold text-slate-900 mt-1.5 truncate">{{ active_route.code|default:"Directas" }}</div>
+    </div>
+  </div>
+
+  <!-- Compact Route Map -->
+  {% if stops %}
+  <div class="card-elevation overflow-hidden">
+    <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
+      <span class="text-xs font-bold text-slate-800">Mapa de Paradas ({{ active_route.name }})</span>
+      <span class="text-[11px] text-emerald-700 font-semibold">{{ active_route.total_distance_km }} km • {{ active_route.estimated_duration_min }} min</span>
+    </div>
+    <div id="driver-route-map" class="w-full" style="height: 280px; min-height: 280px;"></div>
+  </div>
+  {% endif %}
+
+  <!-- Ordered Delivery Stops -->
+  <div class="space-y-3">
+    {% for st in stops %}
+    <div class="card-elevation p-4 {% if st.completed or st.shipment.status == 'delivered' %}opacity-65 bg-emerald-50/30{% endif %}">
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex items-start gap-3 min-w-0">
+          <div class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold text-white flex-shrink-0 {% if st.completed or st.shipment.status == 'delivered' %}bg-emerald-600{% else %}bg-slate-900{% endif %}">
+            {{ st.sequence_order }}
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="font-extrabold text-slate-900 text-sm">{{ st.shipment.tracking_code }}</span>
+              <span class="text-[10px] px-2 py-0.5 rounded-full border font-semibold {{ st.shipment.status|status_badge }}">{{ st.shipment.get_status_display }}</span>
+            </div>
+            <div class="text-sm font-semibold text-slate-800 mt-0.5">{{ st.shipment.recipient_name }} • <a href="tel:{{ st.shipment.recipient_phone }}" class="text-primary">{{ st.shipment.recipient_phone }}</a></div>
+            <div class="text-xs text-slate-500 mt-0.5">{{ st.shipment.destination_address }}</div>
+            <div class="text-[11px] text-slate-400 mt-1">{{ st.shipment.description }} ({{ st.shipment.weight_kg }} kg)</div>
+          </div>
+        </div>
+      </div>
+
+      {% if not st.completed and st.shipment.status != 'delivered' %}
+      <div class="grid grid-cols-2 gap-2.5 mt-4 pt-3 border-t border-slate-100">
+        <a href="https://www.openstreetmap.org/directions?engine=fossgis_osrm_car&route={{ st.shipment.current_lat|stringformat:'.6f' }},{{ st.shipment.current_lng|stringformat:'.6f' }};{{ st.shipment.destination_lat|stringformat:'.6f' }},{{ st.shipment.destination_lng|stringformat:'.6f' }}" target="_blank" class="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold flex items-center justify-center gap-1.5">
+          <span class="material-symbols-outlined text-base">navigation</span>
+          Navegar
+        </a>
+        <button type="button" data-deliver-id="{{ st.shipment.pk }}" data-deliver-code="{{ st.shipment.tracking_code }}" data-deliver-recipient="{{ st.shipment.recipient_name }}" class="btn-open-deliver py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow">
+          <span class="material-symbols-outlined text-base">draw</span>
+          Confirmar Entrega
+        </button>
+      </div>
+      {% else %}
+      <div class="mt-3 pt-2 border-t border-emerald-200/60 text-xs font-semibold text-emerald-700 flex items-center gap-1.5">
+        <span class="material-symbols-outlined text-base">verified</span>
+        Entregado a {{ st.shipment.received_by_name|default:st.shipment.recipient_name }}
+      </div>
+      {% endif %}
+    </div>
+    {% empty %}
+      {% if not direct_shipments %}
+      <div class="card-elevation p-10 text-center text-slate-400 text-sm">No tienes entregas pendientes asignadas en este momento.</div>
+      {% endif %}
+    {% endfor %}
+
+    {% for s in direct_shipments %}
+    <div class="card-elevation p-4">
+      <div class="flex items-center justify-between">
+        <span class="font-extrabold text-sm text-slate-900">{{ s.tracking_code }} — {{ s.recipient_name }}</span>
+        <span class="text-[10px] px-2 py-0.5 rounded-full border font-semibold {{ s.status|status_badge }}">{{ s.get_status_display }}</span>
+      </div>
+      <div class="text-xs text-slate-500 mt-1">{{ s.destination_address }}</div>
+      <div class="mt-3 flex gap-2">
+        <button type="button" data-deliver-id="{{ s.pk }}" data-deliver-code="{{ s.tracking_code }}" data-deliver-recipient="{{ s.recipient_name }}" class="btn-open-deliver flex-1 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold flex items-center justify-center gap-1.5">
+          <span class="material-symbols-outlined text-base">draw</span>Confirmar Entrega
+        </button>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- Proof of Delivery Modal (Digital Signature Canvas + Photo Upload) -->
+<div id="deliver-modal" class="hidden fixed inset-0 z-50 items-center justify-center bg-slate-950/70 backdrop-blur-sm p-4">
+  <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+    <div class="flex items-center justify-between">
+      <div>
+        <h3 class="font-bold text-slate-900 text-base">Confirmar Entrega</h3>
+        <p id="deliver-modal-sub" class="text-xs text-slate-500"></p>
+      </div>
+      <button type="button" id="btn-close-deliver" class="p-1 rounded-lg text-slate-400 hover:bg-slate-100">
+        <span class="material-symbols-outlined">close</span>
+      </button>
+    </div>
+
+    <form id="deliver-confirm-form" class="space-y-3" enctype="multipart/form-data">
+      <input type="hidden" id="deliver-shipment-id" />
+      <div>
+        <label class="block text-xs font-semibold text-slate-700 mb-1">Recibido por *</label>
+        <input type="text" id="deliver-received-by" name="received_by_name" required />
+      </div>
+
+      <div>
+        <div class="flex items-center justify-between mb-1">
+          <label class="text-xs font-semibold text-slate-700">Firma Digital del Cliente</label>
+          <button type="button" id="btn-clear-signature" class="text-[11px] font-semibold text-rose-600 hover:underline">Limpiar firma</button>
+        </div>
+        <canvas id="signature-canvas" width="380" height="150" class="w-full h-36 border-2 border-dashed border-slate-300 rounded-xl bg-slate-50 touch-none cursor-crosshair"></canvas>
+      </div>
+
+      <div>
+        <label class="block text-xs font-semibold text-slate-700 mb-1">Foto de Respaldo (Opcional si hay firma)</label>
+        <input type="file" id="deliver-photo" name="proof_photo" accept="image/*" capture="environment" class="text-xs" />
+      </div>
+
+      <div>
+        <label class="block text-xs font-semibold text-slate-700 mb-1">Observaciones</label>
+        <input type="text" id="deliver-notes" name="delivery_notes" placeholder="Ej: Entregado en recepción / portón principal" />
+      </div>
+
+      <button type="submit" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow">
+        Finalizar y Registrar Entrega
+      </button>
+    </form>
+  </div>
+</div>
+
+{{ stops_json|json_script:"driver-stops-data" }}
+{{ route_coords|json_script:"driver-route-coords" }}
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/driver_app.js' %}?v={{ static_build_version }}"></script>
+{% endblock %}

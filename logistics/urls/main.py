@@ -1,0 +1,70 @@
+from django.urls import path
+from logistics import views
+
+app_name = 'logistics'
+
+urlpatterns = [
+    # Public ZOOM-style Landing Page (No Login Required)
+    path('', views.public_home_view, name='public_home'),
+
+    # Internal Dashboard (Role-Aware)
+    path('panel/', views.dashboard_view, name='dashboard'),
+
+    # Super Admin SaaS Management
+    path('saas/tenants/', views.tenant_list_view, name='saas_tenants'),
+    path('saas/tenants/new/', views.tenant_create_view, name='saas_tenant_create'),
+    path('saas/tenants/<int:pk>/edit/', views.tenant_update_view, name='saas_tenant_edit'),
+    path('saas/switch-tenant/', views.tenant_switch_view, name='saas_switch_tenant'),
+
+    # Company Admin Configuration
+    path('branches/', views.branch_list_view, name='branch_list'),
+    path('branches/new/', views.branch_create_view, name='branch_create'),
+    path('branches/<int:pk>/edit/', views.branch_update_view, name='branch_edit'),
+    path('api/branches/nearest/', views.api_nearest_branch, name='api_nearest_branch'),
+
+    path('tariffs/', views.tariff_list_view, name='tariff_list'),
+    path('tariffs/new/', views.tariff_create_view, name='tariff_create'),
+    path('tariffs/<int:pk>/edit/', views.tariff_update_view, name='tariff_edit'),
+
+    path('vehicles/', views.vehicle_list_view, name='vehicle_list'),
+    path('vehicles/new/', views.vehicle_create_view, name='vehicle_create'),
+    path('vehicles/<int:pk>/edit/', views.vehicle_update_view, name='vehicle_edit'),
+
+    path('users/', views.user_list_view, name='user_list'),
+    path('users/new/', views.user_create_view, name='user_create'),
+    path('users/<int:pk>/edit/', views.user_update_view, name='user_edit'),
+
+    # Dispatcher: Shipments & Dynamic Quote & PDF/QR Labels
+    path('shipments/', views.shipment_list_view, name='shipment_list'),
+    path('shipments/new/', views.shipment_create_view, name='shipment_create'),
+    path('shipments/<int:pk>/', views.shipment_detail_view, name='shipment_detail'),
+    path('shipments/<int:pk>/label.pdf', views.shipment_label_pdf_view, name='shipment_label_pdf'),
+    path('api/shipments/quote/', views.api_quote_shipment, name='api_quote_shipment'),
+    path('api/shipments/<int:pk>/status/', views.api_update_shipment_status, name='api_update_shipment_status'),
+
+    # Dispatcher: Multi-Stop Routes & OSRM TSP Optimization
+    path('routes/', views.route_list_view, name='route_list'),
+    path('routes/new/', views.route_create_view, name='route_create'),
+    path('routes/<int:pk>/', views.route_detail_view, name='route_detail'),
+    path('api/routes/<int:pk>/optimize/', views.api_optimize_route_tsp, name='api_optimize_route_tsp'),
+    path('api/routes/<int:pk>/start/', views.api_start_route, name='api_start_route'),
+
+    # Driver Mobile View & Proof of Delivery
+    path('driver/', views.driver_dashboard_view, name='driver_dashboard'),
+    path('api/driver/shipments/<int:pk>/deliver/', views.api_driver_confirm_delivery, name='api_driver_confirm_delivery'),
+    path('api/driver/shipments/<int:pk>/position/', views.api_driver_update_position, name='api_driver_update_position'),
+
+    # Public Tracking Portal (No Login Required) + SSE + Live Simulator
+    path('track/', views.public_tracking_search_view, name='public_tracking_search'),
+    path('track/<str:tracking_code>/', views.public_tracking_detail_view, name='public_tracking_detail'),
+    path('api/track/<str:tracking_code>/', views.api_tracking_snapshot, name='api_tracking_snapshot'),
+    path('api/track/<str:tracking_code>/stream/', views.api_tracking_sse, name='api_tracking_sse'),
+    path('api/track/<str:tracking_code>/simulate-step/', views.api_tracking_simulate_step, name='api_tracking_simulate_step'),
+
+    # Public ZOOM-style Price Calculator & Office Locator (No Login Required)
+    path('cotizador/', views.public_price_calculator_view, name='public_price_calculator'),
+    path('api/public/quote/', views.api_public_quote, name='api_public_quote'),
+    path('oficinas/', views.public_office_locator_view, name='public_office_locator'),
+    path('api/public/offices/', views.api_public_offices, name='api_public_offices'),
+    path('api/exchange-rate/sync/', views.api_sync_exchange_rate, name='api_sync_exchange_rate'),
+]

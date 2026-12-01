@@ -1,0 +1,83 @@
+{% extends "public/base_public.html" %}
+{% load static %}
+
+{% block title %}Encuentra tu Oficina — Directorio Nacional{% endblock %}
+
+{% block extra_head %}
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" />
+{% endblock %}
+
+{% block content %}
+  <!-- Corporate Blue Sub-Hero -->
+  <section class="text-white" style="background: linear-gradient(125deg, #006BB1 0%, #004b87 100%);">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-7 flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <div class="text-[11px] font-bold uppercase tracking-wider text-sky-200">Red Nacional de Agencias</div>
+        <h1 class="text-2xl sm:text-3xl font-black tracking-tight text-white mt-0.5">Encuentra tu Oficina o Taquilla</h1>
+        <p class="text-xs sm:text-sm text-sky-100/90 mt-1">Consulta la ubicación exacta, horarios y servicios de nuestras oficinas en todo el país</p>
+      </div>
+      <a href="{% url 'logistics:public_price_calculator' %}" class="px-5 py-2.5 rounded-full bg-white text-sky-900 font-extrabold text-xs uppercase tracking-wide shadow hover:bg-sky-50 transition">
+        Ir al Cotizador →
+      </a>
+    </div>
+  </section>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-5">
+    <!-- Filter Bar (Clean 3-column filter without location/distance) -->
+    <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-5 grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
+      <div>
+        <label class="block text-[11px] font-bold text-slate-600 mb-1">Estado</label>
+        <select id="ofi-state">
+          <option value="">Todos los estados</option>
+          {% for st in states %}<option value="{{ st }}">{{ st }}</option>{% endfor %}
+        </select>
+      </div>
+      <div>
+        <label class="block text-[11px] font-bold text-slate-600 mb-1">Servicios</label>
+        <select id="ofi-service">
+          <option value="">Todos los servicios</option>
+          <option value="national">Envío Nacional</option>
+          <option value="pickup">Retiro en Oficina</option>
+          <option value="cod">Cobro en Destino (COD)</option>
+        </select>
+      </div>
+      <div>
+        <label class="block text-[11px] font-bold text-slate-600 mb-1">Buscar Ciudad / Nombre</label>
+        <input type="text" id="ofi-q" placeholder="Ej: Caracas, Maracay, Valencia, Calabozo..." />
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+      <!-- Office List -->
+      <div class="lg:col-span-5 bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+        <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
+          <h2 class="font-extrabold text-slate-900 text-sm">Oficinas Disponibles (<span id="ofi-count">{{ offices|length }}</span>)</h2>
+          <span class="text-[11px] text-slate-500">Haz clic en una oficina para ubicarla</span>
+        </div>
+        <div id="ofi-list-container" class="divide-y divide-slate-100 max-h-[545px] overflow-y-auto"></div>
+      </div>
+
+      <!-- Interactive Offices Map -->
+      <div class="lg:col-span-7 bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between text-xs bg-slate-50/70">
+          <span class="font-extrabold text-slate-800">Mapa de Oficinas URBAN</span>
+          <span class="text-[11px] text-slate-500">Haz clic en cualquier pin para ver dirección y horario</span>
+        </div>
+        <div id="ofi-map" class="w-full" style="height: 555px; min-height: 555px;"></div>
+      </div>
+    </div>
+  </main>
+{% endblock %}
+
+{% block extra_js %}
+  {{ offices_json|json_script:"pub-offices-data" }}
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script src="{% static 'js/base.js' %}?v={{ static_build_version }}"></script>
+  <script>
+    window.OFFICE_LOCATOR_CFG = {
+      apiUrl: "{% url 'logistics:api_public_offices' %}",
+      calcUrl: "{% url 'logistics:public_price_calculator' %}",
+    };
+  </script>
+  <script src="{% static 'js/office_locator.js' %}?v={{ static_build_version }}"></script>
+{% endblock %}

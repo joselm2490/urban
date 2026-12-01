@@ -1,0 +1,59 @@
+services:
+  db:
+    container_name: ${PROJECT_NAME:-urban}_db
+    image: postgis/postgis:15-3.4
+    restart: always
+    shm_size: 1g
+    environment:
+      - POSTGRES_DB=${DB_NAME:-urban_logistics_db}
+      - POSTGRES_USER=${DB_USER:-postgres}
+      - POSTGRES_PASSWORD=${DB_PASSWORD:-postgres}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "${DB_PORT_HOST:-5435}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-postgres} -d ${DB_NAME:-urban_logistics_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+
+  web:
+    container_name: ${PROJECT_NAME:-urban}_web
+    build: .
+    restart: always
+    command: >
+      sh -c "python manage.py migrate &&
+             python manage.py sync_exchange_rate &&
+             python manage.py seed_demo_data &&
+             python manage.py runserver 0.0.0.0:8000"
+    volumes:
+      - .:/app
+    ports:
+      - "${WEB_PORT_HOST:-8001}:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file:
+      - .env
+    environment:
+      - DB_NAME=${DB_NAME:-urban_logistics_db}
+      - DB_USER=${DB_USER:-postgres}
+      - DB_PASSWORD=${DB_PASSWORD:-postgres}
+      - DB_HOST=db
+      - DB_PORT=5432
+
+  tailwind:
+    container_name: ${PROJECT_NAME:-urban}_tailwind
+    image: node:20-alpine
+    restart: always
+    stdin_open: true
+    tty: true
+    working_dir: /app
+    volumes:
+      - .:/app
+    command: sh -c "npm install && npm run watch"
+
+volumes:
+  postgres_data:

@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% load static logistics_tags %}
+{% block title %}Ruta {{ route.code }}{% endblock %}
+{% block page_title %}{{ route.code }} — {{ route.name }}{% endblock %}
+{% block page_subtitle %}Optimización de Mejor Ruta Multi-Parada (OSRM Trip / TSP){% endblock %}
+
+{% block header_actions %}
+{% if is_dispatcher %}
+<button type="button" id="btn-optimize-tsp" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-violet-700 hover:bg-violet-800 text-white text-sm font-semibold shadow transition">
+  <span class="material-symbols-outlined text-lg">auto_fix_high</span>
+  Optimizar Mejor Ruta (TSP)
+</button>
+{% endif %}
+{% if route.status != 'in_progress' and route.status != 'completed' %}
+<button type="button" id="btn-start-route" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow transition">
+  <span class="material-symbols-outlined text-lg">play_arrow</span>
+  Despachar Ruta
+</button>
+{% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="grid grid-cols-1 sm:grid-cols-4 gap-4 mb-6">
+  <div class="card-elevation p-4">
+    <div class="text-xs text-slate-500 uppercase font-semibold">Distancia Total</div>
+    <div id="rt-distance" class="text-2xl font-extrabold text-slate-900 mt-1">{{ route.total_distance_km }} km</div>
+  </div>
+  <div class="card-elevation p-4">
+    <div class="text-xs text-slate-500 uppercase font-semibold">Duración Estimada</div>
+    <div id="rt-duration" class="text-2xl font-extrabold text-slate-900 mt-1">{{ route.estimated_duration_min }} min</div>
+  </div>
+  <div class="card-elevation p-4">
+    <div class="text-xs text-slate-500 uppercase font-semibold">Ahorro TSP</div>
+    <div id="rt-saved" class="text-2xl font-extrabold text-emerald-600 mt-1">{{ route.distance_saved_km }} km</div>
+  </div>
+  <div class="card-elevation p-4">
+    <div class="text-xs text-slate-500 uppercase font-semibold">Estado / Repartidor</div>
+    <div class="mt-1.5 flex items-center gap-2">
+      <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full border {{ route.status|status_badge }}">{{ route.get_status_display }}</span>
+    </div>
+    <div class="text-xs text-slate-500 mt-1">{{ route.driver.display_name|default:"Sin conductor" }}</div>
+  </div>
+</div>
+
+<div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
+  <div class="xl:col-span-7 card-elevation overflow-hidden">
+    <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
+      <span class="font-bold text-sm text-slate-900">Mapa Multi-Parada Optimizado</span>
+      <span id="rt-provider-badge" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-violet-50 text-violet-700">
+        {% if route.is_optimized %}Secuencia TSP Activa{% else %}Sin optimizar aún{% endif %}
+      </span>
+    </div>
+    <div id="route-tsp-map" class="w-full" style="height: 460px; min-height: 460px;"></div>
+  </div>
+
+  <div class="xl:col-span-5 card-elevation overflow-hidden">
+    <div class="px-5 py-3.5 border-b border-slate-100">
+      <h2 class="font-bold text-slate-900 text-sm">Orden de Paradas ({{ stops|length }})</h2>
+    </div>
+    <div id="stops-list-container" class="divide-y divide-slate-100 max-h-[460px] overflow-y-auto">
+      {% for st in stops %}
+      <div class="p-4 flex items-start gap-3">
+        <div class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold text-white flex-shrink-0 {% if st.completed %}bg-emerald-600{% else %}bg-slate-900{% endif %}">
+          {{ st.sequence_order }}
+        </div>
+        <div class="flex-1 min-w-0">
+          <div class="flex items-center justify-between gap-2">
+            <a href="{% url 'logistics:shipment_detail' st.shipment.pk %}" class="font-bold text-sm text-slate-900 hover:text-primary">{{ st.shipment.tracking_code }}</a>
+            <span class="text-xs text-slate-500">{{ st.leg_distance_km }} km • {{ st.leg_duration_min }} min</span>
+          </div>
+          <div class="text-xs font-medium text-slate-700">{{ st.shipment.recipient_name }}</div>
+          <div class="text-xs text-slate-500 truncate">{{ st.shipment.destination_address }}</div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+{{ stops_json|json_script:"route-stops-data" }}
+{{ depot_json|json_script:"route-depot-data" }}
+{{ route_coords|json_script:"route-coords-data" }}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+window.ROUTE_OPT_CONFIG = {
+  optimizeUrl: "{% url 'logistics:api_optimize_route_tsp' route.pk %}",
+  startUrl: "{% url 'logistics:api_start_route' route.pk %}",
+  primaryColor: "{{ brand_primary_color }}",
+};
+</script>
+<script src="{% static 'js/route_optimizer.js' %}?v={{ static_build_version }}"></script>
+{% endblock %}

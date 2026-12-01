@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% load logistics_tags %}
+{% block title %}Tarifas{% endblock %}
+{% block page_title %}Reglas Tarifarias (Peso y Distancia){% endblock %}
+{% block page_subtitle %}Alimentan la calculadora dinámica de costos al crear un envío{% endblock %}
+
+{% block header_actions %}
+<a href="{% url 'logistics:tariff_create' %}" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-white text-sm font-semibold shadow" style="background: var(--color-primary);">
+  <span class="material-symbols-outlined text-lg">add</span>Nueva Tarifa
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="card-elevation overflow-hidden">
+  <div class="overflow-x-auto">
+    <table class="w-full text-sm text-left">
+      <thead class="bg-slate-50 text-xs uppercase text-slate-500">
+        <tr>
+          <th class="px-5 py-3">Tarifa</th>
+          <th class="px-4 py-3">Servicio</th>
+          <th class="px-4 py-3 text-right">Base</th>
+          <th class="px-4 py-3 text-right">Por Km</th>
+          <th class="px-4 py-3 text-right">Por Kg</th>
+          <th class="px-4 py-3 text-right">Mínimo</th>
+          <th class="px-4 py-3 text-center">Mult.</th>
+          <th class="px-4 py-3 text-right">Acciones</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-100">
+        {% for t in tariffs %}
+        <tr class="hover:bg-slate-50">
+          <td class="px-5 py-3.5 font-semibold text-slate-900">{{ t.name }} {% if t.is_default %}<span class="ml-1 text-[10px] px-2 py-0.5 rounded-full bg-blue-50 text-blue-700">Default</span>{% endif %}</td>
+          <td class="px-4 py-3.5">{{ t.get_service_level_display }}</td>
+          <td class="px-4 py-3.5 text-right font-mono">{{ t.base_price|money:active_tenant.currency_symbol }}</td>
+          <td class="px-4 py-3.5 text-right font-mono">{{ t.price_per_km|money:active_tenant.currency_symbol }}</td>
+          <td class="px-4 py-3.5 text-right font-mono">{{ t.price_per_kg|money:active_tenant.currency_symbol }}</td>
+          <td class="px-4 py-3.5 text-right font-mono">{{ t.min_price|money:active_tenant.currency_symbol }}</td>
+          <td class="px-4 py-3.5 text-center font-semibold">x{{ t.express_multiplier }}</td>
+          <td class="px-4 py-3.5 text-right"><a href="{% url 'logistics:tariff_edit' t.pk %}" class="text-xs font-semibold text-primary hover:underline">Editar</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

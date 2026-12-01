@@ -1,0 +1,15 @@
+{
+  "name": "urban-logistics-saas",
+  "version": "1.0.0",
+  "description": "Multi-Tenant Logistics, Shipping & Parcel SaaS with PostGIS, OSRM Routing and Live Tracking",
+  "private": true,
+  "scripts": {
+    "build": "npx tailwindcss -i ./logistics/static/css/input.css -o ./logistics/static/css/output.css --minify",
+    "watch": "npx tailwindcss -i ./logistics/static/css/input.css -o ./logistics/static/css/output.css --watch"
+  },
+  "devDependencies": {
+    "@tailwindcss/container-queries": "^0.1.1",
+    "@tailwindcss/forms": "^0.5.11",
+    "tailwindcss": "^3.4.19"
+  }
+}

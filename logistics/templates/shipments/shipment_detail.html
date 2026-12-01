@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+{% load logistics_tags %}
+{% block title %}Guía {{ shipment.tracking_code }}{% endblock %}
+{% block page_title %}Guía {{ shipment.tracking_code }}{% endblock %}
+{% block page_subtitle %}{{ shipment.sender_name }} → {{ shipment.recipient_name }} • {{ shipment.distance_km }} km ({{ shipment.estimated_duration_min }} min){% endblock %}
+
+{% block header_actions %}
+<a href="{% url 'logistics:shipment_label_pdf' shipment.pk %}" target="_blank" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-white text-sm font-semibold shadow" style="background: var(--color-primary);">
+  <span class="material-symbols-outlined text-lg">qr_code_2</span>Descargar Guía PDF + QR
+</a>
+<a href="{% url 'logistics:public_tracking_detail' shipment.tracking_code %}" target="_blank" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-sky-600 text-white text-sm font-semibold shadow hover:bg-sky-700">
+  <span class="material-symbols-outlined text-lg">radar</span>Ver Tracking Público
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
+  <div class="xl:col-span-7 space-y-6">
+    <div class="card-elevation overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
+        <span class="font-bold text-slate-900 text-sm">Ruta Geoespacial (OSRM + PostGIS)</span>
+        <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full border {{ shipment.status|status_badge }}">{{ shipment.get_status_display }}</span>
+      </div>
+      <div id="shipment-detail-map" class="w-full" style="height: 360px; min-height: 360px;"></div>
+    </div>
+
+    <div class="card-elevation p-5">
+      <h3 class="font-bold text-slate-900 mb-3">Línea de Tiempo de Eventos</h3>
+      <div class="space-y-3 border-l-2 border-slate-200 pl-4">
+        {% for ev in events %}
+        <div class="relative">
+          <span class="w-2.5 h-2.5 rounded-full bg-primary absolute -left-[21px] top-1.5"></span>
+          <div class="text-sm font-bold text-slate-900">{{ ev.title }}</div>
+          <div class="text-xs text-slate-600">{{ ev.description }}</div>
+          <div class="text-[11px] text-slate-400 mt-0.5">{{ ev.create_date|date:"d/m/Y H:i" }} • {{ ev.location_label }}</div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="xl:col-span-5 space-y-6">
+    <div class="card-elevation p-5 space-y-3">
+      <h3 class="font-bold text-slate-900 border-b border-slate-100 pb-2">Resumen del Envío</h3>
+      <div class="grid grid-cols-2 gap-3 text-sm">
+        <div><span class="text-xs text-slate-400 block">Remitente</span><strong>{{ shipment.sender_name }}</strong><div class="text-xs text-slate-500">{{ shipment.sender_phone }}</div></div>
+        <div><span class="text-xs text-slate-400 block">Destinatario</span><strong>{{ shipment.recipient_name }}</strong><div class="text-xs text-slate-500">{{ shipment.recipient_phone }}</div></div>
+        <div><span class="text-xs text-slate-400 block">Peso / Servicio</span><strong>{{ shipment.weight_kg }} kg • {{ shipment.get_service_level_display }}</strong></div>
+        <div>
+          <span class="text-xs text-slate-400 block">Costo Cotizado (USD / Bs.)</span>
+          <strong class="text-lg text-primary">{{ shipment.quoted_price|money:active_tenant.currency_symbol }}</strong>
+          <div class="text-xs font-bold text-emerald-700">{{ shipment.quoted_price_bs|money_bs }} <span class="font-normal text-slate-400">(Tasa {{ shipment.exchange_rate_value|floatformat:2 }})</span></div>
+        </div>
+      </div>
+      <div class="pt-2 text-xs text-slate-600 space-y-1">
+        <div><strong>Origen:</strong> {{ shipment.origin_address }}</div>
+        <div><strong>Destino:</strong> {{ shipment.destination_address }}</div>
+        <div><strong>Contenido:</strong> {{ shipment.description }}</div>
+      </div>
+
+      {% if shipment.signature_data or shipment.proof_photo %}
+      <div class="pt-3 border-t border-slate-100">
+        <div class="text-xs font-bold text-emerald-700 mb-2">Prueba de Entrega (PoD) — Recibido por {{ shipment.received_by_name }}</div>
+        <div class="flex flex-wrap gap-3">
+          {% if shipment.signature_data %}
+          <img src="{{ shipment.signature_data }}" alt="Firma digital" class="h-24 border rounded-lg bg-slate-50 p-1" />
+          {% endif %}
+          {% if shipment.proof_photo %}
+          <img src="{{ shipment.proof_photo.url }}" alt="Foto entrega" class="h-24 rounded-lg object-cover border" />
+          {% endif %}
+        </div>
+      </div>
+      {% endif %}
+    </div>
+
+    <div class="card-elevation p-5 space-y-3">
+      <h3 class="font-bold text-slate-900 border-b border-slate-100 pb-2">Actualizar Estado / Despacho</h3>
+      <form id="status-update-form" class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Estado</label>
+          <select id="upd-status">
+            {% for code, label in status_choices %}
+            <option value="{{ code }}" {% if shipment.status == code %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Repartidor</label>
+            <select id="upd-driver">
+              <option value="">Sin cambios</option>
+              {% for d in drivers %}
+              <option value="{{ d.id }}" {% if shipment.assigned_driver_id == d.id %}selected{% endif %}>{{ d.display_name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Vehículo</label>
+            <select id="upd-vehicle">
+              <option value="">Sin cambios</option>
+              {% for v in vehicles %}
+              <option value="{{ v.id }}" {% if shipment.assigned_vehicle_id == v.id %}selected{% endif %}>{{ v.plate }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Nota operativa</label>
+          <input type="text" id="upd-note" placeholder="Ej: Despachado desde centro de acopio..." />
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm">Guardar Actualización</button>
+      </form>
+    </div>
+  </div>
+</div>
+{{ route_coords|json_script:"shipment-route-coords" }}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function() {
+  const coords = JSON.parse(document.getElementById('shipment-route-coords').textContent || '[]');
+  const map = UrbanMap.createMap('shipment-detail-map', {
+    center: [Number("{{ shipment.origin_lng|default:-66.879|stringformat:'.6f' }}"), Number("{{ shipment.origin_lat|default:10.488|stringformat:'.6f' }}")],
+    zoom: 13.5,
+    pitch: 0,
+    bearing: 0,
+  });
+  if (coords.length >= 2) {
+    UrbanMap.drawRoute(map, 'shipment-detail-route', coords, {
+      width: 5,
+      fitBounds: true,
+      padding: 60,
+    });
+    new maplibregl.Marker({ element: UrbanMap.makePinEl('Origen') })
+      .setLngLat([Number(coords[0][1]), Number(coords[0][0])])
+      .setPopup(new maplibregl.Popup({ offset: 18 }).setHTML('<strong>Origen</strong>'))
+      .addTo(map);
+    const last = coords[coords.length - 1];
+    new maplibregl.Marker({ element: UrbanMap.makePinEl('Destino') })
+      .setLngLat([Number(last[1]), Number(last[0])])
+      .setPopup(new maplibregl.Popup({ offset: 18 }).setHTML('<strong>Destino</strong>'))
+      .addTo(map);
+    new maplibregl.Marker({ element: UrbanMap.makeVehicleEl('#36d3a5') })
+      .setLngLat([Number("{{ shipment.current_lng|default:-66.879|stringformat:'.6f' }}"), Number("{{ shipment.current_lat|default:10.488|stringformat:'.6f' }}")])
+      .setPopup(new maplibregl.Popup({ offset: 20 }).setHTML('<strong>Posición actual</strong>'))
+      .addTo(map);
+  }
+
+  document.getElementById('status-update-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const res = await fetch("{% url 'logistics:api_update_shipment_status' shipment.pk %}", {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': UrbanUI.getCsrfToken() },
+      body: JSON.stringify({
+        status: document.getElementById('upd-status').value,
+        driver_id: document.getElementById('upd-driver').value || null,
+        vehicle_id: document.getElementById('upd-vehicle').value || null,
+        note: document.getElementById('upd-note').value,
+      }),
+    });
+    const data = await res.json();
+    showResultModal(data.success ? 'Estado Actualizado' : 'Error', data.message || data.error, data.success, () => {
+      if (data.success) window.location.reload();
+    });
+  });
+})();
+</script>
+{% endblock %}
