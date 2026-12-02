@@ -1,0 +1,343 @@
+{% extends "base.html" %}
+{% load logistics_tags %}
+{% block title %}Factura {{ invoice.invoice_number }}{% endblock %}
+{% block page_title %}Factura Fiscal {{ invoice.invoice_number }}{% endblock %}
+{% block page_subtitle %}Control {{ invoice.control_number }} • Guía {{ shipment.tracking_code }} • Emitida el {{ invoice.create_date|date:"d/m/Y H:i" }}{% endblock %}
+
+{% block header_actions %}
+<a href="{% url 'logistics:invoice_pdf' invoice.pk %}" target="_blank" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-white text-sm font-semibold shadow" style="background: var(--color-primary);">
+  <span class="material-symbols-outlined text-lg">picture_as_pdf</span>Descargar Factura PDF
+</a>
+{% if invoice.can_edit %}
+<a href="{% url 'logistics:invoice_edit' invoice.pk %}" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold shadow">
+  <span class="material-symbols-outlined text-lg">edit_note</span>Editar Factura
+</a>
+{% endif %}
+<a href="{% url 'logistics:shipment_detail' shipment.pk %}" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold">
+  <span class="material-symbols-outlined text-lg">inventory_2</span>Ver Guía
+</a>
+{% endblock %}
+
+{% block content %}
+{% if invoice.is_cancelled %}
+<div class="mb-6 rounded-2xl border-2 border-rose-300 bg-rose-50 p-5 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+  <div class="flex items-start gap-3">
+    <span class="material-symbols-outlined text-3xl text-rose-600 mt-0.5">block</span>
+    <div>
+      <div class="text-sm font-extrabold text-rose-800 uppercase tracking-wide">Documento Fiscal Anulado — Conservado para Auditoría</div>
+      <div class="text-sm text-rose-900 mt-1"><strong>Motivo:</strong> {{ invoice.cancellation_reason }}</div>
+      <div class="text-xs text-rose-700 mt-1">
+        Anulada el {{ invoice.cancelled_at|date:"d/m/Y H:i" }} por {{ invoice.cancelled_by.display_name|default:"Sistema" }}.
+        Las facturas anuladas nunca se eliminan del sistema.
+      </div>
+    </div>
+  </div>
+  {% if not has_active_replacement %}
+  <button type="button" onclick="document.getElementById('reissue-modal').classList.remove('hidden')" class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-sky-700 hover:bg-sky-800 text-white text-sm font-bold shadow shrink-0">
+    <span class="material-symbols-outlined text-lg">autorenew</span>Reemitir Factura Nueva
+  </button>
+  {% endif %}
+</div>
+{% endif %}
+
+{% if invoice.affected_invoice %}
+<div class="mb-5 rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-900 flex items-center gap-2">
+  <span class="material-symbols-outlined text-sky-600">link</span>
+  <span>Esta factura fue emitida en reemplazo de la factura anulada <a href="{% url 'logistics:invoice_detail' invoice.affected_invoice.pk %}" class="font-bold underline">{{ invoice.affected_invoice.invoice_number }}</a>.</span>
+</div>
+{% endif %}
+
+{% if replacement_invoices %}
+<div class="mb-5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900 flex items-center gap-2">
+  <span class="material-symbols-outlined text-emerald-600">check_circle</span>
+  <span>Factura de reemplazo emitida:
+    {% for rep in replacement_invoices %}
+    <a href="{% url 'logistics:invoice_detail' rep.pk %}" class="font-bold underline">{{ rep.invoice_number }} ({{ rep.get_state_display }})</a>{% if not forloop.last %}, {% endif %}
+    {% endfor %}
+  </span>
+</div>
+{% endif %}
+
+<div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
+  <!-- Left Column: Fiscal Breakdown & Client Data -->
+  <div class="xl:col-span-7 space-y-6">
+    <div class="card-elevation p-6">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4 mb-5">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-400 block">Documento Fiscal Correlativo</span>
+          <div class="text-2xl font-extrabold text-slate-900 flex items-center gap-3 mt-0.5">
+            <span>{{ invoice.invoice_number }}</span>
+            <span class="text-xs font-semibold px-3 py-1 rounded-full border {{ invoice.state|status_badge }}">{{ invoice.get_state_display }}</span>
+          </div>
+          <div class="text-xs font-mono text-slate-500 mt-1">N° de Control: {{ invoice.control_number }} • Tasa BCV: Bs. {{ invoice.exchange_rate_value|floatformat:2 }} / $ ({{ invoice.exchange_rate_date|default:"Vigente" }})</div>
+        </div>
+        <div class="text-right">
+          <span class="text-xs text-slate-400 block">Sucursal Emisora</span>
+          <span class="font-bold text-slate-900">{{ invoice.branch.name|default:"Agencia Principal" }}</span>
+          <div class="text-xs text-slate-500">{{ invoice.branch.code|default:"" }}</div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6 text-sm">
+        <div class="rounded-xl bg-slate-50 border border-slate-200 p-4 space-y-1">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-sky-700">Datos del Cliente Facturado</div>
+          <div class="font-bold text-slate-900 text-base">{{ invoice.client_name }}</div>
+          <div class="text-xs font-mono text-slate-600">C.I. / RIF: {{ invoice.client_document|default:"No indicado" }}</div>
+          <div class="text-xs text-slate-600">Tel: {{ invoice.client_phone|default:"No indicado" }}</div>
+          <div class="text-xs text-slate-500">{{ invoice.client_address|default:"Retiro en oficina" }}</div>
+        </div>
+        <div class="rounded-xl bg-slate-50 border border-slate-200 p-4 space-y-1">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-sky-700">Datos Operativos del Envío</div>
+          <div class="font-bold text-slate-900">Guía <a href="{% url 'logistics:shipment_detail' shipment.pk %}" class="text-sky-700 hover:underline">{{ shipment.tracking_code }}</a></div>
+          <div class="text-xs text-slate-600">{{ shipment.origin_branch.name|default:"Origen" }} → {{ shipment.destination_branch.name|default:"Destino" }}</div>
+          <div class="text-xs text-slate-600">Peso: <strong>{{ invoice.weight_kg }} kg</strong> • {{ invoice.weight_bracket_label|default:"Tarifa por peso" }}</div>
+          <div class="text-xs text-slate-600">Método de pago: <strong>{{ invoice.get_payment_method_display }}</strong></div>
+        </div>
+      </div>
+
+      <!-- Fiscal Table -->
+      <div class="overflow-x-auto rounded-xl border border-slate-200">
+        <table class="w-full text-sm">
+          <thead class="bg-slate-900 text-white text-xs uppercase">
+            <tr>
+              <th class="px-4 py-3 text-left">Concepto Fiscal</th>
+              <th class="px-4 py-3 text-right">Monto (USD $)</th>
+              <th class="px-4 py-3 text-right">Monto (Bs.)</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            <tr>
+              <td class="px-4 py-3">
+                <div class="font-medium text-slate-900">Flete Nacional por Peso ({{ invoice.weight_kg }} kg)</div>
+                <div class="text-xs text-slate-500">{{ invoice.zone_label|default:"Tarifa Nacional" }} • {{ shipment.description }}</div>
+              </td>
+              <td class="px-4 py-3 text-right font-mono">{{ invoice.freight_usd|money:active_tenant.currency_symbol }}</td>
+              <td class="px-4 py-3 text-right font-mono">{{ invoice.freight_bs|money_bs }}</td>
+            </tr>
+            {% if invoice.insurance_usd > 0 %}
+            <tr>
+              <td class="px-4 py-3">
+                <div class="font-medium text-slate-900">Protección de Encomienda (2%)</div>
+                <div class="text-xs text-slate-500">Valor declarado: {{ shipment.declared_value|money:active_tenant.currency_symbol }}</div>
+              </td>
+              <td class="px-4 py-3 text-right font-mono">{{ invoice.insurance_usd|money:active_tenant.currency_symbol }}</td>
+              <td class="px-4 py-3 text-right font-mono">{{ invoice.insurance_bs|money_bs }}</td>
+            </tr>
+            {% endif %}
+            <tr class="bg-slate-50 font-semibold">
+              <td class="px-4 py-2.5 text-slate-800">Subtotal / Base Imponible</td>
+              <td class="px-4 py-2.5 text-right font-mono">{{ invoice.subtotal_usd|money:active_tenant.currency_symbol }}</td>
+              <td class="px-4 py-2.5 text-right font-mono">{{ invoice.subtotal_bs|money_bs }}</td>
+            </tr>
+            <tr>
+              <td class="px-4 py-2.5 text-slate-700">IVA ({{ invoice.iva_rate_pct|floatformat:0 }}%)</td>
+              <td class="px-4 py-2.5 text-right font-mono">{{ invoice.iva_usd|money:active_tenant.currency_symbol }}</td>
+              <td class="px-4 py-2.5 text-right font-mono">{{ invoice.iva_bs|money_bs }}</td>
+            </tr>
+            <tr>
+              <td class="px-4 py-2.5 text-slate-700">
+                Franqueo Postal Obligatorio {% if invoice.postal_stamp_usd > 0 %}({{ invoice.postal_stamp_rate_pct|floatformat:0 }}%){% else %}(Exento ≥ 30 kg){% endif %}
+              </td>
+              <td class="px-4 py-2.5 text-right font-mono">{{ invoice.postal_stamp_usd|money:active_tenant.currency_symbol }}</td>
+              <td class="px-4 py-2.5 text-right font-mono">{{ invoice.postal_stamp_bs|money_bs }}</td>
+            </tr>
+            {% if invoice.igtf_usd > 0 or invoice.payment_method == 'usd_cash' %}
+            <tr class="bg-amber-50/70">
+              <td class="px-4 py-2.5 text-amber-900 font-medium">IGTF (3% — Pago en Divisas en Efectivo)</td>
+              <td class="px-4 py-2.5 text-right font-mono text-amber-900">{{ invoice.igtf_usd|money:active_tenant.currency_symbol }}</td>
+              <td class="px-4 py-2.5 text-right font-mono text-amber-900">{{ invoice.igtf_bs|money_bs }}</td>
+            </tr>
+            {% endif %}
+          </tbody>
+          <tfoot>
+            <tr class="text-white font-bold text-base" style="background: var(--color-primary);">
+              <td class="px-4 py-3.5">TOTAL FACTURADO</td>
+              <td class="px-4 py-3.5 text-right font-mono">{{ invoice.total_usd|money:active_tenant.currency_symbol }}</td>
+              <td class="px-4 py-3.5 text-right font-mono">{{ invoice.total_bs|money_bs }}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+
+      {% if invoice.notes %}
+      <div class="mt-4 rounded-xl bg-slate-50 border border-slate-200 p-3.5 text-xs text-slate-700">
+        <strong class="text-slate-900">Observaciones:</strong> {{ invoice.notes }}
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Operational Actions Card (Pay / Annul — NEVER Delete!) -->
+    {% if not invoice.is_cancelled %}
+    <div class="card-elevation p-5 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h3 class="font-bold text-slate-900 text-sm">Acciones Fiscales Permitidas</h3>
+        <p class="text-xs text-slate-500">Las facturas no se pueden borrar; toda corrección o anulación genera trazabilidad permanente.</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        {% if invoice.state == 'draft' %}
+        <button type="button" onclick="document.getElementById('pay-modal').classList.remove('hidden')" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow">
+          <span class="material-symbols-outlined text-base">payments</span>Registrar Pago
+        </button>
+        {% endif %}
+        <a href="{% url 'logistics:invoice_edit' invoice.pk %}" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold">
+          <span class="material-symbols-outlined text-base">edit_note</span>Editar con Trazabilidad
+        </a>
+        <button type="button" onclick="document.getElementById('annul-modal').classList.remove('hidden')" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow">
+          <span class="material-symbols-outlined text-base">block</span>Anular Factura
+        </button>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Right Column: Complete Immutable Traceability & Audit Trail -->
+  <div class="xl:col-span-5 space-y-6">
+    <div class="card-elevation p-5">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+        <div class="flex items-center gap-2">
+          <span class="material-symbols-outlined text-sky-700">history</span>
+          <h3 class="font-bold text-slate-900">Trazabilidad de Modificaciones</h3>
+        </div>
+        <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600">{{ audit_logs|length }} eventos</span>
+      </div>
+
+      <div class="space-y-4 border-l-2 border-sky-200 pl-4">
+        {% for log in audit_logs %}
+        <div class="relative rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
+          <span class="w-3 h-3 rounded-full border-2 border-white absolute -left-[23px] top-4 {% if log.action == 'cancelled' %}bg-rose-600{% elif log.action == 'paid' %}bg-emerald-600{% elif log.action == 'edited' or log.action == 'synced_shipment' %}bg-amber-500{% else %}bg-sky-600{% endif %}"></span>
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-extrabold text-slate-900">{{ log.get_action_display }}</span>
+            <span class="text-[11px] font-mono text-slate-400">{{ log.create_date|date:"d/m/Y H:i" }}</span>
+          </div>
+          <div class="text-xs text-slate-600 mt-0.5">Responsable: <strong>{{ log.actor_name }}</strong></div>
+          {% if log.reason %}
+          <div class="text-xs text-slate-700 mt-1.5 bg-white rounded-lg border border-slate-200 px-2.5 py-1.5">
+            <strong>Motivo:</strong> {{ log.reason }}
+          </div>
+          {% endif %}
+          {% if log.changes_json %}
+          <div class="mt-2 space-y-1">
+            {% for key, diff in log.changes_json.items %}
+            <div class="text-[11px] text-slate-700 flex flex-wrap items-center gap-1">
+              <span class="font-semibold text-slate-800">{{ diff.label|default:key }}:</span>
+              {% if diff.old %}
+              <span class="line-through text-rose-600 bg-rose-50 px-1.5 py-0.5 rounded">{{ diff.old }}</span>
+              <span class="text-slate-400">→</span>
+              {% endif %}
+              <span class="font-semibold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded">{{ diff.new }}</span>
+            </div>
+            {% endfor %}
+          </div>
+          {% endif %}
+        </div>
+        {% empty %}
+        <p class="text-xs text-slate-400">Sin registros de auditoría aún.</p>
+        {% endfor %}
+      </div>
+    </div>
+
+    {% if invoice.history_invoice %}
+    <div class="card-elevation p-5">
+      <h4 class="font-bold text-slate-900 text-xs uppercase tracking-wider mb-2 flex items-center gap-1.5">
+        <span class="material-symbols-outlined text-base text-slate-500">receipt_long</span>Bitácora Textual Inmutable
+      </h4>
+      <pre class="text-[11px] font-mono text-slate-700 bg-slate-50 border border-slate-200 rounded-xl p-3.5 whitespace-pre-wrap leading-relaxed max-h-64 overflow-y-auto">{{ invoice.history_invoice }}</pre>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Modal: Anular Factura (Mandatory Reason) -->
+<div id="annul-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+  <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 border border-slate-200">
+    <div class="flex items-center gap-3 mb-3">
+      <div class="w-10 h-10 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center">
+        <span class="material-symbols-outlined">block</span>
+      </div>
+      <div>
+        <h3 class="font-extrabold text-slate-900">Anular Factura {{ invoice.invoice_number }}</h3>
+        <p class="text-xs text-slate-500">El documento se conservará marcado como ANULADA y no será eliminado.</p>
+      </div>
+    </div>
+    <form method="post" action="{% url 'logistics:invoice_cancel' invoice.pk %}" class="space-y-4">
+      {% csrf_token %}
+      <div>
+        <label class="block text-xs font-bold text-slate-700 mb-1">Motivo obligatorio de anulación *</label>
+        <textarea name="cancellation_reason" rows="3" required placeholder="Ej: Error en cédula del titular facturado / cambio de método de pago..."></textarea>
+      </div>
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button type="button" onclick="document.getElementById('annul-modal').classList.add('hidden')" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-50">Cancelar</button>
+        <button type="submit" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow">Confirmar Anulación</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal: Registrar Pago (COD) -->
+<div id="pay-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+  <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 border border-slate-200">
+    <div class="flex items-center gap-3 mb-3">
+      <div class="w-10 h-10 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center">
+        <span class="material-symbols-outlined">payments</span>
+      </div>
+      <div>
+        <h3 class="font-extrabold text-slate-900">Registrar Cobro de Factura</h3>
+        <p class="text-xs text-slate-500">{{ invoice.invoice_number }} — Total base: {{ invoice.total_usd|money:active_tenant.currency_symbol }}</p>
+      </div>
+    </div>
+    <form method="post" action="{% url 'logistics:invoice_pay' invoice.pk %}" class="space-y-4">
+      {% csrf_token %}
+      <div>
+        <label class="block text-xs font-bold text-slate-700 mb-1">Método de Pago</label>
+        <select name="payment_method">
+          {% for code, label in payment_method_choices %}
+          <option value="{{ code }}" {% if invoice.payment_method == code %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-700 mb-1">Referencia / Observación de Cobro</label>
+        <input type="text" name="payment_note" placeholder="Ej: Pago Móvil ref. 849201 confirmado en taquilla" />
+      </div>
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button type="button" onclick="document.getElementById('pay-modal').classList.add('hidden')" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-50">Cancelar</button>
+        <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow">Confirmar Pago</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal: Reemitir Factura -->
+<div id="reissue-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+  <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 border border-slate-200">
+    <div class="flex items-center gap-3 mb-3">
+      <div class="w-10 h-10 rounded-full bg-sky-100 text-sky-700 flex items-center justify-center">
+        <span class="material-symbols-outlined">autorenew</span>
+      </div>
+      <div>
+        <h3 class="font-extrabold text-slate-900">Reemitir Nueva Factura Fiscal</h3>
+        <p class="text-xs text-slate-500">Se asignará un nuevo correlativo vinculado a {{ invoice.invoice_number }}.</p>
+      </div>
+    </div>
+    <form method="post" action="{% url 'logistics:invoice_reissue' invoice.pk %}" class="space-y-4">
+      {% csrf_token %}
+      <div>
+        <label class="block text-xs font-bold text-slate-700 mb-1">Método de Pago</label>
+        <select name="payment_method">
+          {% for code, label in payment_method_choices %}
+          <option value="{{ code }}" {% if invoice.payment_method == code %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-700 mb-1">Motivo de Reemisión</label>
+        <input type="text" name="reissue_reason" placeholder="Ej: Emisión corregida tras anulación de factura previa" />
+      </div>
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button type="button" onclick="document.getElementById('reissue-modal').classList.add('hidden')" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-50">Cancelar</button>
+        <button type="submit" class="px-4 py-2 rounded-xl bg-sky-700 hover:bg-sky-800 text-white text-xs font-bold shadow">Generar Factura Nueva</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

@@ -106,8 +106,13 @@ class TenantMiddleware:
                 return redirect('logistics:dashboard')
 
             # Restrict company configuration routes to Company Admin or Super Admin
+            # (Allow dispatchers to operate per-branch workspace endpoints under /branches/<id>/panel|receive|dispatch|deliver|drivers|vehicles)
+            is_branch_ops = (
+                path.startswith('/branches/')
+                and any(seg in path for seg in ('/panel/', '/receive/', '/dispatch/', '/deliver/', '/drivers/', '/vehicles/'))
+            )
             admin_paths = ('/branches/', '/tariffs/', '/vehicles/', '/users/')
-            if any(path.startswith(p) for p in admin_paths):
+            if not is_branch_ops and any(path.startswith(p) for p in admin_paths):
                 if not (user.is_super_admin or user.role == 'company_admin'):
                     messages.error(request, 'No tienes permisos para acceder a la configuración de la empresa.')
                     return redirect('logistics:dashboard')

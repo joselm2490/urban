@@ -6,9 +6,11 @@ from .branch import Branch
 from .tariff import TariffRule
 from .vehicle import Vehicle
 from .shipment import Shipment
+from .shipment_leg import ShipmentLeg
 from .shipment_event import ShipmentEvent
 from .delivery_route import DeliveryRoute, RouteStop
 from .exchange_rate import ExchangeRate
+from .invoice import Invoice, InvoiceAuditLog
 
 __all__ = [
     'SubscriptionPlan',
@@ -21,8 +23,11 @@ __all__ = [
     'TariffRule',
     'Vehicle',
     'Shipment',
+    'ShipmentLeg',
     'ShipmentEvent',
     'DeliveryRoute',
     'RouteStop',
     'ExchangeRate',
+    'Invoice',
+    'InvoiceAuditLog',
 ]

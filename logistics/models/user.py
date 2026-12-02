@@ -8,6 +8,7 @@ class User(AbstractUser):
         ('super_admin', 'Super Admin SaaS'),
         ('company_admin', 'Admin de Empresa'),
         ('dispatcher', 'Operador / Despachador'),
+        ('warehouse', 'Depositario / Depósito'),
         ('driver', 'Conductor / Repartidor'),
     ]
 

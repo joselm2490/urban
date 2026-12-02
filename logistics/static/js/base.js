@@ -235,7 +235,7 @@ window.UrbanMap = {
       });
 
       stack.appendChild(zoomGroup);
-      if (opts.showLocate !== false) {
+      if (opts.showLocate === true) {
         stack.appendChild(locateFab);
       }
       containerEl.appendChild(stack);
@@ -357,13 +357,13 @@ window.UrbanMap = {
     return el;
   },
 
-  makeVehicleEl(bgColor = '#36d3a5') {
+  makeVehicleEl(bgColor = '#006BB1') {
     const wrapper = document.createElement('div');
     wrapper.style.cssText = 'width:40px;height:40px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;';
     wrapper.innerHTML = `
       <div class="urban-vehicle-rotator" style="
         width:36px;height:36px;border-radius:9999px;
-        background:${bgColor};color:#0b1324;
+        background:${bgColor};color:#ffffff;
         border:3px solid #ffffff;
         box-shadow:0 6px 18px rgba(0,0,0,0.34);
         display:flex;align-items:center;justify-content:center;

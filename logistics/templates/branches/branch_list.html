@@ -1,7 +1,8 @@
 {% extends "base.html" %}
-{% block title %}Sucursales y Agencias{% endblock %}
-{% block page_title %}Sucursales y Agencias (PostGIS){% endblock %}
-{% block page_subtitle %}Haz clic en cualquier punto del mapa para probar la consulta geoespacial PostGIS de agencia más cercana{% endblock %}
+{% load logistics_tags %}
+{% block title %}Sucursales y Centros de Acopio{% endblock %}
+{% block page_title %}Red Nacional Hub &amp; Spoke (PostGIS){% endblock %}
+{% block page_subtitle %}Principal, Primarias (Centros de Distribución / Acopio) y Secundarias en todo el territorio nacional{% endblock %}
 
 {% block header_actions %}
 <a href="{% url 'logistics:branch_create' %}" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-white text-sm font-semibold shadow" style="background: var(--color-primary);">
@@ -11,35 +12,106 @@
 {% endblock %}
 
 {% block content %}
+<!-- KPI Strip -->
+<div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
+  <a href="?level=principal" class="card-elevation p-4 border-l-4 border-amber-500 hover:bg-amber-50/30 transition">
+    <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Principal</div>
+    <div class="text-2xl font-extrabold text-amber-700 mt-1">{{ principal_count }}</div>
+    <div class="text-xs text-slate-500 mt-0.5">Centro de Acopio y Distribución Matriz</div>
+  </a>
+  <a href="?level=primary" class="card-elevation p-4 border-l-4 border-teal-600 hover:bg-teal-50/30 transition">
+    <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Primaria</div>
+    <div class="text-2xl font-extrabold text-teal-700 mt-1">{{ primary_count }}</div>
+    <div class="text-xs text-slate-500 mt-0.5">Centros de Acopio y Distribución Regional</div>
+  </a>
+  <a href="?level=secondary" class="card-elevation p-4 border-l-4 border-sky-600 hover:bg-sky-50/30 transition">
+    <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Secundaria</div>
+    <div class="text-2xl font-extrabold text-sky-700 mt-1">{{ secondary_count }}</div>
+    <div class="text-xs text-slate-500 mt-0.5">Oficinas pequeñas de recepción y entrega</div>
+  </a>
+  <a href="?level=acopio" class="card-elevation p-4 border-l-4 border-emerald-600 hover:bg-emerald-50/30 transition">
+    <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Centros de Acopio y Distribución</div>
+    <div class="text-2xl font-extrabold text-emerald-700 mt-1">{{ acopio_count }} <span class="text-sm font-semibold text-slate-400">/ {{ total_count }}</span></div>
+    <div class="text-xs text-slate-500 mt-0.5">Solo Principal + Primarias</div>
+  </a>
+</div>
+
+<!-- Filter Bar -->
+<form method="get" class="card-elevation p-4 mb-5 flex flex-wrap items-center gap-3">
+  <input type="text" name="q" value="{{ q }}" placeholder="Buscar por oficina, código (URB-...), ciudad o estado..." class="flex-1 min-w-[220px]" />
+  <select name="level" class="w-56">
+    <option value="">Todos los niveles ({{ total_count }})</option>
+    <option value="principal" {% if level_filter == 'principal' %}selected{% endif %}>Principal</option>
+    <option value="primary" {% if level_filter == 'primary' %}selected{% endif %}>Primaria</option>
+    <option value="secondary" {% if level_filter == 'secondary' %}selected{% endif %}>Secundaria</option>
+    <option value="acopio" {% if level_filter == 'acopio' %}selected{% endif %}>Centros de Acopio (Principal + Primaria)</option>
+  </select>
+  <select name="region" class="w-52">
+    <option value="">Todas las regiones (9)</option>
+    {% for r_code, r_label in region_choices %}
+    <option value="{{ r_code }}" {% if region_filter == r_code %}selected{% endif %}>{{ r_label }}</option>
+    {% endfor %}
+  </select>
+  <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold">Filtrar</button>
+  {% if level_filter or region_filter or q %}
+  <a href="{% url 'logistics:branch_list' %}" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50">Limpiar</a>
+  {% endif %}
+</form>
+
 <div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
   <div class="xl:col-span-7 card-elevation overflow-hidden">
-    <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between gap-2">
-      <span class="text-sm font-bold text-slate-900">Mapa de Cobertura (PostGIS Distance)</span>
-      <span id="nearest-result" class="text-xs font-semibold text-sky-700 bg-sky-50 px-3 py-1 rounded-full">Haz clic en el mapa para hallar la sucursal más cercana</span>
+    <div class="px-5 py-3.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-3 text-xs font-bold">
+        <span class="text-slate-900 text-sm">Mapa Nacional Hub &amp; Spoke</span>
+        <span class="inline-flex items-center gap-1 text-amber-800"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>Principal</span>
+        <span class="inline-flex items-center gap-1 text-teal-800"><span class="w-2.5 h-2.5 rounded-full bg-teal-600"></span>Primaria / Acopio</span>
+        <span class="inline-flex items-center gap-1 text-sky-800"><span class="w-2.5 h-2.5 rounded-full bg-sky-600"></span>Secundaria</span>
+      </div>
+      <span id="nearest-result" class="text-xs font-semibold text-sky-700 bg-sky-50 px-3 py-1 rounded-full">Haz clic en el mapa para hallar la oficina más cercana</span>
     </div>
-    <div id="branches-map" class="w-full" style="height: 420px; min-height: 420px;"></div>
+    <div id="branches-map" class="w-full" style="height: 500px; min-height: 500px;"></div>
   </div>
 
   <div class="xl:col-span-5 card-elevation overflow-hidden">
-    <div class="px-5 py-4 border-b border-slate-100">
-      <h2 class="font-bold text-slate-900">Agencias Registradas ({{ branches|length }})</h2>
+    <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+      <h2 class="font-bold text-slate-900">Oficinas Mostradas ({{ branches|length }})</h2>
+      <span class="text-xs text-slate-400">Ordenadas por jerarquía</span>
     </div>
-    <div class="divide-y divide-slate-100 max-h-[420px] overflow-y-auto">
+    <div class="divide-y divide-slate-100 max-h-[500px] overflow-y-auto">
       {% for b in branches %}
       <div class="p-4 flex items-start justify-between gap-3 hover:bg-slate-50">
-        <div>
-          <div class="flex items-center gap-2">
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5 flex-wrap">
             <span class="font-bold text-sm text-slate-900">{{ b.name }}</span>
             <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-50 text-blue-800">{{ b.code }}</span>
-            {% if b.is_hub %}<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-800">HUB</span>{% endif %}
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border {{ b.branch_level|status_badge }}">{{ b.level_short_label }}</span>
+            {% if b.is_collection_center %}
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">CENTRO DE ACOPIO</span>
+            {% endif %}
+            {% if b.is_franchise %}
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-50 text-purple-800 border border-purple-200">AFILIADA</span>
+            {% else %}
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">PROPIA</span>
+            {% endif %}
           </div>
           <p class="text-xs text-slate-500 mt-1">{{ b.address }}</p>
-          <p class="text-[11px] text-slate-400 mt-0.5">{{ b.city }} • {{ b.latitude|floatformat:4 }}, {{ b.longitude|floatformat:4 }}</p>
+          <div class="text-[11px] text-slate-500 mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+            <span class="font-semibold text-slate-700">{{ b.get_region_display }}</span>
+            <span>• {{ b.city }}, {{ b.state }}</span>
+            {% if b.parent_hub %}
+            <span class="text-teal-700 font-semibold">• Abastecida por: {{ b.parent_hub.city }}</span>
+            {% elif b.children_count %}
+            <span class="text-amber-700 font-semibold">• Distribuye a {{ b.children_count }} oficinas</span>
+            {% endif %}
+          </div>
         </div>
-        <a href="{% url 'logistics:branch_edit' b.pk %}" class="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-white">Editar</a>
+        <div class="flex flex-col sm:flex-row items-end sm:items-center gap-1.5 flex-shrink-0">
+          <a href="{% url 'logistics:branch_portal' b.pk %}" class="px-3 py-1.5 rounded-lg text-white text-xs font-bold shadow-sm hover:opacity-95" style="background:#006BB1;">Abrir</a>
+          <a href="{% url 'logistics:branch_edit' b.pk %}" class="px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-white">Editar</a>
+        </div>
       </div>
       {% empty %}
-      <div class="p-6 text-center text-sm text-slate-400">No hay sucursales creadas.</div>
+      <div class="p-6 text-center text-sm text-slate-400">No se encontraron sucursales con estos filtros.</div>
       {% endfor %}
     </div>
   </div>
@@ -53,22 +125,35 @@
   const branches = JSON.parse(document.getElementById('branches-geo-data').textContent || '[]');
   const map = UrbanMap.createMap('branches-map', {
     defaultTheme: 'light',
-    center: [-66.879, 10.488],
-    zoom: 12,
+    center: [-66.879, 8.8],
+    zoom: 5.8,
     pitch: 0,
     bearing: 0,
   });
   const lngLatPairs = [];
   branches.forEach((b) => {
     if (b.lat == null || b.lng == null) return;
-    new maplibregl.Marker({ element: UrbanMap.makePinEl(b.is_hub ? 'H' : 'A', '{{ brand_primary_color }}') })
+    let pinText = 'S';
+    let pinColor = '{{ brand_primary_color }}';
+    if (b.branch_level === 'principal') {
+      pinText = 'P';
+      pinColor = '#d97706';
+    } else if (b.branch_level === 'primary' || b.is_collection_center) {
+      pinText = 'C';
+      pinColor = '#0d9488';
+    }
+    const acopioTag = b.is_collection_center ? '<br><span style="color:#047857;font-weight:700;">Centro de Acopio</span>' : '';
+    const parentTag = b.parent_hub_name ? `<br><small>Centro Padre: ${b.parent_hub_name}</small>` : '';
+    new maplibregl.Marker({ element: UrbanMap.makePinEl(pinText, pinColor) })
       .setLngLat([Number(b.lng), Number(b.lat)])
-      .setPopup(new maplibregl.Popup({ offset: 18 }).setHTML(`<strong>${b.name} (${b.code})</strong><br>${b.address}`))
+      .setPopup(new maplibregl.Popup({ offset: 18 }).setHTML(
+        `<strong>${b.name} (${b.code})</strong><br><small style="color:#0369a1;font-weight:700;">${b.branch_level_display} • ${b.region_display}</small>${acopioTag}${parentTag}<br><small>${b.address}</small>`
+      ))
       .addTo(map);
     lngLatPairs.push([Number(b.lng), Number(b.lat)]);
   });
   if (lngLatPairs.length) {
-    UrbanMap.fitLngLatBounds(map, lngLatPairs, { padding: 55, maxZoom: 14 });
+    UrbanMap.fitLngLatBounds(map, lngLatPairs, { padding: 45, maxZoom: 13 });
   }
 
   let probeMarker = null;

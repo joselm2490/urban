@@ -32,10 +32,26 @@ class SubscriptionPlan(models.Model):
 
 
 class Organization(models.Model):
-    """Tenant entity representing an independent courier/logistics company on the SaaS."""
+    """
+    Organization entity separating:
+    - 'urban_network': URBAN's own national logistics network (own offices + affiliated franchise branches sharing traceability).
+    - 'saas_rental': Independent external courier company renting the software white-label (100% isolated from URBAN).
+    """
+
+    ORGANIZATION_TYPE_CHOICES = [
+        ('urban_network', 'Red Logística URBAN (Operación y Franquicias)'),
+        ('saas_rental', 'Alquiler de Sistema (SaaS Independiente)'),
+    ]
 
     name = models.CharField(max_length=200, unique=True, verbose_name="Nombre de la Empresa")
     slug = models.SlugField(max_length=100, unique=True, verbose_name="Identificador URL")
+    organization_type = models.CharField(
+        max_length=25,
+        choices=ORGANIZATION_TYPE_CHOICES,
+        default='saas_rental',
+        db_index=True,
+        verbose_name="Tipo de Cuenta",
+    )
     code_prefix = models.CharField(
         max_length=10,
         unique=True,

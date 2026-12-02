@@ -1,29 +1,195 @@
 {% extends "base.html" %}
 {% block title %}{% if is_edit %}Editar Sucursal{% else %}Nueva Sucursal{% endif %}{% endblock %}
-{% block page_title %}{% if is_edit %}Editar Sucursal: {{ branch.name }}{% else %}Nueva Sucursal / Agencia{% endif %}{% endblock %}
-{% block page_subtitle %}Haz clic en el mapa para establecer las coordenadas PostGIS exactas{% endblock %}
+{% block page_title %}{% if is_edit %}Editar Sucursal — {{ branch.name }}{% else %}{% if is_franchise_flow %}Afiliar Nueva Sucursal (Franquicia){% else %}Registrar Nueva Sucursal{% endif %}{% endif %}{% endblock %}
+{% block page_subtitle %}Configura la modalidad (Propia o Afiliada), datos operativos y ubicación exacta en el mapa{% endblock %}
+
+{% block header_actions %}
+<a href="{% url 'logistics:branch_list' %}" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition">
+  <span class="material-symbols-outlined text-base">arrow_back</span>
+  Volver a Sucursales
+</a>
+{% endblock %}
 
 {% block content %}
-<div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-  <div class="lg:col-span-5 card-elevation p-6">
-    <form method="post" class="space-y-4">
-      {% csrf_token %}
-      {% for field in form %}
-      <div>
-        <label class="block text-xs font-semibold text-slate-700 mb-1">{{ field.label }}</label>
-        {{ field }}
-        {% if field.errors %}<p class="text-xs text-rose-600 mt-1">{{ field.errors.0 }}</p>{% endif %}
+<div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+  <!-- Left: Structured Branch Form -->
+  <div class="xl:col-span-7 bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+    <div class="px-6 py-4 text-white flex items-center gap-3" style="background: linear-gradient(125deg, #006BB1 0%, #052c52 100%);">
+      <div class="w-10 h-10 rounded-2xl bg-white/15 border border-white/25 flex items-center justify-center">
+        <span class="material-symbols-outlined text-xl">storefront</span>
       </div>
-      {% endfor %}
-      <div class="flex items-center gap-3 pt-3">
-        <button type="submit" class="px-5 py-2.5 rounded-xl text-white font-semibold text-sm shadow" style="background: var(--color-primary);">Guardar Sucursal</button>
-        <a href="{% url 'logistics:branch_list' %}" class="px-4 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-700">Cancelar</a>
+      <div>
+        <h2 class="font-extrabold text-base text-white">Datos de la Sucursal / Agencia</h2>
+        <p class="text-xs text-sky-100/90">Conectada a la red nacional y trazabilidad de URBAN.</p>
+      </div>
+    </div>
+
+    <form method="post" class="p-6 space-y-6">
+      {% csrf_token %}
+      {% if form.non_field_errors %}
+      <div class="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
+        {{ form.non_field_errors.0 }}
+      </div>
+      {% endif %}
+
+      <!-- Sección 1: Identidad -->
+      <div class="space-y-4">
+        <div class="flex items-center gap-2 border-b border-slate-100 pb-2">
+          <span class="material-symbols-outlined text-lg text-sky-700">apartment</span>
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-700">Identidad y Modalidad</h3>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">{{ form.name.label }} *</label>
+            {{ form.name }}
+            {% if form.name.errors %}<p class="text-xs text-rose-600 mt-1">{{ form.name.errors.0 }}</p>{% endif %}
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">{{ form.code.label }} *</label>
+            {{ form.code }}
+            {% if form.code.errors %}<p class="text-xs text-rose-600 mt-1">{{ form.code.errors.0 }}</p>{% endif %}
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">{{ form.branch_type.label }}</label>
+            {{ form.branch_type }}
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">{{ form.phone.label }}</label>
+            {{ form.phone }}
+          </div>
+        </div>
+      </div>
+
+      <!-- Sección 1B: Jerarquía Hub & Spoke (Principal / Primaria / Secundaria) -->
+      <div class="p-4 rounded-2xl bg-sky-50/70 border border-sky-200 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="material-symbols-outlined text-lg text-sky-700">hub</span>
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-sky-900">Nivel Operativo (Principal / Primaria / Secundaria)</h3>
+          </div>
+          <span id="acopio-status-badge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-300">
+            <span class="material-symbols-outlined text-sm">warehouse</span>
+            Centro de Acopio y Distribución
+          </span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">{{ form.branch_level.label }}</label>
+            {{ form.branch_level }}
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">{{ form.region.label }}</label>
+            {{ form.region }}
+          </div>
+          <div id="parent-hub-field">
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">{{ form.parent_hub.label }}</label>
+            {{ form.parent_hub }}
+          </div>
+        </div>
+        <p class="text-[11px] text-sky-800">
+          <strong>Principal</strong> y <strong>Primaria</strong> son automáticamente <strong>Centros de Acopio y Distribución</strong>. <strong>Secundaria</strong> es oficina pequeña vinculada a su centro padre.
+        </p>
+      </div>
+
+      <!-- Sección 2: Datos de Afiliación (visible cuando branch_type == franchise) -->
+      <div id="franchise-fields-box" class="p-4 rounded-2xl bg-purple-50/70 border border-purple-200 space-y-4">
+        <div class="flex items-center gap-2">
+          <span class="material-symbols-outlined text-lg text-purple-700">handshake</span>
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-purple-900">Datos del Aliado / Franquicia</h3>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">{{ form.franchise_owner_name.label }} *</label>
+            {{ form.franchise_owner_name }}
+            {% if form.franchise_owner_name.errors %}<p class="text-xs text-rose-600 mt-1">{{ form.franchise_owner_name.errors.0 }}</p>{% endif %}
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">{{ form.franchise_owner_document.label }}</label>
+            {{ form.franchise_owner_document }}
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">{{ form.franchise_commission_pct.label }}</label>
+            {{ form.franchise_commission_pct }}
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">{{ form.franchise_monthly_fee.label }}</label>
+            {{ form.franchise_monthly_fee }}
+          </div>
+        </div>
+      </div>
+
+      <!-- Sección 3: Ubicación -->
+      <div class="space-y-4">
+        <div class="flex items-center gap-2 border-b border-slate-100 pb-2">
+          <span class="material-symbols-outlined text-lg text-sky-700">location_on</span>
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-700">Dirección, Horario y Coordenadas</h3>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">{{ form.state.label }}</label>
+            {{ form.state }}
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">{{ form.city.label }}</label>
+            {{ form.city }}
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">{{ form.address.label }} *</label>
+          {{ form.address }}
+          {% if form.address.errors %}<p class="text-xs text-rose-600 mt-1">{{ form.address.errors.0 }}</p>{% endif %}
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="sm:col-span-1">
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">{{ form.latitude.label }}</label>
+            {{ form.latitude }}
+          </div>
+          <div class="sm:col-span-1">
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">{{ form.longitude.label }}</label>
+            {{ form.longitude }}
+          </div>
+          <div class="sm:col-span-1">
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">{{ form.schedule_hours.label }}</label>
+            {{ form.schedule_hours }}
+          </div>
+        </div>
+      </div>
+
+      <!-- Sección 4: Capacidades -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-2">
+        <label class="flex items-center justify-between gap-2 p-3 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer text-xs font-bold text-slate-700">
+          <span>Envío Nacional</span>{{ form.supports_national }}
+        </label>
+        <label class="flex items-center justify-between gap-2 p-3 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer text-xs font-bold text-slate-700">
+          <span>Retiro Oficina</span>{{ form.supports_pickup }}
+        </label>
+        <label class="flex items-center justify-between gap-2 p-3 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer text-xs font-bold text-slate-700">
+          <span>Acepta COD</span>{{ form.supports_cod }}
+        </label>
+        <label class="flex items-center justify-between gap-2 p-3 rounded-xl bg-emerald-50/70 border border-emerald-200 cursor-pointer text-xs font-bold text-emerald-800">
+          <span>Sucursal Activa</span>{{ form.active }}
+        </label>
+      </div>
+
+      <div class="pt-4 border-t border-slate-100 flex items-center justify-end gap-3">
+        <a href="{% url 'logistics:branch_list' %}" class="px-5 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-sm font-bold text-slate-700">Cancelar</a>
+        <button type="submit" class="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl text-white font-extrabold text-sm shadow-lg hover:opacity-95" style="background:#006BB1;">
+          <span class="material-symbols-outlined text-lg">save</span>
+          Guardar Sucursal
+        </button>
       </div>
     </form>
   </div>
-  <div class="lg:col-span-7 card-elevation overflow-hidden">
-    <div class="px-5 py-3 border-b border-slate-100 text-xs font-semibold text-slate-600">Selector Geográfico (clic o arrastra el marcador)</div>
-    <div id="branch-picker-map" class="w-full" style="height: 500px; min-height: 500px;"></div>
+
+  <!-- Right: Interactive 2D Map Picker -->
+  <div class="xl:col-span-5 bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+    <div class="px-5 py-3.5 border-b border-slate-100 bg-slate-50/70 flex items-center justify-between gap-2">
+      <span class="text-xs font-extrabold text-slate-800">Ubicación Geográfica</span>
+      <span class="text-[11px] font-semibold text-sky-700">Haz clic o arrastra el marcador</span>
+    </div>
+    <div id="branch-picker-map" class="w-full" style="height: 520px; min-height: 520px;"></div>
   </div>
 </div>
 {% endblock %}
@@ -31,6 +197,37 @@
 {% block extra_js %}
 <script>
 (function() {
+  const typeSel = document.getElementById('id_branch_type');
+  const franchiseBox = document.getElementById('franchise-fields-box');
+  function toggleFranchise() {
+    if (!typeSel || !franchiseBox) return;
+    franchiseBox.classList.toggle('hidden', typeSel.value !== 'franchise');
+  }
+  typeSel?.addEventListener('change', toggleFranchise);
+  toggleFranchise();
+
+  const levelSel = document.getElementById('id_branch_level');
+  const acopioBadge = document.getElementById('acopio-status-badge');
+  const parentBox = document.getElementById('parent-hub-field');
+  function syncLevelFields() {
+    if (!levelSel) return;
+    const lvl = levelSel.value;
+    const isAcopio = lvl === 'principal' || lvl === 'primary';
+    if (acopioBadge) {
+      acopioBadge.className = isAcopio
+        ? 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-300'
+        : 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600 border border-slate-200';
+      acopioBadge.innerHTML = isAcopio
+        ? '<span class="material-symbols-outlined text-sm">warehouse</span>Centro de Acopio y Distribución'
+        : '<span class="material-symbols-outlined text-sm">storefront</span>Oficina Pequeña (No es Acopio)';
+    }
+    if (parentBox) {
+      parentBox.classList.toggle('opacity-50', lvl === 'principal');
+    }
+  }
+  levelSel?.addEventListener('change', syncLevelFields);
+  syncLevelFields();
+
   const latInput = document.getElementById('id_latitude');
   const lngInput = document.getElementById('id_longitude');
   const addrInput = document.getElementById('id_address');
@@ -40,7 +237,7 @@
   const map = UrbanMap.createMap('branch-picker-map', {
     defaultTheme: 'light',
     center: [initLng, initLat],
-    zoom: 14.5,
+    zoom: 14,
     pitch: 0,
     bearing: 0,
   });
@@ -65,7 +262,6 @@
     sync(e.lngLat.lat, e.lngLat.lng, true);
   });
 
-  // Photon address autocomplete for office location
   UrbanMap.attachPhotonAutocomplete(addrInput, ({ lat, lng }) => {
     marker.setLngLat([lng, lat]);
     map.flyTo({ center: [lng, lat], zoom: 15.5, duration: 750 });

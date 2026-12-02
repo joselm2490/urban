@@ -31,7 +31,13 @@
           <td class="px-5 py-3.5 font-bold text-slate-900">{{ v.plate }}</td>
           <td class="px-4 py-3.5">{{ v.brand_model }} <span class="text-xs text-slate-400">({{ v.get_vehicle_type_display }})</span></td>
           <td class="px-4 py-3.5">{{ v.max_capacity_kg }} kg</td>
-          <td class="px-4 py-3.5">{{ v.home_branch|default:"—" }}</td>
+          <td class="px-4 py-3.5">
+            {% if v.home_branch %}
+            <a href="{% url 'logistics:branch_portal' v.home_branch.pk %}?tab=vehicles" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-semibold hover:bg-emerald-100">{{ v.home_branch.name }} ({{ v.home_branch.code }})</a>
+            {% else %}
+            <span class="text-xs text-slate-400">—</span>
+            {% endif %}
+          </td>
           <td class="px-4 py-3.5">{{ v.assigned_driver.display_name|default:"Sin asignar" }}</td>
           <td class="px-4 py-3.5"><span class="text-xs font-semibold px-2.5 py-0.5 rounded-full border {{ v.status|status_badge }}">{{ v.get_status_display }}</span></td>
           <td class="px-4 py-3.5 text-right"><a href="{% url 'logistics:vehicle_edit' v.pk %}" class="text-xs font-semibold text-primary hover:underline">Editar</a></td>

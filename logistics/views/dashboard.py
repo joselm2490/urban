@@ -1,6 +1,6 @@
 from decimal import Decimal
 from django.contrib.auth.decorators import login_required
-from django.db.models import Sum, Count
+from django.db.models import Sum, Count, Q
 from django.shortcuts import render, redirect
 from logistics.models import Organization, Branch, Vehicle, Shipment, DeliveryRoute
 
@@ -15,49 +15,81 @@ def dashboard_view(request):
 
     tenant = getattr(request, 'tenant', None)
 
-    # Global Super Admin SaaS Dashboard (when no tenant preview is active)
+    # Global Super Admin Console: Strictly separates (1) Red Logística URBAN & Afiliados vs (2) Alquiler de Sistema SaaS
     if user.is_super_admin and tenant is None:
-        orgs = Organization.objects.select_related('plan').annotate(
-            shipments_count=Count('shipments', distinct=True),
-            branches_count=Count('branchs', distinct=True),
-            vehicles_count=Count('vehicles', distinct=True),
-        ).order_by('-active', 'name')
+        urban_org = (
+            Organization.objects.filter(organization_type='urban_network').order_by('id').first()
+            or Organization.objects.filter(active=True).order_by('id').first()
+        )
+        urban_branches_qs = Branch.all_objects.filter(tenant=urban_org) if urban_org else Branch.all_objects.none()
+        urban_own_branches = list(urban_branches_qs.filter(branch_type='own', active=True).order_by('-is_hub', 'city'))
+        urban_franchise_branches = list(urban_branches_qs.filter(branch_type='franchise', active=True).order_by('city'))
+        urban_shipments_qs = Shipment.all_objects.filter(tenant=urban_org) if urban_org else Shipment.all_objects.none()
+        urban_shipments_count = urban_shipments_qs.count()
+        urban_gmv = urban_shipments_qs.exclude(status='cancelled').aggregate(total=Sum('quoted_price'))['total'] or Decimal('0.00')
+        franchise_monthly_revenue = sum((b.franchise_monthly_fee for b in urban_franchise_branches), Decimal('0.00'))
 
-        total_orgs = orgs.count()
-        active_orgs = orgs.filter(active=True).count()
-        total_shipments = Shipment.all_objects.count()
-        delivered_shipments = Shipment.all_objects.filter(status='delivered').count()
-        in_transit_shipments = Shipment.all_objects.filter(status__in=['in_transit', 'out_for_delivery']).count()
-        mrr = sum((o.plan.monthly_price for o in orgs if o.active and o.plan), Decimal('0.00'))
-        total_gmv = Shipment.all_objects.aggregate(total=Sum('quoted_price'))['total'] or Decimal('0.00')
-        recent_shipments = Shipment.all_objects.select_related('tenant', 'assigned_driver').order_by('-create_date')[:8]
+        rental_orgs = list(
+            Organization.objects.filter(organization_type='saas_rental')
+            .select_related('plan')
+            .annotate(
+                shipments_count=Count('shipments', distinct=True),
+                branches_count=Count('branchs', distinct=True),
+                vehicles_count=Count('vehicles', distinct=True),
+            )
+            .order_by('-active', 'name')
+        )
+        active_rental_orgs = sum(1 for o in rental_orgs if o.active)
+        rental_mrr = sum((o.plan.monthly_price for o in rental_orgs if o.active and o.plan), Decimal('0.00'))
+
+        recent_shipments = urban_shipments_qs.select_related('tenant', 'origin_branch', 'destination_branch').order_by('-create_date')[:8]
 
         return render(request, 'dashboard_saas.html', {
-            'orgs': orgs,
-            'total_orgs': total_orgs,
-            'active_orgs': active_orgs,
-            'total_shipments': total_shipments,
-            'delivered_shipments': delivered_shipments,
-            'in_transit_shipments': in_transit_shipments,
-            'mrr': mrr,
-            'total_gmv': total_gmv,
+            'urban_org': urban_org,
+            'urban_own_branches': urban_own_branches,
+            'urban_franchise_branches': urban_franchise_branches,
+            'urban_shipments_count': urban_shipments_count,
+            'urban_gmv': urban_gmv,
+            'franchise_monthly_revenue': franchise_monthly_revenue,
+            'rental_orgs': rental_orgs,
+            'active_rental_orgs': active_rental_orgs,
+            'total_rental_orgs': len(rental_orgs),
+            'rental_mrr': rental_mrr,
             'recent_shipments': recent_shipments,
         })
 
     # Tenant-Scoped Operational Dashboard (Company Admin / Dispatcher / Super Admin in tenant preview)
-    shipments_qs = Shipment.objects.select_related('assigned_driver', 'assigned_vehicle', 'origin_branch')
+    # If the user is a branch-bound dispatcher, scope KPIs, vehicles, routes, and shipments to their assigned branch.
+    user_branch = (
+        user.branch
+        if (not user.is_super_admin and user.role in ('company_admin', 'dispatcher') and user.branch_id)
+        else None
+    )
+
+    shipments_qs = Shipment.objects.select_related('assigned_driver', 'assigned_vehicle', 'origin_branch', 'destination_branch')
+    if user_branch:
+        shipments_qs = shipments_qs.filter(
+            Q(origin_branch=user_branch) | Q(destination_branch=user_branch) | Q(current_branch=user_branch)
+        )
     total_shipments = shipments_qs.count()
     pending_count = shipments_qs.filter(status='created').count()
-    in_transit_count = shipments_qs.filter(status__in=['assigned', 'in_transit', 'out_for_delivery']).count()
+    in_transit_count = shipments_qs.filter(status__in=['assigned', 'in_transit', 'at_relay_branch', 'out_for_delivery']).count()
     delivered_count = shipments_qs.filter(status='delivered').count()
     total_revenue = shipments_qs.exclude(status='cancelled').aggregate(total=Sum('quoted_price'))['total'] or Decimal('0.00')
 
-    branches = list(Branch.objects.filter(active=True))
-    vehicles_available = Vehicle.objects.filter(active=True, status='available').count()
-    vehicles_total = Vehicle.objects.filter(active=True).count()
-    active_routes = DeliveryRoute.objects.select_related('driver', 'vehicle').filter(
+    branches = [user_branch] if user_branch else list(Branch.objects.filter(active=True))
+    vehicles_qs = Vehicle.objects.filter(active=True)
+    if user_branch:
+        vehicles_qs = vehicles_qs.filter(home_branch=user_branch)
+    vehicles_available = vehicles_qs.filter(status='available').count()
+    vehicles_total = vehicles_qs.count()
+
+    active_routes_qs = DeliveryRoute.objects.select_related('driver', 'vehicle').filter(
         status__in=['planned', 'optimized', 'in_progress']
-    )[:5]
+    )
+    if user_branch:
+        active_routes_qs = active_routes_qs.filter(origin_branch=user_branch)
+    active_routes = active_routes_qs[:5]
     recent_shipments = list(shipments_qs[:8])
 
     map_points = [

@@ -95,8 +95,8 @@
           <h2 class="font-extrabold text-slate-900 text-sm uppercase tracking-wide">Detalles del Paquete</h2>
         </div>
         <div class="text-xs space-y-2.5 text-slate-600">
-          <div class="flex justify-between gap-2"><span class="text-slate-500">Remitente</span><strong class="text-slate-900 text-right">{{ shipment.sender_name }}</strong></div>
-          <div class="flex justify-between gap-2"><span class="text-slate-500">Destinatario</span><strong class="text-slate-900 text-right">{{ shipment.recipient_name }}</strong></div>
+          <div class="flex justify-between gap-2"><span class="text-slate-500">Remitente</span><strong class="text-slate-900 text-right">{{ shipment.sender_name }}{% if shipment.sender_document %} <span class="block text-[11px] font-mono font-normal text-slate-500">C.I.: {{ shipment.sender_document }}</span>{% endif %}</strong></div>
+          <div class="flex justify-between gap-2"><span class="text-slate-500">Titular / Destinatario</span><strong class="text-slate-900 text-right">{{ shipment.recipient_name }}{% if shipment.recipient_document %} <span class="block text-[11px] font-mono font-normal text-slate-500">C.I.: {{ shipment.recipient_document }}</span>{% endif %}</strong></div>
           <div class="flex justify-between gap-2"><span class="text-slate-500">Pago</span><strong class="text-slate-900 text-right">{{ shipment.get_payment_modality_display }}</strong></div>
           <div class="flex justify-between gap-2"><span class="text-slate-500">Entrega</span><strong class="text-slate-900 text-right">{{ shipment.get_delivery_modality_display }}</strong></div>
           <div class="flex justify-between gap-2"><span class="text-slate-500">Peso</span><strong class="text-right" style="color:#006BB1;">{{ shipment.weight_kg }} kg</strong></div>

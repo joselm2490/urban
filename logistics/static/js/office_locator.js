@@ -21,10 +21,10 @@
   function makeOfficePinEl(office) {
     const el = document.createElement('div');
     el.className = 'ridery-badge-pin';
-    el.style.background = office.is_hub ? '#004b87' : '#006BB1';
-    el.style.width = office.is_hub ? '34px' : '30px';
-    el.style.height = office.is_hub ? '34px' : '30px';
-    el.innerHTML = `<span class="material-symbols-outlined" style="font-size:${office.is_hub ? '18px' : '16px'};">storefront</span>`;
+    el.style.background = '#006BB1';
+    el.style.width = '30px';
+    el.style.height = '30px';
+    el.innerHTML = '<span class="material-symbols-outlined" style="font-size:16px;">storefront</span>';
     el.title = `${office.city} — ${office.name}`;
     return el;
   }
@@ -41,9 +41,6 @@
     }
 
     container.innerHTML = list.map((o) => {
-      const hubBadge = o.is_hub
-        ? '<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-sky-100 text-sky-900 border border-sky-200">Principal</span>'
-        : '';
       const srvBadges = (o.services || [])
         .map((s) => `<span class="text-[10px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-medium">${s}</span>`)
         .join(' ');
@@ -51,12 +48,11 @@
         <div class="p-4 hover:bg-sky-50/50 transition cursor-pointer" data-office-id="${o.id}" data-focus-lat="${o.lat}" data-focus-lng="${o.lng}">
           <div class="flex items-start justify-between gap-2">
             <div>
-              <div class="flex items-center gap-2 flex-wrap">
+              <div class="flex items-center gap-1.5 flex-wrap">
                 <span class="w-2.5 h-2.5 rounded-full" style="background:#006BB1;"></span>
                 <span class="font-bold text-sm text-slate-900">${o.name}</span>
-                ${hubBadge}
               </div>
-              <div class="text-xs font-semibold text-slate-600 mt-0.5">${o.city}, ${o.state}</div>
+              <div class="text-xs font-semibold text-slate-600 mt-0.5">${o.city}, ${o.state}${o.region_display ? ` • ${o.region_display}` : ''}</div>
             </div>
             <span class="text-[10px] font-mono font-bold text-slate-400">${o.code}</span>
           </div>
@@ -77,7 +73,7 @@
       if (o.lat == null || o.lng == null) return;
       const el = makeOfficePinEl(o);
       const popup = new maplibregl.Popup({ offset: 18 }).setHTML(`
-        <strong>${o.name}</strong>${o.is_hub ? ' <span style="color:#006BB1;font-weight:700;">(Principal)</span>' : ''}<br>
+        <strong>${o.name}</strong><br>
         <span style="color:#475569;">${o.city}, ${o.state}</span><br>
         <small>${o.address}</small><br>
         <small style="color:#64748b;">${o.schedule_hours}</small>

@@ -40,11 +40,19 @@
     drawTrackingRoute(true);
   }
 
-  const vehicleEl = UrbanMap.makeVehicleEl('#00d285');
-  const truckMarker = new maplibregl.Marker({ element: vehicleEl })
-    .setLngLat([startLng, startLat])
-    .setPopup(new maplibregl.Popup({ offset: 22 }).setHTML(`<strong>${initialData.tracking_code}</strong><br>Unidad en ruta`))
-    .addTo(map);
+  const vehicleEl = UrbanMap.makeVehicleEl('#006BB1');
+  let truckMarker = null;
+
+  function ensureTruckMarker(lng, lat) {
+    if (!truckMarker) {
+      truckMarker = new maplibregl.Marker({ element: vehicleEl })
+        .setLngLat([lng, lat])
+        .setPopup(new maplibregl.Popup({ offset: 22 }).setHTML(`<strong>${initialData.tracking_code}</strong><br>Unidad en ruta`))
+        .addTo(map);
+    } else {
+      truckMarker.setLngLat([lng, lat]);
+    }
+  }
 
   // Precompute cumulative distances along routeCoords ([[lat, lng], ...]) for smooth 60fps interpolation
   const cumDist = [0];
@@ -90,7 +98,7 @@
     document.getElementById('trk-rem-eta').textContent = d.status === 'delivered' ? 'Entregado' : `${d.remaining_eta_min} min`;
     document.getElementById('trk-driver').textContent = d.driver_name || 'Por asignar';
 
-    if (!skipMarkerMove && d.current && d.current.lat != null && d.current.lng != null) {
+    if (!skipMarkerMove && truckMarker && d.current && d.current.lat != null && d.current.lng != null) {
       truckMarker.setLngLat([Number(d.current.lng), Number(d.current.lat)]);
     }
 
@@ -176,7 +184,7 @@
     simProgress = Math.min(1.0, simProgress + dt / SIM_DURATION_MS);
     const { lng, lat, bearing } = sampleRouteAt(simProgress);
 
-    truckMarker.setLngLat([lng, lat]);
+    ensureTruckMarker(lng, lat);
     UrbanMap.setVehicleRotation(vehicleEl, bearing);
 
     const pct = Math.round(simProgress * 100);
@@ -220,9 +228,10 @@
   btnReset?.addEventListener('click', async () => {
     stopSim();
     simProgress = 0.0;
-    const startSample = sampleRouteAt(0);
-    truckMarker.setLngLat([startSample.lng, startSample.lat]);
-    UrbanMap.setVehicleRotation(vehicleEl, startSample.bearing);
+    if (truckMarker) {
+      truckMarker.remove();
+      truckMarker = null;
+    }
     await pushSimStep({ action: 'reset' }, false);
     drawTrackingRoute(true);
   });

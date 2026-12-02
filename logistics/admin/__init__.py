@@ -1,7 +1,7 @@
 from .tenant import SubscriptionPlanAdmin, OrganizationAdmin
 from .user import UserAdmin, FunctionalityGroupAdmin, FunctionalityAdmin
 from .fleet import BranchAdmin, TariffRuleAdmin, VehicleAdmin, SequenceAdmin, ExchangeRateAdmin
-from .shipping import ShipmentAdmin, ShipmentEventAdmin, DeliveryRouteAdmin
+from .shipping import ShipmentAdmin, ShipmentLegAdmin, ShipmentEventAdmin, DeliveryRouteAdmin, InvoiceAdmin, InvoiceAuditLogAdmin
 
 __all__ = [
     'SubscriptionPlanAdmin',
@@ -14,6 +14,9 @@ __all__ = [
     'VehicleAdmin',
     'SequenceAdmin',
     'ShipmentAdmin',
+    'ShipmentLegAdmin',
     'ShipmentEventAdmin',
     'DeliveryRouteAdmin',
+    'InvoiceAdmin',
+    'InvoiceAuditLogAdmin',
 ]

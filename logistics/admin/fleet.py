@@ -5,9 +5,9 @@ from logistics.models import Branch, TariffRule, Vehicle, Sequence, ExchangeRate
 
 @admin.register(Branch)
 class BranchAdmin(ModelAdmin):
-    list_display = ('name', 'code', 'tenant', 'city', 'is_hub', 'active')
-    list_filter = ('tenant', 'is_hub', 'active', 'city')
-    search_fields = ('name', 'code', 'address')
+    list_display = ('name', 'code', 'branch_level', 'is_collection_center', 'region', 'parent_hub', 'branch_type', 'city', 'active')
+    list_filter = ('tenant', 'branch_level', 'is_collection_center', 'region', 'branch_type', 'active')
+    search_fields = ('name', 'code', 'city', 'state', 'address')
 
 
 @admin.register(TariffRule)

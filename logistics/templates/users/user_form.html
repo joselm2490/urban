@@ -1,21 +1,172 @@
 {% extends "base.html" %}
-{% block title %}Usuario{% endblock %}
-{% block page_title %}{% if is_edit %}Editar Empleado{% else %}Registrar Empleado{% endif %}{% endblock %}
+{% block title %}{% if is_edit %}Editar Empleado{% else %}Registrar Empleado{% endif %}{% endblock %}
+{% block page_title %}{% if is_edit %}Editar Empleado — {{ employee.display_name }}{% else %}Registrar Nuevo Empleado{% endif %}{% endblock %}
+{% block page_subtitle %}Gestión de personal operativo asociado a sucursal{% endblock %}
+
+{% block header_actions %}
+<a href="{% url 'logistics:user_list' %}" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition">
+  <span class="material-symbols-outlined text-base">arrow_back</span>
+  Volver al Personal
+</a>
+{% endblock %}
+
 {% block content %}
-<div class="max-w-xl card-elevation p-6">
-  <form method="post" class="space-y-4">
-    {% csrf_token %}
-    {% for field in form %}
-    <div>
-      <label class="block text-xs font-semibold text-slate-700 mb-1">{{ field.label }}</label>
-      {{ field }}
-      {% if field.errors %}<p class="text-xs text-rose-600 mt-1">{{ field.errors.0 }}</p>{% endif %}
+<div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+  <!-- Main Structured Form -->
+  <div class="xl:col-span-8 bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+    <div class="px-6 py-4 text-white flex items-center gap-3" style="background: linear-gradient(125deg, #006BB1 0%, #052c52 100%);">
+      <div class="w-10 h-10 rounded-2xl bg-white/15 border border-white/25 flex items-center justify-center">
+        <span class="material-symbols-outlined text-xl">badge</span>
+      </div>
+      <div>
+        <h2 class="font-extrabold text-base text-white">{% if is_edit %}Ficha del Empleado{% else %}Alta de Nuevo Empleado{% endif %}</h2>
+        <p class="text-xs text-sky-100/90">Completa los datos personales, su rol operativo y la sucursal asignada.</p>
+      </div>
     </div>
-    {% endfor %}
-    <div class="flex gap-3 pt-3">
-      <button type="submit" class="px-5 py-2.5 rounded-xl text-white font-semibold text-sm shadow" style="background: var(--color-primary);">Guardar</button>
-      <a href="{% url 'logistics:user_list' %}" class="px-4 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold">Cancelar</a>
+
+    <form method="post" class="p-6 space-y-6">
+      {% csrf_token %}
+      {% if form.non_field_errors %}
+      <div class="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
+        {{ form.non_field_errors.0 }}
+      </div>
+      {% endif %}
+
+      <!-- Sección 1: Datos Personales -->
+      <div class="space-y-4">
+        <div class="flex items-center gap-2 border-b border-slate-100 pb-2">
+          <span class="material-symbols-outlined text-lg text-sky-700">person</span>
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-700">Datos Personales y Contacto</h3>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">{{ form.first_name.label }} *</label>
+            {{ form.first_name }}
+            {% if form.first_name.errors %}<p class="text-xs text-rose-600 mt-1 font-medium">{{ form.first_name.errors.0 }}</p>{% endif %}
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">{{ form.last_name.label }}</label>
+            {{ form.last_name }}
+            {% if form.last_name.errors %}<p class="text-xs text-rose-600 mt-1 font-medium">{{ form.last_name.errors.0 }}</p>{% endif %}
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">{{ form.email.label }}</label>
+            {{ form.email }}
+            {% if form.email.errors %}<p class="text-xs text-rose-600 mt-1 font-medium">{{ form.email.errors.0 }}</p>{% endif %}
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">{{ form.phone.label }}</label>
+            {{ form.phone }}
+            {% if form.phone.errors %}<p class="text-xs text-rose-600 mt-1 font-medium">{{ form.phone.errors.0 }}</p>{% endif %}
+          </div>
+        </div>
+      </div>
+
+      <!-- Sección 2: Rol y Sucursal -->
+      <div class="space-y-4">
+        <div class="flex items-center gap-2 border-b border-slate-100 pb-2">
+          <span class="material-symbols-outlined text-lg text-sky-700">storefront</span>
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-700">Rol Operativo y Sucursal</h3>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">{{ form.role.label }} *</label>
+            {{ form.role }}
+            {% if form.role.errors %}<p class="text-xs text-rose-600 mt-1 font-medium">{{ form.role.errors.0 }}</p>{% endif %}
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">{{ form.branch.label }} *</label>
+            {{ form.branch }}
+            {% if form.branch.errors %}<p class="text-xs text-rose-600 mt-1 font-medium">{{ form.branch.errors.0 }}</p>{% endif %}
+          </div>
+        </div>
+      </div>
+
+      <!-- Sección 3: Credenciales y Estado -->
+      <div class="space-y-4">
+        <div class="flex items-center gap-2 border-b border-slate-100 pb-2">
+          <span class="material-symbols-outlined text-lg text-sky-700">lock</span>
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-700">Credenciales de Acceso</h3>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">{{ form.username.label }} *</label>
+            {{ form.username }}
+            {% if form.username.errors %}<p class="text-xs text-rose-600 mt-1 font-medium">{{ form.username.errors.0 }}</p>{% endif %}
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">{{ form.password.label }}{% if not is_edit %} *{% endif %}</label>
+            {{ form.password }}
+            {% if form.password.errors %}<p class="text-xs text-rose-600 mt-1 font-medium">{{ form.password.errors.0 }}</p>{% endif %}
+          </div>
+        </div>
+
+        <label class="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-slate-50 border border-slate-200 cursor-pointer hover:border-sky-300 transition">
+          <div>
+            <div class="text-xs font-bold text-slate-800">Cuenta Activa</div>
+            <div class="text-[11px] text-slate-500">Permite a este empleado iniciar sesión y operar en su sucursal.</div>
+          </div>
+          {{ form.is_active }}
+        </label>
+      </div>
+
+      <div class="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-end gap-3">
+        <a href="{% url 'logistics:user_list' %}" class="px-5 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-sm font-bold text-slate-700 transition">
+          Cancelar
+        </a>
+        <button type="submit" class="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl text-white font-extrabold text-sm shadow-lg hover:opacity-95 transition" style="background:#006BB1;">
+          <span class="material-symbols-outlined text-lg">save</span>
+          {% if is_edit %}Guardar Cambios{% else %}Registrar Empleado{% endif %}
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Right Contextual Summary Card -->
+  <div class="xl:col-span-4 space-y-5">
+    {% if is_edit and employee %}
+    <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 space-y-4">
+      <div class="flex items-center gap-3.5">
+        <div class="w-12 h-12 rounded-2xl flex items-center justify-center text-white font-black text-lg shadow" style="background:#006BB1;">
+          {{ employee.display_name|slice:":1"|upper }}
+        </div>
+        <div class="min-w-0">
+          <div class="font-extrabold text-slate-900 truncate">{{ employee.display_name }}</div>
+          <div class="text-xs font-mono text-slate-500">@{{ employee.username }}</div>
+        </div>
+      </div>
+      <div class="pt-3 border-t border-slate-100 space-y-2 text-xs">
+        <div class="flex items-center justify-between">
+          <span class="text-slate-500">Rol actual</span>
+          <span class="px-2.5 py-0.5 rounded-full font-bold bg-sky-50 text-sky-800 border border-sky-200">{{ employee.role_display }}</span>
+        </div>
+        <div class="flex items-center justify-between">
+          <span class="text-slate-500">Sucursal</span>
+          <span class="font-bold text-slate-800">{{ employee.branch.name|default:"Global" }}</span>
+        </div>
+        <div class="flex items-center justify-between">
+          <span class="text-slate-500">Estado</span>
+          {% if employee.is_active %}
+          <span class="px-2.5 py-0.5 rounded-full font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">Activo</span>
+          {% else %}
+          <span class="px-2.5 py-0.5 rounded-full font-bold bg-rose-50 text-rose-700 border border-rose-200">Inactivo</span>
+          {% endif %}
+        </div>
+      </div>
     </div>
-  </form>
+    {% endif %}
+
+    <div class="rounded-3xl border border-sky-200 bg-sky-50/70 p-5 space-y-3 text-xs text-sky-900">
+      <div class="flex items-center gap-2 font-extrabold text-sm">
+        <span class="material-symbols-outlined text-lg text-sky-700">info</span>
+        <span>Roles por Sucursal</span>
+      </div>
+      <ul class="space-y-2 text-sky-900/90 leading-relaxed">
+        <li><strong>Gerente de Sucursal:</strong> administra el personal, vehículos, guías y rutas exclusivamente de su agencia.</li>
+        <li><strong>Operador / Taquilla:</strong> registra envíos, recibe paquetes en oficina, gestiona relevos temporales y despacha unidades.</li>
+        <li><strong>Conductor / Repartidor:</strong> accede a la App Repartidor con sus rutas asignadas y confirmación de entregas.</li>
+      </ul>
+    </div>
+  </div>
 </div>
 {% endblock %}

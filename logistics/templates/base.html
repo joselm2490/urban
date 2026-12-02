@@ -46,7 +46,9 @@
           <select name="tenant_id" onchange="this.form.submit()" class="!bg-white/10 !border-white/20 !text-white !text-xs !py-1.5">
             <option value="global" class="text-slate-900" {% if not active_tenant %}selected{% endif %}>Vista Global SaaS</option>
             {% for org in available_tenants %}
-            <option value="{{ org.id }}" class="text-slate-900" {% if active_tenant and active_tenant.id == org.id %}selected{% endif %}>{{ org.name }} ({{ org.code_prefix }})</option>
+            <option value="{{ org.id }}" class="text-slate-900" {% if active_tenant and active_tenant.id == org.id %}selected{% endif %}>
+              {% if org.organization_type == 'urban_network' %}[Red URBAN] {% else %}[SaaS] {% endif %}{{ org.name }} ({{ org.code_prefix }})
+            </option>
             {% endfor %}
           </select>
         </form>
@@ -60,10 +62,15 @@
         </a>
 
         {% if is_super_admin %}
-        <div class="pt-3 pb-1 px-3 text-[10px] font-semibold uppercase tracking-wider text-slate-500">Plataforma SaaS</div>
+        <div class="pt-3 pb-1 px-3 text-[10px] font-semibold uppercase tracking-wider text-sky-200/70">Red URBAN (Afiliados)</div>
+        <a href="{% url 'logistics:branch_affiliates' %}" class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-slate-800/80 transition">
+          <span class="material-symbols-outlined text-[20px] text-emerald-400">handshake</span>
+          <span>Sucursales Afiliadas</span>
+        </a>
+        <div class="pt-3 pb-1 px-3 text-[10px] font-semibold uppercase tracking-wider text-violet-200/70">Alquiler de Sistema (SaaS)</div>
         <a href="{% url 'logistics:saas_tenants' %}" class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-slate-800/80 transition">
           <span class="material-symbols-outlined text-[20px] text-violet-400">domain</span>
-          <span>Empresas (Tenants)</span>
+          <span>Clientes Alquiler SaaS</span>
         </a>
         <a href="/admin/" class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-slate-800/80 transition">
           <span class="material-symbols-outlined text-[20px] text-slate-400">admin_panel_settings</span>
@@ -73,7 +80,23 @@
 
         {% if active_tenant %}
           {% if is_dispatcher %}
-          <div class="pt-3 pb-1 px-3 text-[10px] font-semibold uppercase tracking-wider text-slate-500">Operaciones y Despacho</div>
+          <div class="pt-3 pb-1 px-3 text-[10px] font-semibold uppercase tracking-wider text-sky-200/70">Sistema por Sucursal</div>
+          <a href="{% url 'logistics:my_branch' %}" class="flex items-center gap-3 px-3 py-2 rounded-lg bg-sky-500/20 border border-sky-300/20 text-white font-semibold hover:bg-sky-500/30 transition">
+            <span class="material-symbols-outlined text-[20px] text-emerald-300">storefront</span>
+            <span class="truncate">{% if request.user.branch %}{{ request.user.branch.name }}{% else %}Mi Sucursal / Operación{% endif %}</span>
+          </a>
+          {% if is_super_admin and available_branches %}
+          <div class="px-2 pt-1 pb-2">
+            <select onchange="if(this.value) window.location.href=this.value;" class="!bg-white/10 !border-white/20 !text-white !text-xs !py-1.5 !rounded-lg">
+              <option value="" class="text-slate-900">Cambiar de sucursal...</option>
+              {% for b in available_branches %}
+              <option value="{% url 'logistics:branch_portal' b.pk %}" class="text-slate-900" {% if branch and branch.id == b.id %}selected{% endif %}>{{ b.city }} — {{ b.code }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          {% endif %}
+
+          <div class="pt-2 pb-1 px-3 text-[10px] font-semibold uppercase tracking-wider text-slate-400">{% if is_super_admin %}Operaciones Globales{% else %}Operaciones de Sucursal{% endif %}</div>
           <a href="{% url 'logistics:shipment_create' %}" class="flex items-center gap-3 px-3 py-2 rounded-lg bg-blue-900/60 text-white font-medium hover:bg-blue-800/80 transition">
             <span class="material-symbols-outlined text-[20px] text-sky-300">add_box</span>
             <span>Nuevo Envío / Cotizador</span>
@@ -81,6 +104,10 @@
           <a href="{% url 'logistics:shipment_list' %}" class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-slate-800/80 transition">
             <span class="material-symbols-outlined text-[20px] text-slate-300">inventory_2</span>
             <span>Guías y Envíos</span>
+          </a>
+          <a href="{% url 'logistics:invoice_list' %}" class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-slate-800/80 transition">
+            <span class="material-symbols-outlined text-[20px] text-amber-300">receipt_long</span>
+            <span>Facturas Fiscales</span>
           </a>
           <a href="{% url 'logistics:route_list' %}" class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-slate-800/80 transition">
             <span class="material-symbols-outlined text-[20px] text-emerald-400">alt_route</span>
@@ -94,22 +121,28 @@
           </a>
 
           {% if is_company_admin %}
-          <div class="pt-3 pb-1 px-3 text-[10px] font-semibold uppercase tracking-wider text-slate-500">Configuración Empresa</div>
+          <div class="pt-3 pb-1 px-3 text-[10px] font-semibold uppercase tracking-wider text-slate-400">{% if is_super_admin %}Configuración Empresa{% else %}Gestión de Mi Sucursal{% endif %}</div>
+          {% if is_super_admin %}
           <a href="{% url 'logistics:branch_list' %}" class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-slate-800/80 transition">
             <span class="material-symbols-outlined text-[20px] text-slate-300">storefront</span>
             <span>Sucursales / Agencias</span>
+          </a>
+          <a href="{% url 'logistics:branch_affiliates' %}" class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-slate-800/80 transition">
+            <span class="material-symbols-outlined text-[20px] text-emerald-400">handshake</span>
+            <span>Afiliados / Franquicias</span>
           </a>
           <a href="{% url 'logistics:tariff_list' %}" class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-slate-800/80 transition">
             <span class="material-symbols-outlined text-[20px] text-slate-300">payments</span>
             <span>Tarifas Peso/Km</span>
           </a>
+          {% endif %}
           <a href="{% url 'logistics:vehicle_list' %}" class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-slate-800/80 transition">
             <span class="material-symbols-outlined text-[20px] text-slate-300">directions_car</span>
-            <span>Flota de Vehículos</span>
+            <span>{% if is_super_admin %}Flota de Vehículos{% else %}Vehículos de Mi Sucursal{% endif %}</span>
           </a>
           <a href="{% url 'logistics:user_list' %}" class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-slate-800/80 transition">
             <span class="material-symbols-outlined text-[20px] text-slate-300">group</span>
-            <span>Equipo y Roles</span>
+            <span>{% if is_super_admin %}Equipo y Roles{% else %}Personal de Mi Sucursal{% endif %}</span>
           </a>
           {% endif %}
         {% endif %}
@@ -119,7 +152,7 @@
         <div class="flex items-center justify-between gap-2">
           <div class="min-w-0">
             <p class="text-xs font-bold text-white truncate">{{ request.user.display_name }}</p>
-            <p class="text-[11px] text-sky-200/80 truncate">{{ request.user.role_display }}</p>
+            <p class="text-[11px] text-sky-200/80 truncate">{{ request.user.role_display }}{% if request.user.branch %} • {{ request.user.branch.code }}{% endif %}</p>
           </div>
           <form method="post" action="{% url 'logout' %}">
             {% csrf_token %}
@@ -150,13 +183,6 @@
             {% endif %}
           </div>
           {% block header_actions %}{% endblock %}
-          <form method="post" action="{% url 'logout' %}" class="inline">
-            {% csrf_token %}
-            <button type="submit" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition">
-              <span class="material-symbols-outlined text-base">logout</span>
-              <span>Cerrar Sesión</span>
-            </button>
-          </form>
         </div>
       </header>
 
@@ -190,6 +216,7 @@
   </div>
 
   <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script src="{% static 'js/taxpayer_input.js' %}?v={{ static_build_version }}"></script>
   <script src="{% static 'js/base.js' %}?v={{ static_build_version }}"></script>
   {% block extra_js %}{% endblock %}
 </body>

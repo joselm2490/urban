@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+{% load logistics_tags %}
+
+{% block title %}Sucursales Afiliadas (Franquicias){% endblock %}
+{% block page_title %}Red URBAN — Sucursales Propias y Afiliadas (Franquicias){% endblock %}
+{% block page_subtitle %}Oficinas conectadas a la trazabilidad, tarifas y relevos nacionales de {{ network_org.name }}{% endblock %}
+
+{% block header_actions %}
+<a href="{% url 'logistics:branch_create' %}?branch_type=franchise" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-white text-sm font-bold shadow" style="background:#006BB1;">
+  <span class="material-symbols-outlined text-lg">handshake</span>
+  Afiliar Nueva Sucursal (Franquicia)
+</a>
+<a href="{% url 'logistics:branch_create' %}?branch_type=own" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold shadow hover:bg-slate-800">
+  <span class="material-symbols-outlined text-base">add_location_alt</span>
+  Nueva Sucursal Propia
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+  <!-- Explanation Banner -->
+  <div class="rounded-2xl p-4 bg-sky-50 border border-sky-200 flex flex-wrap items-center justify-between gap-3">
+    <div class="flex items-start gap-3">
+      <span class="material-symbols-outlined text-2xl text-sky-700 mt-0.5">hub</span>
+      <div class="text-xs text-sky-900 space-y-0.5">
+        <div class="font-extrabold text-sm">Afiliados a la Red Logística URBAN (Conectados a la Trazabilidad)</div>
+        <p>Las <strong>Sucursales Afiliadas (Agentes / Franquicias)</strong> operan dentro de la misma red de URBAN: pueden enviar, recibir y hacer relevos hacia cualquier agencia del país, con su propio sistema de sucursal, empleados, vehículos y esquema de comisión.</p>
+      </div>
+    </div>
+    {% if is_super_admin %}
+    <a href="{% url 'logistics:saas_tenants' %}" class="px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50">
+      Ir a Alquiler del Sistema (SaaS Externo) →
+    </a>
+    {% endif %}
+  </div>
+
+  <!-- Summary KPIs -->
+  <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+    <div class="card-elevation p-5">
+      <div class="text-xs font-semibold text-slate-500 uppercase">Sucursales Propias URBAN</div>
+      <div class="mt-1.5 text-3xl font-black text-slate-900">{{ own_branches|length }}</div>
+      <div class="mt-1 text-xs text-sky-700 font-medium">Operadas directamente por URBAN</div>
+    </div>
+    <div class="card-elevation p-5">
+      <div class="text-xs font-semibold text-slate-500 uppercase">Sucursales Afiliadas (Franquicias)</div>
+      <div class="mt-1.5 text-3xl font-black text-purple-700">{{ franchise_branches|length }}</div>
+      <div class="mt-1 text-xs text-purple-600 font-medium">Aliados conectados a la red y trazabilidad</div>
+    </div>
+    <div class="card-elevation p-5">
+      <div class="text-xs font-semibold text-slate-500 uppercase">Cuotas Mensuales de Afiliación</div>
+      <div class="mt-1.5 text-3xl font-black text-emerald-700">{{ total_franchise_fees|money:"$" }}</div>
+      <div class="mt-1 text-xs text-slate-500">Ingreso mensual por franquicias activas</div>
+    </div>
+  </div>
+
+  <!-- Section 1: Affiliated Franchise Branches -->
+  <div class="card-elevation overflow-hidden">
+    <div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+      <div>
+        <h2 class="font-bold text-slate-900">Sucursales Afiliadas / Agentes Autorizados ({{ franchise_branches|length }})</h2>
+        <p class="text-xs text-slate-500">Ejemplo: un aliado abre una oficina URBAN en otra ciudad y se conecta a toda la red de envíos</p>
+      </div>
+      <a href="{% url 'logistics:branch_create' %}?branch_type=franchise" class="text-xs font-bold text-sky-700 hover:underline">+ Afiliar nueva oficina</a>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm text-left">
+        <thead class="bg-slate-50 text-xs uppercase text-slate-500">
+          <tr>
+            <th class="px-5 py-3">Sucursal Afiliada</th>
+            <th class="px-4 py-3">Titular / Aliado</th>
+            <th class="px-4 py-3">Comisión / Cuota</th>
+            <th class="px-4 py-3 text-center">Personal / Flota</th>
+            <th class="px-4 py-3 text-center">Envíos (Env / Rec)</th>
+            <th class="px-4 py-3 text-right">Acciones</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          {% for b in franchise_branches %}
+          <tr class="hover:bg-slate-50">
+            <td class="px-5 py-3.5">
+              <div class="flex items-center gap-2">
+                <span class="font-bold text-slate-900">{{ b.name }}</span>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-100 text-purple-800">{{ b.code }}</span>
+              </div>
+              <div class="text-xs text-slate-500">{{ b.city }}, {{ b.state }} • {{ b.address }}</div>
+            </td>
+            <td class="px-4 py-3.5">
+              <div class="font-semibold text-slate-800">{{ b.franchise_owner_name|default:"Por definir" }}</div>
+              {% if b.franchise_owner_document %}<div class="text-xs font-mono text-slate-500">{{ b.franchise_owner_document }}</div>{% endif %}
+            </td>
+            <td class="px-4 py-3.5 text-xs">
+              <div class="font-bold text-purple-800">{{ b.franchise_commission_pct }}% comisión</div>
+              <div class="text-slate-500">Cuota: {{ b.franchise_monthly_fee|money:"$" }}/mes</div>
+            </td>
+            <td class="px-4 py-3.5 text-center text-xs font-semibold text-slate-700">
+              {{ b.staff_count }} emp. • {{ b.vehicles_count }} veh.
+            </td>
+            <td class="px-4 py-3.5 text-center text-xs font-mono font-bold text-slate-800">
+              {{ b.sent_count }} / {{ b.received_count }}
+            </td>
+            <td class="px-4 py-3.5 text-right whitespace-nowrap space-x-1.5">
+              <a href="{% url 'logistics:branch_portal' b.pk %}" class="px-3 py-1.5 rounded-lg text-white text-xs font-bold" style="background:#006BB1;">Abrir Sistema</a>
+              <a href="{% url 'logistics:branch_edit' b.pk %}" class="px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-white">Editar</a>
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="6" class="p-8 text-center">
+              <p class="text-sm text-slate-500">Aún no hay sucursales afiliadas (franquicias) registradas.</p>
+              <a href="{% url 'logistics:branch_create' %}?branch_type=franchise" class="inline-flex items-center gap-1.5 mt-3 px-4 py-2 rounded-xl text-white text-xs font-bold shadow" style="background:#006BB1;">
+                <span class="material-symbols-outlined text-base">handshake</span>
+                Afiliar Primera Sucursal (ej. Los Teques)
+              </a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Section 2: Company-Owned Branches -->
+  <div class="card-elevation overflow-hidden">
+    <div class="px-5 py-4 border-b border-slate-100">
+      <h2 class="font-bold text-slate-900">Sucursales Propias de URBAN ({{ own_branches|length }})</h2>
+      <p class="text-xs text-slate-500">Sedes directas que conforman la columna vertebral de la red nacional</p>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm text-left">
+        <thead class="bg-slate-50 text-xs uppercase text-slate-500">
+          <tr>
+            <th class="px-5 py-3">Sucursal Propia</th>
+            <th class="px-4 py-3">Ciudad / Estado</th>
+            <th class="px-4 py-3 text-center">Personal / Flota</th>
+            <th class="px-4 py-3 text-center">Envíos (Env / Rec)</th>
+            <th class="px-4 py-3 text-right">Acciones</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          {% for b in own_branches %}
+          <tr class="hover:bg-slate-50">
+            <td class="px-5 py-3.5">
+              <div class="flex items-center gap-2">
+                <span class="font-bold text-slate-900">{{ b.name }}</span>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-50 text-sky-800">{{ b.code }}</span>
+                {% if b.is_hub %}<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-800">HUB</span>{% endif %}
+              </div>
+              <div class="text-xs text-slate-500">{{ b.address }}</div>
+            </td>
+            <td class="px-4 py-3.5 text-xs font-semibold text-slate-700">{{ b.city }}, {{ b.state }}</td>
+            <td class="px-4 py-3.5 text-center text-xs font-semibold text-slate-700">{{ b.staff_count }} emp. • {{ b.vehicles_count }} veh.</td>
+            <td class="px-4 py-3.5 text-center text-xs font-mono font-bold text-slate-800">{{ b.sent_count }} / {{ b.received_count }}</td>
+            <td class="px-4 py-3.5 text-right whitespace-nowrap space-x-1.5">
+              <a href="{% url 'logistics:branch_portal' b.pk %}" class="px-3 py-1.5 rounded-lg text-white text-xs font-bold" style="background:#006BB1;">Abrir Sistema</a>
+              <a href="{% url 'logistics:branch_edit' b.pk %}" class="px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-white">Editar</a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

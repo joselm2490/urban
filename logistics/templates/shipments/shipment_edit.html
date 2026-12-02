@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% load logistics_tags %}
+{% block title %}Editar Paquete {{ shipment.tracking_code }}{% endblock %}
+{% block page_title %}Modificar Paquete {{ shipment.tracking_code }}{% endblock %}
+{% block page_subtitle %}Permitido únicamente mientras el paquete permanece en su fase inicial (Registrado en Taquilla){% endblock %}
+
+{% block header_actions %}
+<a href="{% url 'logistics:shipment_detail' shipment.pk %}" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold">
+  <span class="material-symbols-outlined text-lg">arrow_back</span>Volver a la Guía
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
+  <form method="post" class="xl:col-span-8 card-elevation p-6 space-y-5">
+    {% csrf_token %}
+    <div class="rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-xs text-sky-900 flex items-center gap-2">
+      <span class="material-symbols-outlined text-sky-700">lock_open</span>
+      <span><strong>Fase Inicial Activa ({{ shipment.get_status_display }}):</strong> Este paquete aún se encuentra en taquilla de origen. Al guardar, se recalculará la tarifa por peso y se sincronizará automáticamente su factura fiscal con trazabilidad.</span>
+    </div>
+
+    {% include "includes/taxpayer_field.html" with tp=sender_tp %}
+    {% include "includes/taxpayer_field.html" with tp=recipient_tp %}
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div>
+        <label class="block text-xs font-semibold text-slate-700 mb-1">Oficina de Retiro Destino</label>
+        <select name="destination_branch">
+          {% for b in branches %}
+          <option value="{{ b.id }}" {% if shipment.destination_branch_id == b.id %}selected{% endif %}>{{ b.city }} — {{ b.name }} ({{ b.code }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-slate-700 mb-1">Modalidad de Pago</label>
+        <select name="payment_modality">
+          <option value="prepaid" {% if shipment.payment_modality == 'prepaid' %}selected{% endif %}>Prepagado (Contado en Origen)</option>
+          <option value="cod" {% if shipment.payment_modality == 'cod' %}selected{% endif %}>COD (Cobro en Destino)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
+      <div class="sm:col-span-2">
+        <label class="block text-xs font-semibold text-slate-700 mb-1">Contenido / Descripción *</label>
+        <input type="text" name="description" value="{{ shipment.description }}" required />
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-slate-700 mb-1">Peso Real (kg) *</label>
+        <input type="number" step="0.05" min="0.05" name="weight_kg" value="{{ shipment.weight_kg|stringformat:'.2f' }}" required />
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-slate-700 mb-1">Piezas</label>
+        <input type="number" min="1" name="pieces_count" value="{{ shipment.pieces_count }}" />
+      </div>
+      <div class="sm:col-span-2">
+        <label class="block text-xs font-semibold text-slate-700 mb-1">Valor Declarado (USD $)</label>
+        <input type="number" step="0.01" min="10" max="5000" name="declared_value" value="{{ shipment.declared_value|stringformat:'.2f' }}" />
+      </div>
+      <div class="sm:col-span-2">
+        <label class="block text-xs font-semibold text-slate-700 mb-1">Referencia Comercial</label>
+        <input type="text" name="external_reference" value="{{ shipment.external_reference }}" />
+      </div>
+    </div>
+
+    <div class="rounded-xl border border-amber-200 bg-amber-50 p-4">
+      <label class="block text-xs font-extrabold text-amber-900 mb-1">Motivo de la Modificación del Paquete (Obligatorio) *</label>
+      <textarea name="edit_reason" rows="2" required placeholder="Ej: Ajuste de peso verificado en balanza de taquilla antes del despacho..."></textarea>
+    </div>
+
+    <div class="flex items-center justify-end gap-3 pt-2 border-t border-slate-100">
+      <a href="{% url 'logistics:shipment_detail' shipment.pk %}" class="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 text-sm font-semibold hover:bg-slate-50">Cancelar</a>
+      <button type="submit" class="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl text-white text-sm font-bold shadow" style="background: var(--color-primary);">
+        <span class="material-symbols-outlined text-lg">save</span>Guardar Cambios y Sincronizar Factura
+      </button>
+    </div>
+  </form>
+
+  <div class="xl:col-span-4 space-y-4">
+    <div class="card-elevation p-5 space-y-2.5 text-xs text-slate-600">
+      <h4 class="font-bold text-slate-900 text-sm border-b border-slate-100 pb-2">Estado Actual del Paquete</h4>
+      <div class="flex justify-between"><span>Guía:</span><strong class="text-slate-900">{{ shipment.tracking_code }}</strong></div>
+      <div class="flex justify-between"><span>Oficina Origen:</span><strong class="text-slate-900">{{ shipment.origin_branch.name|default:"—" }}</strong></div>
+      <div class="flex justify-between"><span>Estado:</span><span class="px-2 py-0.5 rounded-full border font-semibold {{ shipment.status|status_badge }}">{{ shipment.get_status_display }}</span></div>
+      <div class="flex justify-between"><span>Total Actual:</span><strong class="text-primary font-mono">{{ shipment.quoted_price|money:active_tenant.currency_symbol }}</strong></div>
+    </div>
+    <div class="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-xs text-rose-900 space-y-1.5">
+      <div class="font-bold flex items-center gap-1.5"><span class="material-symbols-outlined text-base">lock</span>Regla de Bloqueo Operativo</div>
+      <p>Una vez que este paquete sea asignado a una ruta o despachado fuera de la oficina de origen, quedará <strong>bloqueado permanentemente</strong> y no podrá editarse.</p>
+    </div>
+  </div>
+</div>
+{% endblock %}

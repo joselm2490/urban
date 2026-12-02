@@ -1,41 +1,60 @@
 import json
 from decimal import Decimal
+from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.gis.geos import Point
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.http import JsonResponse
-from django.shortcuts import get_object_or_404, render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from logistics.decorators import requires_role, tenant_required
 from logistics.models import DeliveryRoute, RouteStop, Shipment, ShipmentEvent
+from logistics.services.custody import driver_report_branch_arrival
 from logistics.utils.audit_utils import append_history_log
 from logistics.utils.decimal_utils import q2
 
 
 @login_required
 @tenant_required
-@requires_role('driver', 'company_admin', 'dispatcher')
+@requires_role('driver', 'company_admin', 'dispatcher', 'warehouse')
 def driver_dashboard_view(request):
-    """Simplified mobile-first delivery dashboard for drivers."""
+    """Simplified mobile-first delivery & inter-branch leg dashboard for drivers."""
     user = request.user
     routes_qs = DeliveryRoute.objects.select_related('origin_branch', 'vehicle', 'driver').prefetch_related(
-        'stops__shipment'
+        'stops__shipment__destination_branch',
+        'stops__shipment__target_branch',
+        'stops__shipment__legs__from_branch',
+        'stops__shipment__legs__to_branch',
     ).filter(status__in=['planned', 'optimized', 'in_progress'])
 
     if user.role == 'driver':
         routes_qs = routes_qs.filter(driver=user)
 
     active_route = routes_qs.order_by('-route_date', '-id').first()
-    stops = list(active_route.stops.select_related('shipment').order_by('sequence_order')) if active_route else []
+    stops = list(active_route.stops.all().order_by('sequence_order')) if active_route else []
 
-    # Also include direct shipments assigned to this driver outside a route
     route_shipment_ids = {s.shipment_id for s in stops}
-    direct_shipments_qs = Shipment.objects.filter(
-        status__in=['assigned', 'in_transit', 'out_for_delivery']
-    ).exclude(id__in=route_shipment_ids)
+    direct_shipments_qs = (
+        Shipment.objects.select_related('origin_branch', 'destination_branch', 'target_branch')
+        .prefetch_related('legs__from_branch', 'legs__to_branch')
+        .filter(status__in=['assigned', 'in_transit', 'out_for_delivery', 'damaged_return'])
+        .exclude(id__in=route_shipment_ids)
+    )
     if user.role == 'driver':
         direct_shipments_qs = direct_shipments_qs.filter(assigned_driver=user)
-    direct_shipments = list(direct_shipments_qs[:20])
+    direct_shipments = list(direct_shipments_qs[:25])
+
+    for s in direct_shipments:
+        s.requires_warehouse_signoff = bool(
+            s.delivery_modality == 'pickup_office' or s.target_branch_id or s.destination_branch_id
+        )
+    for st in stops:
+        st.shipment.requires_warehouse_signoff = bool(
+            st.shipment.delivery_modality == 'pickup_office'
+            or st.shipment.target_branch_id
+            or st.shipment.destination_branch_id
+        )
 
     delivered_today = Shipment.objects.filter(
         status='delivered',
@@ -60,6 +79,8 @@ def driver_dashboard_view(request):
         for st in stops
     ]
 
+    pending_stops = sum(1 for st in stops if not st.completed and st.shipment.status != 'delivered')
+
     return render(request, 'driver/driver_dashboard.html', {
         'active_route': active_route,
         'stops': stops,
@@ -67,19 +88,64 @@ def driver_dashboard_view(request):
         'route_coords': active_route.get_route_coords_latlng() if active_route else [],
         'direct_shipments': direct_shipments,
         'delivered_today_count': delivered_today.count(),
-        'pending_stops_count': sum(1 for st in stops if not st.completed and st.shipment.status != 'delivered'),
+        'pending_stops_count': pending_stops + len(direct_shipments),
     })
+
+
+@login_required
+@tenant_required
+@requires_role('driver', 'company_admin', 'dispatcher', 'warehouse')
+def driver_report_arrival_view(request, pk):
+    """
+    Driver reports arrival at the target branch's dock.
+    NEVER marks the package received/delivered — custody remains on the driver
+    until a Depositario of that branch inspects physical condition and signs off.
+    """
+    if request.method != 'POST':
+        return redirect('logistics:driver_dashboard')
+
+    shipment = get_object_or_404(
+        Shipment.objects.select_related('origin_branch', 'destination_branch', 'target_branch', 'assigned_driver', 'assigned_vehicle'),
+        pk=pk,
+    )
+    note = (request.POST.get('note') or '').strip()
+    try:
+        leg = driver_report_branch_arrival(shipment=shipment, driver_user=request.user, note=note)
+        messages.warning(
+            request,
+            f"Llegada en andén de {leg.to_branch.name} notificada para {shipment.tracking_code}. "
+            f"IMPORTANTE: El paquete sigue bajo tu responsabilidad hasta que el Depositario de {leg.to_branch.name} "
+            f"revise su estado físico y firme la recepción.",
+        )
+    except (ValidationError, PermissionDenied) as exc:
+        msg = exc.messages[0] if hasattr(exc, 'messages') and exc.messages else str(exc)
+        messages.error(request, msg)
+    return redirect('logistics:driver_dashboard')
 
 
 @login_required
 @tenant_required
 @requires_role('driver', 'company_admin', 'dispatcher')
 def api_driver_confirm_delivery(request, pk):
-    """Confirm delivery with digital signature (Base64 PNG) and/or proof photo."""
+    """
+    Confirm direct door-to-door delivery with digital signature and/or proof photo.
+    STRICT SECURITY RULE: Inter-branch / office-pickup parcels CANNOT be marked delivered by a driver;
+    they MUST be received & inspected by the target branch's Warehouse Custodian (`Depositario`).
+    """
     if request.method != 'POST':
         return JsonResponse({'success': False, 'error': 'Método no permitido'}, status=405)
 
     shipment = get_object_or_404(Shipment, pk=pk)
+
+    if shipment.delivery_modality == 'pickup_office' or shipment.target_branch_id or shipment.destination_branch_id:
+        return JsonResponse({
+            'success': False,
+            'error': (
+                'Seguridad de trazabilidad: un conductor no puede marcar como recibido ni entregado un paquete '
+                'dirigido a una sucursal. Debe ser revisado y recibido por el Depositario de la sucursal destino.'
+            ),
+        }, status=403)
+
     received_by = (request.POST.get('received_by_name') or '').strip() or shipment.recipient_name
     notes = (request.POST.get('delivery_notes') or '').strip()
     signature_data = (request.POST.get('signature_data') or '').strip()
@@ -107,7 +173,7 @@ def api_driver_confirm_delivery(request, pk):
             shipment.proof_photo = proof_photo
         shipment.history_log = append_history_log(
             shipment.history_log,
-            f"Entrega confirmada por repartidor. Recibido por: {received_by}",
+            f"Entrega puerta a puerta confirmada por repartidor. Recibido por: {received_by}",
             request.user,
         )
         shipment.save()
@@ -122,7 +188,6 @@ def api_driver_confirm_delivery(request, pk):
             location_label=shipment.destination_address,
         )
 
-        # Mark corresponding RouteStop(s) completed and close route if all done
         for stop in RouteStop.objects.select_related('route').filter(shipment=shipment, completed=False):
             stop.completed = True
             stop.completed_at = now
@@ -133,7 +198,7 @@ def api_driver_confirm_delivery(request, pk):
                 route.save(update_fields=['status', 'write_date'])
                 if route.vehicle:
                     route.vehicle.status = 'available'
-                    route.vehicle.save(update_fields=['status', 'write_date'])
+                    route.save(update_fields=['status', 'write_date'])
 
     return JsonResponse({
         'success': True,

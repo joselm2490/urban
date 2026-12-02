@@ -1,9 +1,19 @@
+import hashlib
 import math
 from decimal import Decimal
 import requests
 from django.conf import settings
 from django.contrib.gis.geos import LineString
+from django.core.cache import cache
 from logistics.utils.decimal_utils import q2
+
+ROUTE_CACHE_TTL = 60 * 60 * 24  # 24 hours in-memory cache per office-to-office route
+
+
+def _route_cache_key(prefix: str, coords_pairs) -> str:
+    sig = ";".join(f"{round(float(lat), 4)},{round(float(lng), 4)}" for lat, lng in coords_pairs)
+    digest = hashlib.md5(sig.encode('utf-8')).hexdigest()
+    return f"urban_route:{prefix}:{digest}"
 
 
 def haversine_km(lat1, lng1, lat2, lng2) -> float:
@@ -29,20 +39,31 @@ def _interpolate_path(lat1, lng1, lat2, lng2, steps=18):
     return coords
 
 
-def calculate_route(origin_lat, origin_lng, dest_lat, dest_lng, timeout=5):
+def calculate_route(origin_lat, origin_lng, dest_lat, dest_lng, timeout=2.5):
     """
     Calculate real driving route, distance (km), duration (min), and PostGIS LineString
-    using OSRM (/route/v1/driving/). Falls back cleanly to Haversine geometry if OSRM is unreachable.
+    using OSRM (/route/v1/driving/) with 24h cache and fast 2.5s timeout fallback.
     """
     o_lat, o_lng = float(origin_lat), float(origin_lng)
     d_lat, d_lng = float(dest_lat), float(dest_lng)
+    ckey = _route_cache_key('direct', [(o_lat, o_lng), (d_lat, d_lng)])
+    cached = cache.get(ckey)
+    if cached is not None:
+        return {
+            'distance_km': cached['distance_km'],
+            'duration_min': cached['duration_min'],
+            'linestring': LineString([(c[1], c[0]) for c in cached['coords_latlng']], srid=4326),
+            'coords_latlng': cached['coords_latlng'],
+            'provider': cached['provider'],
+        }
+
     osrm_base = getattr(settings, 'OSRM_BASE_URL', 'https://router.project-osrm.org')
     url = f"{osrm_base}/route/v1/driving/{o_lng},{o_lat};{d_lng},{d_lat}"
 
     try:
         resp = requests.get(
             url,
-            params={'overview': 'full', 'geometries': 'geojson'},
+            params={'overview': 'simplified', 'geometries': 'geojson'},
             timeout=timeout,
             headers={'User-Agent': 'UrbanLogisticsSaaS/1.0'},
         )
@@ -57,6 +78,12 @@ def calculate_route(origin_lat, origin_lng, dest_lat, dest_lng, timeout=5):
                     dur_min = max(1, int(round(float(best.get('duration', 60)) / 60.0)))
                     linestring = LineString([(c[0], c[1]) for c in raw_coords], srid=4326)
                     coords_latlng = [[c[1], c[0]] for c in raw_coords]
+                    cache.set(ckey, {
+                        'distance_km': dist_km,
+                        'duration_min': dur_min,
+                        'coords_latlng': coords_latlng,
+                        'provider': 'osrm',
+                    }, ROUTE_CACHE_TTL)
                     return {
                         'distance_km': dist_km,
                         'duration_min': dur_min,
@@ -75,11 +102,102 @@ def calculate_route(origin_lat, origin_lng, dest_lat, dest_lng, timeout=5):
     linestring = LineString(fallback_coords, srid=4326)
     coords_latlng = [[c[1], c[0]] for c in fallback_coords]
 
+    fallback_res = {
+        'distance_km': road_dist_km,
+        'duration_min': dur_min,
+        'coords_latlng': coords_latlng,
+        'provider': 'fallback',
+    }
+    cache.set(ckey, fallback_res, 300)  # Cache fallback 5 min so island/offline routes never stall again
+
     return {
         'distance_km': road_dist_km,
         'duration_min': dur_min,
         'linestring': linestring,
         'coords_latlng': coords_latlng,
+        'provider': 'fallback',
+    }
+
+
+def calculate_multi_waypoint_route(waypoints_latlng, timeout=2.5):
+    """
+    Calculate a continuous driving route passing strictly THROUGH every relay waypoint
+    [origin, R1, R2, ..., destination] via OSRM with 24h cache and fast 2.5s timeout.
+    """
+    if not waypoints_latlng or len(waypoints_latlng) < 2:
+        return None
+    if len(waypoints_latlng) == 2:
+        return calculate_route(
+            waypoints_latlng[0][0], waypoints_latlng[0][1],
+            waypoints_latlng[1][0], waypoints_latlng[1][1],
+            timeout=timeout,
+        )
+
+    ckey = _route_cache_key('multi', waypoints_latlng)
+    cached = cache.get(ckey)
+    if cached is not None:
+        return {
+            'distance_km': cached['distance_km'],
+            'duration_min': cached['duration_min'],
+            'linestring': LineString([(c[1], c[0]) for c in cached['coords_latlng']], srid=4326),
+            'coords_latlng': cached['coords_latlng'],
+            'provider': cached['provider'],
+        }
+
+    osrm_base = getattr(settings, 'OSRM_BASE_URL', 'https://router.project-osrm.org')
+    coord_str = ";".join(f"{float(lng)},{float(lat)}" for lat, lng in waypoints_latlng)
+    url = f"{osrm_base}/route/v1/driving/{coord_str}"
+    try:
+        resp = requests.get(
+            url,
+            params={'overview': 'simplified', 'geometries': 'geojson'},
+            timeout=timeout,
+            headers={'User-Agent': 'UrbanLogisticsSaaS/1.0'},
+        )
+        if resp.status_code == 200:
+            payload = resp.json()
+            routes = payload.get('routes') or []
+            if routes:
+                best = routes[0]
+                raw_coords = best['geometry']['coordinates']
+                if len(raw_coords) >= 2:
+                    dist_km = q2(Decimal(str(best.get('distance', 0))) / Decimal('1000'))
+                    dur_min = max(1, int(round(float(best.get('duration', 60)) / 60.0)))
+                    linestring = LineString([(c[0], c[1]) for c in raw_coords], srid=4326)
+                    coords_latlng = [[c[1], c[0]] for c in raw_coords]
+                    cache.set(ckey, {
+                        'distance_km': dist_km,
+                        'duration_min': dur_min,
+                        'coords_latlng': coords_latlng,
+                        'provider': 'osrm',
+                    }, ROUTE_CACHE_TTL)
+                    return {
+                        'distance_km': dist_km,
+                        'duration_min': dur_min,
+                        'linestring': linestring,
+                        'coords_latlng': coords_latlng,
+                        'provider': 'osrm',
+                    }
+    except Exception:
+        pass
+
+    stitched = []
+    total_km = 0.0
+    for i in range(len(waypoints_latlng) - 1):
+        lat1, lng1 = float(waypoints_latlng[i][0]), float(waypoints_latlng[i][1])
+        lat2, lng2 = float(waypoints_latlng[i + 1][0]), float(waypoints_latlng[i + 1][1])
+        total_km += haversine_km(lat1, lng1, lat2, lng2) * 1.25
+        seg = _interpolate_path(lat1, lng1, lat2, lng2, steps=12)
+        if stitched:
+            seg = seg[1:]
+        stitched.extend(seg)
+    road_dist_km = q2(max(0.5, total_km))
+    dur_min = max(5, int(round((float(road_dist_km) / 55.0) * 60.0)))
+    return {
+        'distance_km': road_dist_km,
+        'duration_min': dur_min,
+        'linestring': LineString(stitched, srid=4326),
+        'coords_latlng': [[c[1], c[0]] for c in stitched],
         'provider': 'fallback',
     }
 

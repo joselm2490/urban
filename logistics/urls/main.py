@@ -16,11 +16,25 @@ urlpatterns = [
     path('saas/tenants/<int:pk>/edit/', views.tenant_update_view, name='saas_tenant_edit'),
     path('saas/switch-tenant/', views.tenant_switch_view, name='saas_switch_tenant'),
 
-    # Company Admin Configuration
+    # Company Admin & Per-Branch Operational System
+    path('mi-sucursal/', views.my_branch_redirect_view, name='my_branch'),
     path('branches/', views.branch_list_view, name='branch_list'),
+    path('branches/affiliates/', views.branch_affiliates_view, name='branch_affiliates'),
     path('branches/new/', views.branch_create_view, name='branch_create'),
     path('branches/<int:pk>/edit/', views.branch_update_view, name='branch_edit'),
+    path('branches/<int:pk>/panel/', views.branch_portal_view, name='branch_portal'),
+    path('branches/<int:pk>/receive/', views.branch_receive_shipment_view, name='branch_receive_shipment'),
+    path('branches/<int:pk>/dispatch/<int:shipment_pk>/', views.branch_dispatch_shipment_view, name='branch_dispatch_shipment'),
+    path('branches/<int:pk>/deliver/<int:shipment_pk>/', views.branch_deliver_shipment_view, name='branch_deliver_shipment'),
+    path('branches/<int:pk>/drivers/add/', views.branch_add_driver_view, name='branch_add_driver'),
+    path('branches/<int:pk>/vehicles/add/', views.branch_add_vehicle_view, name='branch_add_vehicle'),
     path('api/branches/nearest/', views.api_nearest_branch, name='api_nearest_branch'),
+
+    # Warehouse Custodian (Depositario / Depósito): Physical Inspection, Custody & Transshipment
+    path('deposito/', views.warehouse_portal_view, name='warehouse_portal'),
+    path('deposito/<int:pk>/', views.warehouse_portal_view, name='warehouse_branch_portal'),
+    path('deposito/<int:pk>/inspeccionar/', views.warehouse_inspect_shipment_view, name='warehouse_inspect_shipment'),
+    path('deposito/<int:pk>/despachar/<int:shipment_pk>/', views.warehouse_dispatch_leg_view, name='warehouse_dispatch_leg'),
 
     path('tariffs/', views.tariff_list_view, name='tariff_list'),
     path('tariffs/new/', views.tariff_create_view, name='tariff_create'),
@@ -38,9 +52,19 @@ urlpatterns = [
     path('shipments/', views.shipment_list_view, name='shipment_list'),
     path('shipments/new/', views.shipment_create_view, name='shipment_create'),
     path('shipments/<int:pk>/', views.shipment_detail_view, name='shipment_detail'),
+    path('shipments/<int:pk>/edit/', views.shipment_edit_view, name='shipment_edit'),
     path('shipments/<int:pk>/label.pdf', views.shipment_label_pdf_view, name='shipment_label_pdf'),
     path('api/shipments/quote/', views.api_quote_shipment, name='api_quote_shipment'),
     path('api/shipments/<int:pk>/status/', views.api_update_shipment_status, name='api_update_shipment_status'),
+
+    # Fiscal Invoices (No-Delete, Annul with Reason, Edit with Full Audit Trail, PDF)
+    path('invoices/', views.invoice_list_view, name='invoice_list'),
+    path('invoices/<int:pk>/', views.invoice_detail_view, name='invoice_detail'),
+    path('invoices/<int:pk>/edit/', views.invoice_edit_view, name='invoice_edit'),
+    path('invoices/<int:pk>/pdf/', views.invoice_pdf_view, name='invoice_pdf'),
+    path('invoices/<int:pk>/cancel/', views.invoice_cancel_view, name='invoice_cancel'),
+    path('invoices/<int:pk>/pay/', views.invoice_pay_view, name='invoice_pay'),
+    path('invoices/<int:pk>/reissue/', views.invoice_reissue_view, name='invoice_reissue'),
 
     # Dispatcher: Multi-Stop Routes & OSRM TSP Optimization
     path('routes/', views.route_list_view, name='route_list'),
@@ -51,6 +75,7 @@ urlpatterns = [
 
     # Driver Mobile View & Proof of Delivery
     path('driver/', views.driver_dashboard_view, name='driver_dashboard'),
+    path('driver/shipments/<int:pk>/arrive/', views.driver_report_arrival_view, name='driver_report_arrival'),
     path('api/driver/shipments/<int:pk>/deliver/', views.api_driver_confirm_delivery, name='api_driver_confirm_delivery'),
     path('api/driver/shipments/<int:pk>/position/', views.api_driver_update_position, name='api_driver_update_position'),
 

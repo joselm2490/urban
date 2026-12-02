@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% load logistics_tags %}
+{% block title %}Editar Factura {{ invoice.invoice_number }}{% endblock %}
+{% block page_title %}Editar Factura {{ invoice.invoice_number }}{% endblock %}
+{% block page_subtitle %}Toda modificación requiere motivo obligatorio y queda registrada en la trazabilidad fiscal{% endblock %}
+
+{% block header_actions %}
+<a href="{% url 'logistics:invoice_detail' invoice.pk %}" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold">
+  <span class="material-symbols-outlined text-lg">arrow_back</span>Volver a la Factura
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
+  <form method="post" class="xl:col-span-8 card-elevation p-6 space-y-5">
+    {% csrf_token %}
+    <div class="flex items-center gap-2.5 border-b border-slate-100 pb-3">
+      <span class="material-symbols-outlined text-sky-700">receipt_long</span>
+      <h3 class="font-bold text-slate-900">Datos Fiscales del Cliente y Pago</h3>
+    </div>
+
+    {% include "includes/taxpayer_field.html" with tp=client_tp %}
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div>
+        <label class="block text-xs font-semibold text-slate-700 mb-1">Método de Pago</label>
+        <select name="payment_method">
+          {% for code, label in payment_method_choices %}
+          <option value="{{ code }}" {% if invoice.payment_method == code %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+        <span class="block text-[11px] text-slate-500 mt-1">Al seleccionar Divisas en Efectivo se recalcula automáticamente el 3% de IGTF.</span>
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-slate-700 mb-1">Dirección Fiscal</label>
+        <input type="text" name="client_address" value="{{ invoice.client_address }}" />
+      </div>
+      <div class="sm:col-span-2">
+        <label class="block text-xs font-semibold text-slate-700 mb-1">Observaciones en Factura</label>
+        <textarea name="notes" rows="2" placeholder="Observaciones opcionales visibles en el PDF...">{{ invoice.notes }}</textarea>
+      </div>
+    </div>
+
+    <div class="rounded-xl border border-amber-200 bg-amber-50 p-4">
+      <label class="block text-xs font-extrabold text-amber-900 mb-1">Motivo de la Modificación (Obligatorio para Trazabilidad) *</label>
+      <textarea name="edit_reason" rows="2" required placeholder="Ej: Corrección de número de cédula solicitado por el cliente en taquilla..."></textarea>
+    </div>
+
+    <div class="flex items-center justify-end gap-3 pt-2 border-t border-slate-100">
+      <a href="{% url 'logistics:invoice_detail' invoice.pk %}" class="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 text-sm font-semibold hover:bg-slate-50">Cancelar</a>
+      <button type="submit" class="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl text-white text-sm font-bold shadow" style="background: var(--color-primary);">
+        <span class="material-symbols-outlined text-lg">save</span>Guardar Cambios y Registrar Auditoría
+      </button>
+    </div>
+  </form>
+
+  <div class="xl:col-span-4 space-y-4">
+    <div class="card-elevation p-5 space-y-3">
+      <h4 class="font-bold text-slate-900 text-sm border-b border-slate-100 pb-2">Resumen Inmutable</h4>
+      <div class="text-xs space-y-2 text-slate-600">
+        <div class="flex justify-between"><span>Factura:</span><strong class="text-slate-900">{{ invoice.invoice_number }}</strong></div>
+        <div class="flex justify-between"><span>Control:</span><strong class="font-mono text-slate-900">{{ invoice.control_number }}</strong></div>
+        <div class="flex justify-between"><span>Guía:</span><strong class="text-sky-700">{{ shipment.tracking_code }}</strong></div>
+        <div class="flex justify-between"><span>Subtotal:</span><strong class="font-mono">{{ invoice.subtotal_usd|money:active_tenant.currency_symbol }}</strong></div>
+        <div class="flex justify-between"><span>IVA 16%:</span><strong class="font-mono">{{ invoice.iva_usd|money:active_tenant.currency_symbol }}</strong></div>
+        <div class="flex justify-between"><span>Franqueo Postal:</span><strong class="font-mono">{{ invoice.postal_stamp_usd|money:active_tenant.currency_symbol }}</strong></div>
+        <div class="flex justify-between border-t border-slate-100 pt-2 text-sm"><span>Total Actual:</span><strong class="text-primary font-mono">{{ invoice.total_usd|money:active_tenant.currency_symbol }}</strong></div>
+      </div>
+    </div>
+    <div class="rounded-2xl border border-sky-200 bg-sky-50 p-4 text-xs text-sky-900 space-y-1.5">
+      <div class="font-bold flex items-center gap-1.5"><span class="material-symbols-outlined text-base">verified_user</span>Política de Auditoría Fiscal</div>
+      <p>Cada cambio guarda exactamente el valor anterior, el valor nuevo, la fecha/hora, el operador responsable y el motivo justificado.</p>
+    </div>
+  </div>
+</div>
+{% endblock %}

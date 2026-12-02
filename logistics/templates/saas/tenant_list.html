@@ -1,14 +1,14 @@
 {% extends "base.html" %}
 {% load logistics_tags %}
 
-{% block title %}Empresas SaaS{% endblock %}
-{% block page_title %}Empresas Afiliadas (Multi-Tenant){% endblock %}
-{% block page_subtitle %}Cada organización opera en su propio espacio aislado por tenant_id{% endblock %}
+{% block title %}Alquiler del Sistema (SaaS){% endblock %}
+{% block page_title %}Alquiler del Sistema — Clientes SaaS Independientes{% endblock %}
+{% block page_subtitle %}Empresas externas que alquilan la plataforma (marca blanca) con aislamiento total y sin conexión a la red ni trazabilidad de URBAN{% endblock %}
 
 {% block header_actions %}
 <a href="{% url 'logistics:saas_tenant_create' %}" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-white text-sm font-semibold shadow" style="background: var(--color-primary);">
   <span class="material-symbols-outlined text-lg">add_business</span>
-  Nueva Empresa
+  Nuevo Cliente Alquiler SaaS
 </a>
 {% endblock %}
 

@@ -10,11 +10,17 @@ from logistics.models import Organization, SubscriptionPlan
 @login_required
 @requires_role('super_admin')
 def tenant_list_view(request):
-    orgs = Organization.objects.select_related('plan').annotate(
-        shipments_count=Count('shipments', distinct=True),
-        users_count=Count('users', distinct=True),
-        branches_count=Count('branchs', distinct=True),
-    ).order_by('-active', 'name')
+    """Manage external independent companies renting the software (Alquiler del Sistema / SaaS Marca Blanca)."""
+    orgs = (
+        Organization.objects.filter(organization_type='saas_rental')
+        .select_related('plan')
+        .annotate(
+            shipments_count=Count('shipments', distinct=True),
+            users_count=Count('users', distinct=True),
+            branches_count=Count('branchs', distinct=True),
+        )
+        .order_by('-active', 'name')
+    )
     plans = SubscriptionPlan.objects.all()
     return render(request, 'saas/tenant_list.html', {'orgs': orgs, 'plans': plans})
 
@@ -25,8 +31,10 @@ def tenant_create_view(request):
     if request.method == 'POST':
         form = OrganizationForm(request.POST)
         if form.is_valid():
-            org = form.save()
-            messages.success(request, f"Empresa '{org.name}' registrada exitosamente en la plataforma.")
+            org = form.save(commit=False)
+            org.organization_type = 'saas_rental'
+            org.save()
+            messages.success(request, f"Cliente de Alquiler SaaS '{org.name}' registrado con espacio 100% aislado.")
             return redirect('logistics:saas_tenants')
     else:
         form = OrganizationForm()

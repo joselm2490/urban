@@ -3,7 +3,7 @@ from django.contrib import messages
 from django.contrib.auth import login, views as auth_views
 from django.shortcuts import redirect
 from logistics.forms import CustomAuthenticationForm
-from logistics.models import User, Shipment
+from logistics.models import Branch, Organization, Shipment, User
 
 
 DEMO_ROLE_USERS = {
@@ -15,6 +15,82 @@ DEMO_ROLE_USERS = {
 }
 
 
+def _build_demo_branch_slides():
+    """
+    Build per-branch quick-autofill slides for /login/:
+    - Principal (Hub) comes first and is the ONLY slide with the single global 'Administrador' button.
+    - Every branch (Sucursales Propias & Sucursales Afiliadas) has:
+      Gerente 1, Gerente 2 | Taquilla 1, Taquilla 2 | Repartidor 1, Repartidor 2.
+    """
+    net_orgs = Organization.objects.filter(active=True, organization_type='urban_network')
+    if not net_orgs.exists():
+        net_orgs = Organization.objects.filter(active=True)
+
+    level_rank = {'principal': 0, 'primary': 1, 'secondary': 2}
+    branches = sorted(
+        list(Branch.all_objects.filter(active=True, tenant__in=net_orgs)),
+        key=lambda b: (level_rank.get(b.branch_level, 9), b.region, b.city, b.id),
+    )
+
+    priority_first = {'admin_express', 'operador_express', 'repartidor_express'}
+
+    def _sort_users(users_list):
+        return sorted(
+            users_list,
+            key=lambda u: (0 if u.username in priority_first else 1, u.username),
+        )
+
+    # Batch-fetch active staff to avoid 36 separate queries on /login/
+    staff_by_branch = {}
+    for u in User.objects.filter(branch__in=branches, is_active=True):
+        staff_by_branch.setdefault(u.branch_id, []).append(u)
+
+    slides = []
+    for idx, b in enumerate(branches):
+        staff = staff_by_branch.get(b.id, [])
+        managers = _sort_users([u for u in staff if u.role == 'company_admin'])[:2]
+        dispatchers = _sort_users([u for u in staff if u.role == 'dispatcher'])[:2]
+        drivers = _sort_users([u for u in staff if u.role == 'driver'])[:2]
+        is_principal = bool(b.branch_level == 'principal' or b.is_hub or idx == 0)
+
+        if is_principal:
+            badge = 'PRINCIPAL • ACOPIO'
+        elif b.branch_level == 'primary':
+            badge = 'PRIMARIA • ACOPIO (AFIL.)' if b.is_franchise else 'PRIMARIA • ACOPIO'
+        else:
+            badge = 'SECUNDARIA (AFIL.)' if b.is_franchise else 'SECUNDARIA'
+
+        slides.append({
+            'id': b.id,
+            'code': b.code,
+            'city': b.city,
+            'state': b.state,
+            'name': b.name,
+            'branch_level': b.branch_level,
+            'is_collection_center': b.is_collection_center,
+            'region': b.region,
+            'region_display': b.get_region_display(),
+            'is_principal': is_principal,
+            'is_franchise': b.is_franchise,
+            'badge': badge,
+            'title': f"PRINCIPAL • {b.city}" if is_principal else b.city,
+            'admin_user': 'superadmin' if is_principal else None,
+            'managers': [
+                {'label': f"Gerente {i + 1}", 'username': u.username, 'name': u.display_name}
+                for i, u in enumerate(managers)
+            ],
+            'dispatchers': [
+                {'label': f"Taquilla {i + 1}", 'username': u.username, 'name': u.display_name}
+                for i, u in enumerate(dispatchers)
+            ],
+            'drivers': [
+                {'label': f"Repartidor {i + 1}", 'username': u.username, 'name': u.display_name}
+                for i, u in enumerate(drivers)
+            ],
+        })
+    return slides
+
+
 class CustomLoginView(auth_views.LoginView):
     template_name = 'login.html'
     form_class = CustomAuthenticationForm
@@ -22,10 +98,11 @@ class CustomLoginView(auth_views.LoginView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        demo_shipment = Shipment.all_objects.filter(status__in=['in_transit', 'out_for_delivery']).order_by('id').first()
+        demo_shipment = Shipment.all_objects.filter(status__in=['in_transit', 'at_relay_branch', 'out_for_delivery']).order_by('id').first()
         if not demo_shipment:
             demo_shipment = Shipment.all_objects.order_by('id').first()
         context['demo_tracking_code'] = demo_shipment.tracking_code if demo_shipment else 'EXP-00001'
+        context['demo_branch_slides'] = _build_demo_branch_slides()
         return context
 
 

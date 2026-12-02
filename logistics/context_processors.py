@@ -30,9 +30,20 @@ def tenant_config(request):
         except Exception:
             available_tenants = []
 
+    available_branches = []
+    if tenant and user and user.is_authenticated:
+        try:
+            from logistics.models.branch import Branch
+            available_branches = list(
+                Branch.all_objects.filter(tenant=tenant, active=True).order_by('-is_hub', 'city', 'name')
+            )
+        except Exception:
+            available_branches = []
+
     return {
         'active_tenant': tenant,
         'available_tenants': available_tenants,
+        'available_branches': available_branches,
         'brand_name': tenant.name if tenant else 'Urban Logistics SaaS',
         'brand_primary_color': (tenant.primary_color if tenant and tenant.primary_color else '#0f3d91'),
         'brand_secondary_color': (tenant.secondary_color if tenant and tenant.secondary_color else '#0ea5e9'),
@@ -52,6 +63,9 @@ def role_context(request):
         'is_super_admin': is_super,
         'is_company_admin': bool(is_super or role == 'company_admin'),
         'is_dispatcher': bool(is_super or role in ('company_admin', 'dispatcher')),
+        'is_warehouse': bool(is_super or role in ('company_admin', 'warehouse')),
+        'is_warehouse_only': bool(role == 'warehouse'),
+        'is_branch_staff': bool(is_super or role in ('company_admin', 'dispatcher', 'warehouse')),
         'is_driver': bool(role == 'driver'),
         'user_role_code': 'super_admin' if is_super else role,
     }

@@ -79,25 +79,29 @@ def generate_shipping_label_pdf(shipment, tracking_url: str) -> bytes:
 
     # Sender & Recipient info (left of QR)
     left_x = 6 * mm
-    info_y = y - 5 * mm
+    info_y = y - 4.5 * mm
     c.setFillColor(muted_text)
     c.setFont("Helvetica-Bold", 7)
     c.drawString(left_x, info_y, "REMITENTE")
     c.setFillColor(dark_text)
     c.setFont("Helvetica-Bold", 8.5)
-    c.drawString(left_x, info_y - 4 * mm, shipment.sender_name[:28])
-    c.setFont("Helvetica", 7.5)
-    c.drawString(left_x, info_y - 8 * mm, f"Tel: {shipment.sender_phone[:22]}")
+    c.drawString(left_x, info_y - 3.8 * mm, shipment.sender_name[:28])
+    c.setFont("Helvetica", 7.2)
+    sender_doc = f"C.I.: {shipment.sender_document}" if shipment.sender_document else ""
+    sender_meta = f"{sender_doc}  Tel: {shipment.sender_phone}".strip()
+    c.drawString(left_x, info_y - 7.5 * mm, sender_meta[:34])
 
-    info_y -= 15 * mm
+    info_y -= 14.5 * mm
     c.setFillColor(muted_text)
     c.setFont("Helvetica-Bold", 7)
-    c.drawString(left_x, info_y, "DESTINATARIO")
+    c.drawString(left_x, info_y, "TITULAR / DESTINATARIO")
     c.setFillColor(dark_text)
-    c.setFont("Helvetica-Bold", 9)
-    c.drawString(left_x, info_y - 4 * mm, shipment.recipient_name[:28])
-    c.setFont("Helvetica", 7.5)
-    c.drawString(left_x, info_y - 8 * mm, f"Tel: {shipment.recipient_phone[:22]}")
+    c.setFont("Helvetica-Bold", 8.8)
+    c.drawString(left_x, info_y - 3.8 * mm, shipment.recipient_name[:28])
+    c.setFont("Helvetica", 7.2)
+    recip_doc = f"C.I.: {shipment.recipient_document}" if shipment.recipient_document else ""
+    recip_meta = f"{recip_doc}  Tel: {shipment.recipient_phone}".strip()
+    c.drawString(left_x, info_y - 7.5 * mm, recip_meta[:34])
 
     # Divider line
     div_y = qr_y - 6.5 * mm

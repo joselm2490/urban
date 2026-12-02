@@ -8,21 +8,28 @@ from logistics.services.pricing import quote_shipment, search_offices, validate_
 from logistics.utils.decimal_utils import q2
 
 
+def _urban_network_orgs_qs():
+    """Return URBAN's primary logistics network organizations (excluding external SaaS rental tenants)."""
+    qs = Organization.objects.filter(active=True, organization_type='urban_network')
+    if qs.exists():
+        return qs
+    return Organization.objects.filter(active=True)
+
+
 def public_home_view(request):
     """
     Public ZOOM-inspired Landing Page (/).
-    Includes Track widget, Price Calculator, Office Locator, National Shipments,
-    Official BCV Exchange Rate strip, COD & Receiving guides, and 1-Click Role Modal.
-    Explicitly omits Remesas / Casa de Cambio and Casilleros.
+    Strictly scoped to URBAN's own logistics network (own offices + affiliated franchise branches).
+    External SaaS rental clients are completely isolated and never shown here.
     """
+    net_orgs = _urban_network_orgs_qs()
     orgs = list(
-        Organization.objects.filter(active=True)
-        .annotate(active_branches_count=Count('branchs', filter=Q(branchs__active=True)))
+        net_orgs.annotate(active_branches_count=Count('branchs', filter=Q(branchs__active=True)))
         .order_by('id')
     )
-    total_branches = Branch.all_objects.filter(active=True, tenant__active=True).count()
+    total_branches = Branch.all_objects.filter(active=True, tenant__in=net_orgs).count()
     states_count = (
-        Branch.all_objects.filter(active=True, tenant__active=True)
+        Branch.all_objects.filter(active=True, tenant__in=net_orgs)
         .exclude(state='')
         .values('state')
         .distinct()
@@ -31,13 +38,14 @@ def public_home_view(request):
 
     sample_shipments = list(
         Shipment.all_objects.select_related('tenant')
-        .filter(status__in=['in_transit', 'out_for_delivery'])
+        .filter(tenant__in=net_orgs, status__in=['in_transit', 'at_relay_branch', 'out_for_delivery'])
         .order_by('id')[:4]
     )
     if len(sample_shipments) < 3:
         existing_ids = [s.id for s in sample_shipments]
         extra = list(
             Shipment.all_objects.select_related('tenant')
+            .filter(tenant__in=net_orgs)
             .exclude(id__in=existing_ids)
             .order_by('-id')[: 4 - len(sample_shipments)]
         )
@@ -60,11 +68,15 @@ def public_price_calculator_view(request):
     Supports National Shipments (Prepaid & COD, Office Pickup & Door-to-Door, Document & Merchandise)
     and displays International (Air IATA /5000 & Maritime ft³) as 'Próximamente'.
     """
-    orgs = list(Organization.objects.filter(active=True).order_by('id'))
+    orgs = list(_urban_network_orgs_qs().order_by('id'))
     selected_tenant_id = request.GET.get('tenant')
     selected_org = next((o for o in orgs if str(o.id) == str(selected_tenant_id)), orgs[0] if orgs else None)
 
-    branches = list(Branch.all_objects.select_related('tenant').filter(active=True, tenant__active=True).order_by('tenant_id', '-is_hub', 'state', 'city', 'name'))
+    branches = list(
+        Branch.all_objects.select_related('tenant')
+        .filter(active=True, tenant__in=orgs)
+        .order_by('tenant_id', '-is_hub', 'state', 'city', 'name')
+    )
     branches_json = [
         {
             'id': b.id,
@@ -210,15 +222,19 @@ def api_public_quote(request):
 
 
 def public_office_locator_view(request):
-    """Public ZOOM-style Office / Agency Locator with PostGIS geolocation, radius, state, city, and service filters."""
-    orgs = list(Organization.objects.filter(active=True).order_by('name'))
+    """Public Office / Agency Locator strictly scoped to URBAN's own & affiliated network branches."""
+    net_orgs = _urban_network_orgs_qs()
+    orgs = list(net_orgs.order_by('name'))
     states = list(
-        Branch.all_objects.filter(active=True, tenant__active=True)
+        Branch.all_objects.filter(active=True, tenant__in=net_orgs)
         .values_list('state', flat=True)
         .distinct()
         .order_by('state')
     )
-    offices = list(search_offices())
+    offices = list(search_offices(tenant=orgs[0] if len(orgs) == 1 else None))
+    if len(orgs) > 1:
+        org_ids = {o.id for o in orgs}
+        offices = [b for b in offices if b.tenant_id in org_ids]
     offices_json = [_serialize_office(b) for b in offices]
 
     return render(request, 'public/office_locator.html', {
@@ -230,9 +246,10 @@ def public_office_locator_view(request):
 
 
 def api_public_offices(request):
-    """AJAX PostGIS search endpoint for the public Office Locator."""
+    """AJAX PostGIS search endpoint for the public Office Locator (URBAN network only)."""
+    net_orgs = _urban_network_orgs_qs()
     tenant_id = request.GET.get('tenant_id', '').strip()
-    tenant = Organization.objects.filter(pk=tenant_id, active=True).first() if tenant_id.isdigit() else None
+    tenant = net_orgs.filter(pk=tenant_id).first() if tenant_id.isdigit() else (net_orgs.first() if net_orgs.count() == 1 else None)
     state = request.GET.get('state', '').strip()
     city = request.GET.get('city', '').strip()
     q = request.GET.get('q', '').strip()
@@ -277,6 +294,12 @@ def _serialize_office(b: Branch) -> dict:
         'phone': b.phone,
         'schedule_hours': b.schedule_hours,
         'is_hub': b.is_hub,
+        'branch_level': b.branch_level,
+        'branch_level_display': b.get_branch_level_display(),
+        'is_collection_center': b.is_collection_center,
+        'region': b.region,
+        'region_display': b.get_region_display(),
+        'parent_hub_name': b.parent_hub.name if b.parent_hub_id else '',
         'lat': b.latitude,
         'lng': b.longitude,
         'distance_km': dist_km,

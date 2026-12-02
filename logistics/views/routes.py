@@ -2,6 +2,7 @@ from datetime import timedelta
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
+from django.db.models import Q
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -15,6 +16,8 @@ from logistics.services.routing import optimize_multi_stop_route
 @requires_role('company_admin', 'dispatcher')
 def route_list_view(request):
     routes = DeliveryRoute.objects.select_related('origin_branch', 'driver', 'vehicle').prefetch_related('stops')
+    if not request.user.is_super_admin and request.user.role in ('company_admin', 'dispatcher') and request.user.branch_id:
+        routes = routes.filter(origin_branch_id=request.user.branch_id)
     return render(request, 'routes/route_list.html', {'routes': routes})
 
 
@@ -22,24 +25,58 @@ def route_list_view(request):
 @tenant_required
 @requires_role('company_admin', 'dispatcher')
 def route_create_view(request):
+    user_branch_id = (
+        request.user.branch_id
+        if (not request.user.is_super_admin and request.user.role in ('company_admin', 'dispatcher') and request.user.branch_id)
+        else None
+    )
     branches = Branch.objects.filter(active=True)
+    if user_branch_id:
+        branches = branches.filter(pk=user_branch_id)
     drivers = User.objects.filter(tenant=request.tenant, role='driver', is_active=True)
     vehicles = Vehicle.objects.filter(active=True)
-    pending_shipments = Shipment.objects.filter(status__in=['created', 'assigned', 'in_transit']).order_by('-create_date')
+    pending_shipments = Shipment.objects.filter(
+        status__in=['created', 'assigned', 'in_transit', 'at_relay_branch']
+    ).order_by('-create_date')
+    if user_branch_id:
+        drivers = drivers.filter(branch_id=user_branch_id)
+        vehicles = vehicles.filter(home_branch_id=user_branch_id)
+        pending_shipments = pending_shipments.filter(
+            Q(origin_branch_id=user_branch_id) | Q(current_branch_id=user_branch_id)
+        )
 
     if request.method == 'POST':
         name = (request.POST.get('name') or '').strip() or f"Ruta Urbana {timezone.localdate().strftime('%d/%m/%Y')}"
         route_date = request.POST.get('route_date') or timezone.localdate().isoformat()
-        branch = Branch.objects.filter(pk=request.POST.get('origin_branch')).first() or branches.first()
-        driver = User.objects.filter(pk=request.POST.get('driver'), tenant=request.tenant, role='driver').first()
-        vehicle = Vehicle.objects.filter(pk=request.POST.get('vehicle')).first()
-        shipment_ids = request.POST.getlist('shipment_ids')
+        origin_branch_id = (request.POST.get('origin_branch') or '').strip()
+        driver_id = (request.POST.get('driver') or '').strip()
+        vehicle_id = (request.POST.get('vehicle') or '').strip()
+
+        if user_branch_id:
+            branch = Branch.objects.filter(pk=user_branch_id).first() or branches.first()
+        else:
+            branch = (
+                Branch.objects.filter(pk=int(origin_branch_id)).first()
+                if origin_branch_id.isdigit()
+                else None
+            ) or branches.first()
+        driver = (
+            drivers.filter(pk=int(driver_id)).first()
+            if driver_id.isdigit()
+            else None
+        )
+        vehicle = (
+            vehicles.filter(pk=int(vehicle_id)).first()
+            if vehicle_id.isdigit()
+            else None
+        )
+        shipment_ids = [int(sid) for sid in request.POST.getlist('shipment_ids') if str(sid).strip().isdigit()]
 
         if not shipment_ids:
             messages.error(request, 'Debes seleccionar al menos un envío para crear la ruta.')
             return redirect('logistics:route_create')
 
-        selected_shipments = list(Shipment.objects.filter(pk__in=shipment_ids))
+        selected_shipments = list(pending_shipments.filter(pk__in=shipment_ids))
         with transaction.atomic():
             route = DeliveryRoute.objects.create(
                 tenant=request.tenant,
@@ -79,12 +116,23 @@ def route_create_view(request):
             messages.success(request, f"Ruta {route.code} creada con {len(selected_shipments)} parada(s).")
         return redirect('logistics:route_detail', pk=route.pk)
 
+    preselected_origin_branch = (request.GET.get('origin_branch') or '').strip()
+    pre_branch_id = int(preselected_origin_branch) if preselected_origin_branch.isdigit() else None
+    if pre_branch_id:
+        branch_drivers = drivers.filter(branch_id=pre_branch_id)
+        branch_vehicles = vehicles.filter(home_branch_id=pre_branch_id)
+        if branch_drivers.exists():
+            drivers = branch_drivers
+        if branch_vehicles.exists():
+            vehicles = branch_vehicles
+
     return render(request, 'routes/route_create.html', {
         'branches': branches,
         'drivers': drivers,
         'vehicles': vehicles,
         'pending_shipments': pending_shipments,
         'today': timezone.localdate().isoformat(),
+        'preselected_origin_branch': pre_branch_id,
     })
 
 
@@ -130,6 +178,16 @@ def _run_tsp_for_route(route: DeliveryRoute):
     return result
 
 
+def _route_allowed_for_user(user, route) -> bool:
+    if not user or not user.is_authenticated:
+        return False
+    if user.is_super_admin or not user.branch_id:
+        return True
+    if user.role == 'driver' and route.driver_id == user.id:
+        return True
+    return route.origin_branch_id == user.branch_id
+
+
 @login_required
 @tenant_required
 @requires_role('company_admin', 'dispatcher', 'driver')
@@ -138,6 +196,9 @@ def route_detail_view(request, pk):
         DeliveryRoute.objects.select_related('origin_branch', 'driver', 'vehicle'),
         pk=pk,
     )
+    if not _route_allowed_for_user(request.user, route):
+        messages.error(request, 'Solo puedes consultar rutas de tu propia sucursal.')
+        return redirect('logistics:route_list')
     stops = list(route.stops.select_related('shipment').order_by('sequence_order', 'id'))
     stops_json = [
         {
@@ -180,6 +241,8 @@ def api_optimize_route_tsp(request, pk):
         return JsonResponse({'success': False, 'error': 'Método no permitido'}, status=405)
 
     route = get_object_or_404(DeliveryRoute, pk=pk)
+    if not _route_allowed_for_user(request.user, route):
+        return JsonResponse({'success': False, 'error': 'Solo puedes optimizar rutas de tu propia sucursal.'}, status=403)
     result = _run_tsp_for_route(route)
     if not result:
         return JsonResponse({'success': False, 'error': 'La ruta no tiene paradas para optimizar.'}, status=400)
@@ -219,6 +282,8 @@ def api_start_route(request, pk):
         return JsonResponse({'success': False, 'error': 'Método no permitido'}, status=405)
 
     route = get_object_or_404(DeliveryRoute, pk=pk)
+    if not _route_allowed_for_user(request.user, route):
+        return JsonResponse({'success': False, 'error': 'Solo puedes iniciar rutas de tu propia sucursal.'}, status=403)
     with transaction.atomic():
         route.status = 'in_progress'
         route.save(update_fields=['status', 'write_date'])

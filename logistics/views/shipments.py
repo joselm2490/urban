@@ -11,9 +11,10 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from logistics.decorators import requires_role, tenant_required
-from logistics.models import Branch, Shipment, ShipmentEvent, TariffRule, User, Vehicle
+from logistics.models import Branch, Invoice, Shipment, ShipmentEvent, TariffRule, User, Vehicle
+from logistics.services.invoicing import create_invoice_for_shipment, sync_invoice_from_shipment
 from logistics.services.pdf_label import generate_shipping_label_pdf
-from logistics.services.pricing import quote_shipment, validate_declared_value
+from logistics.services.pricing import plan_multi_leg_hub_route, quote_shipment, validate_declared_value
 from logistics.utils.audit_utils import append_history_log
 from logistics.utils.decimal_utils import q2
 
@@ -22,7 +23,15 @@ from logistics.utils.decimal_utils import q2
 @tenant_required
 @requires_role('company_admin', 'dispatcher')
 def shipment_list_view(request):
-    qs = Shipment.objects.select_related('origin_branch', 'destination_branch', 'assigned_driver', 'assigned_vehicle')
+    qs = Shipment.objects.select_related(
+        'origin_branch', 'destination_branch', 'current_branch', 'assigned_driver', 'assigned_vehicle'
+    ).prefetch_related('invoices')
+    if not request.user.is_super_admin and request.user.role in ('company_admin', 'dispatcher') and request.user.branch_id:
+        qs = qs.filter(
+            Q(origin_branch_id=request.user.branch_id)
+            | Q(destination_branch_id=request.user.branch_id)
+            | Q(current_branch_id=request.user.branch_id)
+        )
     status_filter = request.GET.get('status', '').strip()
     q = request.GET.get('q', '').strip()
 
@@ -33,6 +42,7 @@ def shipment_list_view(request):
             Q(tracking_code__icontains=q)
             | Q(external_reference__icontains=q)
             | Q(sender_name__icontains=q)
+            | Q(sender_document__icontains=q)
             | Q(recipient_name__icontains=q)
             | Q(recipient_document__icontains=q)
             | Q(destination_address__icontains=q)
@@ -52,8 +62,18 @@ def shipment_list_view(request):
 def shipment_create_view(request):
     branches = list(Branch.objects.filter(active=True))
     tariffs = list(TariffRule.objects.filter(active=True))
-    drivers = list(User.objects.filter(tenant=request.tenant, role='driver', is_active=True))
-    vehicles = list(Vehicle.objects.filter(active=True))
+    user_branch_id = (
+        request.user.branch_id
+        if (not request.user.is_super_admin and request.user.role in ('company_admin', 'dispatcher') and request.user.branch_id)
+        else None
+    )
+    drivers_qs = User.objects.filter(tenant=request.tenant, role='driver', is_active=True)
+    vehicles_qs = Vehicle.objects.filter(active=True)
+    if user_branch_id:
+        drivers_qs = drivers_qs.filter(branch_id=user_branch_id)
+        vehicles_qs = vehicles_qs.filter(home_branch_id=user_branch_id)
+    drivers = list(drivers_qs)
+    vehicles = list(vehicles_qs)
 
     if request.method == 'POST':
         try:
@@ -62,16 +82,35 @@ def shipment_create_view(request):
                 messages.warning(request, 'Envíos Internacionales estará disponible próximamente. Selecciona Envío Nacional.')
                 return redirect('logistics:shipment_create')
 
-            origin_lat = float(request.POST.get('origin_lat'))
-            origin_lng = float(request.POST.get('origin_lng'))
-            dest_lat = float(request.POST.get('dest_lat'))
-            dest_lng = float(request.POST.get('dest_lng'))
+            delivery_modality = request.POST.get('delivery_modality', 'pickup_office')
+            origin_branch_id = request.POST.get('origin_branch') or None
+            if user_branch_id:
+                origin_branch = Branch.objects.filter(pk=user_branch_id).first()
+            else:
+                origin_branch = Branch.objects.filter(pk=origin_branch_id).first() if origin_branch_id else None
+
+            dest_branch_id = request.POST.get('destination_branch') or None
+            dest_branch = (
+                Branch.objects.filter(pk=dest_branch_id).first()
+                if (delivery_modality == 'pickup_office' and dest_branch_id)
+                else None
+            )
+            if delivery_modality == 'pickup_office' and not dest_branch:
+                messages.error(request, 'Debe seleccionar una Oficina de Retiro Destino.')
+                return redirect('logistics:shipment_create')
+            if origin_branch and dest_branch and origin_branch.id == dest_branch.id:
+                messages.error(request, 'La Oficina de Retiro Destino debe ser distinta a la Oficina de Origen.')
+                return redirect('logistics:shipment_create')
+
+            origin_lat = origin_branch.latitude if (origin_branch and origin_branch.location) else float(request.POST.get('origin_lat') or 10.4910)
+            origin_lng = origin_branch.longitude if (origin_branch and origin_branch.location) else float(request.POST.get('origin_lng') or -66.8535)
+            dest_lat = dest_branch.latitude if (delivery_modality == 'pickup_office' and dest_branch and dest_branch.location) else float(request.POST.get('dest_lat'))
+            dest_lng = dest_branch.longitude if (delivery_modality == 'pickup_office' and dest_branch and dest_branch.location) else float(request.POST.get('dest_lng'))
 
             weight_kg = q2(request.POST.get('weight_kg', '1.00'))
             pieces_count = max(1, int(request.POST.get('pieces_count', '1') or 1))
             service_level = request.POST.get('service_level', 'standard')
             payment_modality = request.POST.get('payment_modality', 'prepaid')
-            delivery_modality = request.POST.get('delivery_modality', 'pickup_office')
             package_type = request.POST.get('package_type', 'merchandise')
             declared_value = q2(request.POST.get('declared_value', '0.00'))
 
@@ -79,14 +118,6 @@ def shipment_create_view(request):
             if not is_valid_val:
                 messages.error(request, val_err)
                 return redirect('logistics:shipment_create')
-
-            origin_branch_id = request.POST.get('origin_branch') or None
-            origin_branch = Branch.objects.filter(pk=origin_branch_id).first() if origin_branch_id else None
-            dest_branch_id = request.POST.get('destination_branch') or None
-            dest_branch = Branch.objects.filter(pk=dest_branch_id).first() if (delivery_modality == 'pickup_office' and dest_branch_id) else None
-            if delivery_modality == 'pickup_office' and dest_branch and dest_branch.location:
-                dest_lat = dest_branch.latitude
-                dest_lng = dest_branch.longitude
 
             quote = quote_shipment(
                 tenant=request.tenant,
@@ -121,6 +152,7 @@ def shipment_create_view(request):
                 else (request.POST.get('destination_address', '').strip() or 'Destino seleccionado en mapa')
             )
 
+            payment_method = (request.POST.get('payment_method') or 'pago_movil').strip()
             with transaction.atomic():
                 shipment = Shipment.objects.create(
                     tenant=request.tenant,
@@ -197,7 +229,17 @@ def shipment_create_view(request):
                         location_label=shipment.origin_address,
                     )
 
-            messages.success(request, f"Envío {shipment.tracking_code} creado exitosamente. Descarga tu guía PDF con QR.")
+                invoice = create_invoice_for_shipment(
+                    shipment=shipment,
+                    quote=quote,
+                    user=request.user,
+                    payment_method=payment_method,
+                )
+
+            messages.success(
+                request,
+                f"Envío {shipment.tracking_code} registrado y Factura Fiscal {invoice.invoice_number} emitida exitosamente.",
+            )
             return redirect('logistics:shipment_detail', pk=shipment.pk)
         except Exception as exc:
             messages.error(request, f"No se pudo registrar el envío: {exc}")
@@ -207,17 +249,265 @@ def shipment_create_view(request):
             'id': b.id, 'name': b.name, 'code': b.code, 'state': b.state,
             'city': b.city, 'address': b.address, 'lat': b.latitude, 'lng': b.longitude,
             'supports_pickup': b.supports_pickup,
+            'branch_level': b.branch_level,
+            'is_collection_center': b.is_collection_center,
+            'level_label': 'Principal' if b.branch_level == 'principal' else ('Distribuidor' if b.branch_level == 'primary' else 'Sucursal'),
         }
         for b in branches if b.latitude and b.longitude
     ]
 
+    preselected_origin_branch = (request.GET.get('origin_branch') or '').strip()
+    resolved_pre_branch = (
+        int(preselected_origin_branch)
+        if preselected_origin_branch.isdigit()
+        else user_branch_id
+    )
+    locked_origin_branch = Branch.objects.filter(pk=user_branch_id).first() if user_branch_id else None
+    for b in branches:
+        b.is_preselected = (b.id == resolved_pre_branch)
+    payment_method_items = [
+        {'code': code, 'label': label, 'selected': (code == 'pago_movil')}
+        for code, label in Invoice.PAYMENT_METHOD_CHOICES
+    ]
     return render(request, 'shipments/shipment_create.html', {
         'branches': branches,
         'branches_json': branches_json,
         'tariffs': tariffs,
         'drivers': drivers,
         'vehicles': vehicles,
+        'preselected_origin_branch': resolved_pre_branch,
+        'lock_origin_branch': bool(locked_origin_branch),
+        'locked_origin_branch': locked_origin_branch,
+        'payment_method_choices': Invoice.PAYMENT_METHOD_CHOICES,
+        'payment_method_items': payment_method_items,
+        'sender_tp': {
+            'radio_name': 'sender_taxpayer_type',
+            'label_base': 'Remitente',
+            'doc_field': 'sender_document',
+            'name_field': 'sender_name',
+            'phone_field': 'sender_phone',
+            'required': True,
+        },
+        'recipient_tp': {
+            'radio_name': 'recipient_taxpayer_type',
+            'label_base': 'Destinatario',
+            'doc_field': 'recipient_document',
+            'name_field': 'recipient_name',
+            'phone_field': 'recipient_phone',
+            'required': True,
+        },
     })
+
+
+@login_required
+@tenant_required
+@requires_role('company_admin', 'dispatcher')
+def shipment_edit_view(request, pk):
+    """
+    Edit a Shipment ONLY while it is still in its initial phase ('created' = Registrado en Taquilla).
+    Once assigned, dispatched, in transit, at relay, out for delivery, or delivered, modifications are strictly BLOCKED.
+    Every edit requires a mandatory reason, records full field-by-field traceability, and syncs the active Invoice.
+    """
+    shipment = get_object_or_404(
+        Shipment.objects.select_related('origin_branch', 'destination_branch', 'current_branch'),
+        pk=pk,
+    )
+    if not _shipment_involves_user_branch(request.user, shipment):
+        messages.error(request, 'No tienes permisos para modificar guías de otras sucursales.')
+        return redirect('logistics:shipment_list')
+
+    if not request.user.is_super_admin and request.user.branch_id and shipment.origin_branch_id != request.user.branch_id:
+        messages.error(request, 'Solo la sucursal de origen puede modificar los datos de un paquete en taquilla.')
+        return redirect('logistics:shipment_detail', pk=shipment.pk)
+
+    if not shipment.is_editable:
+        messages.error(
+            request,
+            f"Paquete bloqueado: la guía {shipment.tracking_code} ya pasó su fase inicial "
+            f"(estado actual: {shipment.get_status_display()}) y está fuera de taquilla. No puede modificarse.",
+        )
+        return redirect('logistics:shipment_detail', pk=shipment.pk)
+
+    branches = list(Branch.objects.filter(active=True).order_by('-is_hub', 'name'))
+
+    if request.method == 'POST':
+        edit_reason = (request.POST.get('edit_reason') or '').strip()
+        if not edit_reason:
+            messages.error(request, 'Debes indicar el motivo de la modificación del paquete para la trazabilidad.')
+            return render(request, 'shipments/shipment_edit.html', {'shipment': shipment, 'branches': branches})
+
+        try:
+            new_weight = q2(request.POST.get('weight_kg', str(shipment.weight_kg)))
+            new_pieces = max(1, int(request.POST.get('pieces_count', shipment.pieces_count) or 1))
+            new_declared = q2(request.POST.get('declared_value', str(shipment.declared_value)))
+            new_payment_mod = request.POST.get('payment_modality', shipment.payment_modality)
+            if new_payment_mod not in ('prepaid', 'cod'):
+                new_payment_mod = shipment.payment_modality
+
+            is_valid_val, val_err = validate_declared_value(new_declared, package_type=shipment.package_type)
+            if not is_valid_val:
+                messages.error(request, val_err)
+                return render(request, 'shipments/shipment_edit.html', {'shipment': shipment, 'branches': branches})
+
+            dest_branch_id = (request.POST.get('destination_branch') or '').strip()
+            new_dest_branch = (
+                Branch.objects.filter(pk=int(dest_branch_id)).first()
+                if dest_branch_id.isdigit()
+                else shipment.destination_branch
+            )
+            dest_lat = new_dest_branch.latitude if (new_dest_branch and new_dest_branch.location) else shipment.destination_lat
+            dest_lng = new_dest_branch.longitude if (new_dest_branch and new_dest_branch.location) else shipment.destination_lng
+            new_dest_addr = (
+                f"Retiro en {new_dest_branch.name} — {new_dest_branch.address}"
+                if new_dest_branch
+                else shipment.destination_address
+            )
+
+            quote = quote_shipment(
+                tenant=request.tenant,
+                origin_lat=shipment.origin_lat or 10.4806,
+                origin_lng=shipment.origin_lng or -66.9036,
+                dest_lat=dest_lat or 10.4806,
+                dest_lng=dest_lng or -66.9036,
+                weight_kg=new_weight,
+                service_level=shipment.service_level,
+                pieces_count=new_pieces,
+                package_type=shipment.package_type,
+                declared_value=new_declared,
+                payment_modality=new_payment_mod,
+                delivery_modality=shipment.delivery_modality,
+                shipping_scope=shipment.shipping_scope,
+                origin_branch=shipment.origin_branch,
+                dest_branch=new_dest_branch,
+            )
+
+            field_updates = [
+                ('sender_name', 'Remitente', (request.POST.get('sender_name') or '').strip() or shipment.sender_name),
+                ('sender_document', 'C.I. Remitente', (request.POST.get('sender_document') or '').strip()),
+                ('sender_phone', 'Tel. Remitente', (request.POST.get('sender_phone') or '').strip() or shipment.sender_phone),
+                ('recipient_name', 'Destinatario', (request.POST.get('recipient_name') or '').strip() or shipment.recipient_name),
+                ('recipient_document', 'C.I. Destinatario', (request.POST.get('recipient_document') or '').strip()),
+                ('recipient_phone', 'Tel. Destinatario', (request.POST.get('recipient_phone') or '').strip() or shipment.recipient_phone),
+                ('recipient_email', 'Correo Destinatario', (request.POST.get('recipient_email') or '').strip()),
+                ('description', 'Contenido', (request.POST.get('description') or '').strip() or shipment.description),
+                ('external_reference', 'Referencia', (request.POST.get('external_reference') or '').strip()),
+                ('pieces_count', 'Piezas', new_pieces),
+                ('weight_kg', 'Peso (kg)', quote['weight_kg']),
+                ('declared_value', 'Valor Declarado', quote['declared_value']),
+                ('payment_modality', 'Modalidad', new_payment_mod),
+            ]
+
+            diffs = []
+            for attr, label, new_val in field_updates:
+                old_val = getattr(shipment, attr)
+                if old_val != new_val:
+                    diffs.append(f"{label}: '{old_val}' → '{new_val}'")
+                    setattr(shipment, attr, new_val)
+
+            if new_dest_branch and new_dest_branch.id != shipment.destination_branch_id:
+                old_b_name = shipment.destination_branch.name if shipment.destination_branch else '—'
+                diffs.append(f"Oficina Destino: '{old_b_name}' → '{new_dest_branch.name}'")
+                shipment.destination_branch = new_dest_branch
+                shipment.destination_address = new_dest_addr
+                if new_dest_branch.location:
+                    shipment.destination_location = Point(dest_lng, dest_lat, srid=4326)
+
+            old_price = shipment.quoted_price
+            shipment.chargeable_weight_kg = quote['chargeable_weight_kg']
+            shipment.insurance_fee = quote['insurance_fee']
+            shipment.cod_fee = quote['cod_fee']
+            shipment.quoted_price = quote['total_price']
+            shipment.exchange_rate = quote['exchange_rate_obj']
+            shipment.exchange_rate_value = quote['exchange_rate_value']
+            shipment.quoted_price_bs = quote['total_price_bs']
+            shipment.distance_km = quote['distance_km']
+            shipment.estimated_duration_min = quote['duration_min']
+            shipment.remaining_distance_km = quote['distance_km']
+            shipment.remaining_eta_min = quote['duration_min']
+            shipment.route_geometry = quote['linestring']
+            if shipment.quoted_price != old_price:
+                diffs.append(f"Total USD: ${old_price:.2f} → ${shipment.quoted_price:.2f}")
+
+            if not diffs:
+                messages.info(request, "No se detectaron cambios en los datos del paquete.")
+                return redirect('logistics:shipment_detail', pk=shipment.pk)
+
+            diff_summary = " | ".join(diffs)
+            with transaction.atomic():
+                shipment.history_log = append_history_log(
+                    shipment.history_log,
+                    f"Paquete modificado en taquilla ({edit_reason}): {diff_summary}",
+                    request.user,
+                )
+                shipment.save()
+
+                ShipmentEvent.objects.create(
+                    tenant=request.tenant,
+                    shipment=shipment,
+                    status='created',
+                    title='Datos del paquete modificados en taquilla',
+                    description=f"Motivo: {edit_reason} • Cambios: {diff_summary}",
+                    location=shipment.origin_location,
+                    location_label=shipment.origin_address,
+                    create_by=request.user,
+                )
+
+                sync_invoice_from_shipment(shipment, quote, request.user, reason=edit_reason)
+
+            messages.success(
+                request,
+                f"Paquete {shipment.tracking_code} actualizado y su factura fiscal sincronizada con trazabilidad completa.",
+            )
+            return redirect('logistics:shipment_detail', pk=shipment.pk)
+        except Exception as exc:
+            messages.error(request, f"No se pudo modificar el paquete: {exc}")
+
+    edit_ctx = {
+        'shipment': shipment,
+        'branches': branches,
+        'sender_tp': {
+            'radio_name': 'sender_taxpayer_type',
+            'label_base': 'Remitente',
+            'doc_field': 'sender_document',
+            'doc_value': shipment.sender_document,
+            'name_field': 'sender_name',
+            'name_value': shipment.sender_name,
+            'phone_field': 'sender_phone',
+            'phone_value': shipment.sender_phone,
+            'required': True,
+        },
+        'recipient_tp': {
+            'radio_name': 'recipient_taxpayer_type',
+            'label_base': 'Destinatario',
+            'doc_field': 'recipient_document',
+            'doc_value': shipment.recipient_document,
+            'name_field': 'recipient_name',
+            'name_value': shipment.recipient_name,
+            'phone_field': 'recipient_phone',
+            'phone_value': shipment.recipient_phone,
+            'required': True,
+        },
+    }
+    return render(request, 'shipments/shipment_edit.html', edit_ctx)
+
+
+def _shipment_involves_user_branch(user, shipment) -> bool:
+    """
+    Branch privacy rule: a branch-bound employee (Gerente / Taquilla / Conductor) can ONLY access
+    shipments where their branch is involved (origin, destination, or current relay custody),
+    or assigned directly to them as driver.
+    """
+    if not user or not user.is_authenticated:
+        return False
+    if user.is_super_admin or not user.branch_id:
+        return True
+    if user.role == 'driver' and shipment.assigned_driver_id == user.id:
+        return True
+    return user.branch_id in (
+        shipment.origin_branch_id,
+        shipment.destination_branch_id,
+        shipment.current_branch_id,
+    )
 
 
 @login_required
@@ -225,13 +515,23 @@ def shipment_create_view(request):
 @requires_role('company_admin', 'dispatcher')
 def shipment_detail_view(request, pk):
     shipment = get_object_or_404(
-        Shipment.objects.select_related('origin_branch', 'destination_branch', 'assigned_driver', 'assigned_vehicle', 'tariff_rule'),
+        Shipment.objects.select_related('origin_branch', 'destination_branch', 'current_branch', 'assigned_driver', 'assigned_vehicle', 'tariff_rule'),
         pk=pk,
     )
+    if not _shipment_involves_user_branch(request.user, shipment):
+        messages.error(request, 'Solo puedes consultar guías donde esté involucrada tu sucursal.')
+        return redirect('logistics:shipment_list')
+
     events = shipment.events.all()
     drivers = User.objects.filter(tenant=request.tenant, role='driver', is_active=True)
     vehicles = Vehicle.objects.filter(active=True)
+    if not request.user.is_super_admin and request.user.branch_id:
+        drivers = drivers.filter(branch_id=request.user.branch_id)
+        vehicles = vehicles.filter(home_branch_id=request.user.branch_id)
     tracking_url = request.build_absolute_uri(reverse('logistics:public_tracking_detail', args=[shipment.tracking_code]))
+
+    invoices = list(shipment.invoices.select_related('branch', 'cancelled_by').all())
+    active_invoice = next((inv for inv in invoices if inv.state != 'cancel'), invoices[0] if invoices else None)
 
     return render(request, 'shipments/shipment_detail.html', {
         'shipment': shipment,
@@ -241,6 +541,8 @@ def shipment_detail_view(request, pk):
         'tracking_url': tracking_url,
         'route_coords': shipment.get_route_coords_latlng(),
         'status_choices': Shipment.STATUS_CHOICES,
+        'active_invoice': active_invoice,
+        'invoices': invoices,
     })
 
 
@@ -248,6 +550,9 @@ def shipment_detail_view(request, pk):
 @tenant_required
 def shipment_label_pdf_view(request, pk):
     shipment = get_object_or_404(Shipment.objects.select_related('tenant'), pk=pk)
+    if not _shipment_involves_user_branch(request.user, shipment):
+        messages.error(request, 'No tienes permisos para descargar guías donde no participa tu sucursal.')
+        return redirect('logistics:shipment_list')
     tracking_url = request.build_absolute_uri(reverse('logistics:public_tracking_detail', args=[shipment.tracking_code]))
     pdf_bytes = generate_shipping_label_pdf(shipment, tracking_url)
     response = HttpResponse(pdf_bytes, content_type='application/pdf')
@@ -292,15 +597,24 @@ def api_quote_shipment(request):
         )
 
         nearest = quote['nearest_branch']
+        route_plan = plan_multi_leg_hub_route(origin_branch, dest_branch)
+        coords_latlng = quote['coords_latlng']
+        if route_plan.get('relay_branch_ids') and len(route_plan.get('waypoints_latlng') or []) >= 3:
+            from logistics.services.routing import calculate_multi_waypoint_route
+            relay_route = calculate_multi_waypoint_route(route_plan['waypoints_latlng'])
+            if relay_route and relay_route.get('coords_latlng'):
+                coords_latlng = relay_route['coords_latlng']
         return JsonResponse({
             'success': True,
             'quote': {
+                'route_plan': route_plan,
                 'tariff_name': quote['tariff_name'],
                 'currency_symbol': quote['currency_symbol'],
                 'distance_km': float(quote['distance_km']),
                 'duration_min': quote['duration_min'],
                 'zone': quote['zone'],
                 'zone_label': quote['zone_label'],
+                'estimated_days_label': route_plan.get('estimated_days_label') or quote.get('estimated_days_label', '1 a 2 días hábiles'),
                 'weight_bracket_label': quote['weight_bracket_label'],
                 'extra_kg_rate_usd': float(quote['extra_kg_rate_usd']),
                 'fpo_applicable': quote['fpo_applicable'],
@@ -342,7 +656,7 @@ def api_quote_shipment(request):
                 'postal_stamp_fee_bs': float(quote['postal_stamp_fee_bs']),
                 'total_price_bs': float(quote['total_price_bs']),
                 'provider': quote['provider'],
-                'coords_latlng': quote['coords_latlng'],
+                'coords_latlng': coords_latlng,
                 'nearest_branch': {
                     'id': nearest['id'],
                     'name': nearest['name'],
@@ -363,6 +677,8 @@ def api_update_shipment_status(request, pk):
         return JsonResponse({'success': False, 'error': 'Método no permitido'}, status=405)
 
     shipment = get_object_or_404(Shipment, pk=pk)
+    if not _shipment_involves_user_branch(request.user, shipment):
+        return JsonResponse({'success': False, 'error': 'Solo puedes actualizar guías donde esté involucrada tu sucursal.'}, status=403)
     try:
         data = json.loads(request.body) if request.content_type == 'application/json' else request.POST
         new_status = data.get('status', shipment.status)

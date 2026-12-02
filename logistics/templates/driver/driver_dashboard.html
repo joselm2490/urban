@@ -1,39 +1,51 @@
 {% extends "base.html" %}
 {% load static logistics_tags %}
 {% block title %}App Repartidor{% endblock %}
-{% block page_title %}Entregas del Día — Modo Repartidor{% endblock %}
-{% block page_subtitle %}Lista móvil simplificada ordenada por ruta óptima TSP, navegación y firma digital{% endblock %}
+{% block page_title %}Traslados y Entregas — Modo Conductor{% endblock %}
+{% block page_subtitle %}
+Tramos activos bajo tu custodia • Los traslados entre sucursales requieren firma del Depositario receptor
+{% endblock %}
 
 {% block content %}
 <div class="max-w-4xl mx-auto space-y-5">
   <!-- KPI Strip -->
   <div class="grid grid-cols-3 gap-3">
     <div class="card-elevation p-4 text-center">
-      <div class="text-[11px] uppercase font-semibold text-slate-500">Pendientes</div>
+      <div class="text-[11px] uppercase font-semibold text-slate-500">En Mi Custodia</div>
       <div class="text-2xl font-black text-amber-600 mt-0.5">{{ pending_stops_count }}</div>
     </div>
     <div class="card-elevation p-4 text-center">
-      <div class="text-[11px] uppercase font-semibold text-slate-500">Entregadas Hoy</div>
+      <div class="text-[11px] uppercase font-semibold text-slate-500">Cerradas Hoy</div>
       <div class="text-2xl font-black text-emerald-600 mt-0.5">{{ delivered_today_count }}</div>
     </div>
     <div class="card-elevation p-4 text-center">
       <div class="text-[11px] uppercase font-semibold text-slate-500">Ruta Activa</div>
-      <div class="text-sm font-extrabold text-slate-900 mt-1.5 truncate">{{ active_route.code|default:"Directas" }}</div>
+      <div class="text-sm font-extrabold text-slate-900 mt-1.5 truncate">{{ active_route.code|default:"Tramos" }}</div>
     </div>
   </div>
 
-  <!-- Compact Route Map -->
+  <!-- Custody Rule Notice -->
+  <div class="rounded-2xl p-4 bg-amber-50 border border-amber-200 text-xs text-amber-900 flex items-start gap-2.5">
+    <span class="material-symbols-outlined text-lg text-amber-600 shrink-0">shield_person</span>
+    <div>
+      <strong>Seguridad de Cadena de Custodia:</strong> En envíos entre agencias o transbordos, notificar llegada a
+      andén <strong>no cierra la entrega</strong>. El paquete permanece legalmente bajo tu responsabilidad hasta que
+      el <strong>Depositario</strong> de la sucursal revise que no presenta daños y registre la recepción en sistema.
+    </div>
+  </div>
+
   {% if stops %}
   <div class="card-elevation overflow-hidden">
     <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
       <span class="text-xs font-bold text-slate-800">Mapa de Paradas ({{ active_route.name }})</span>
-      <span class="text-[11px] text-emerald-700 font-semibold">{{ active_route.total_distance_km }} km • {{ active_route.estimated_duration_min }} min</span>
+      <span class="text-[11px] text-emerald-700 font-semibold">
+        {{ active_route.total_distance_km }} km • {{ active_route.estimated_duration_min }} min
+      </span>
     </div>
     <div id="driver-route-map" class="w-full" style="height: 280px; min-height: 280px;"></div>
   </div>
   {% endif %}
 
-  <!-- Ordered Delivery Stops -->
   <div class="space-y-3">
     {% for st in stops %}
     <div class="card-elevation p-4 {% if st.completed or st.shipment.status == 'delivered' %}opacity-65 bg-emerald-50/30{% endif %}">
@@ -45,57 +57,153 @@
           <div class="min-w-0">
             <div class="flex items-center gap-2 flex-wrap">
               <span class="font-extrabold text-slate-900 text-sm">{{ st.shipment.tracking_code }}</span>
-              <span class="text-[10px] px-2 py-0.5 rounded-full border font-semibold {{ st.shipment.status|status_badge }}">{{ st.shipment.get_status_display }}</span>
+              <span class="text-[10px] px-2 py-0.5 rounded-full border font-semibold {{ st.shipment.status|status_badge }}">
+                {{ st.shipment.get_status_display }}
+              </span>
             </div>
-            <div class="text-sm font-semibold text-slate-800 mt-0.5">{{ st.shipment.recipient_name }} • <a href="tel:{{ st.shipment.recipient_phone }}" class="text-primary">{{ st.shipment.recipient_phone }}</a></div>
+            <div class="text-sm font-semibold text-slate-800 mt-0.5">
+              {{ st.shipment.recipient_name }} •
+              <a href="tel:{{ st.shipment.recipient_phone }}" class="text-primary">{{ st.shipment.recipient_phone }}</a>
+            </div>
             <div class="text-xs text-slate-500 mt-0.5">{{ st.shipment.destination_address }}</div>
-            <div class="text-[11px] text-slate-400 mt-1">{{ st.shipment.description }} ({{ st.shipment.weight_kg }} kg)</div>
+            <div class="text-[11px] text-slate-400 mt-1">
+              {{ st.shipment.description }} ({{ st.shipment.weight_kg }} kg)
+            </div>
           </div>
         </div>
       </div>
 
       {% if not st.completed and st.shipment.status != 'delivered' %}
-      <div class="grid grid-cols-2 gap-2.5 mt-4 pt-3 border-t border-slate-100">
-        <a href="https://www.openstreetmap.org/directions?engine=fossgis_osrm_car&route={{ st.shipment.current_lat|stringformat:'.6f' }},{{ st.shipment.current_lng|stringformat:'.6f' }};{{ st.shipment.destination_lat|stringformat:'.6f' }},{{ st.shipment.destination_lng|stringformat:'.6f' }}" target="_blank" class="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold flex items-center justify-center gap-1.5">
-          <span class="material-symbols-outlined text-base">navigation</span>
-          Navegar
-        </a>
-        <button type="button" data-deliver-id="{{ st.shipment.pk }}" data-deliver-code="{{ st.shipment.tracking_code }}" data-deliver-recipient="{{ st.shipment.recipient_name }}" class="btn-open-deliver py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow">
-          <span class="material-symbols-outlined text-base">draw</span>
-          Confirmar Entrega
-        </button>
-      </div>
-      {% else %}
-      <div class="mt-3 pt-2 border-t border-emerald-200/60 text-xs font-semibold text-emerald-700 flex items-center gap-1.5">
-        <span class="material-symbols-outlined text-base">verified</span>
-        Entregado a {{ st.shipment.received_by_name|default:st.shipment.recipient_name }}
-      </div>
+        {% if st.shipment.requires_warehouse_signoff %}
+        <form
+          method="post"
+          action="{% url 'logistics:driver_report_arrival' st.shipment.pk %}"
+          class="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center gap-2"
+        >
+          {% csrf_token %}
+          <input
+            type="text"
+            name="note"
+            placeholder="Nota opcional al llegar al andén..."
+            class="flex-1 min-w-[180px] !py-2 !text-xs"
+          />
+          <button
+            type="submit"
+            class="py-2.5 px-4 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold flex items-center gap-1.5 shadow"
+          >
+            <span class="material-symbols-outlined text-base">warehouse</span>
+            Notificar Llegada a Depósito (Pendiente Firma)
+          </button>
+        </form>
+        {% else %}
+        <div class="grid grid-cols-2 gap-2.5 mt-4 pt-3 border-t border-slate-100">
+          <a
+            href="https://www.openstreetmap.org/directions?engine=fossgis_osrm_car&route={{ st.shipment.current_lat|stringformat:'.6f' }},{{ st.shipment.current_lng|stringformat:'.6f' }};{{ st.shipment.destination_lat|stringformat:'.6f' }},{{ st.shipment.destination_lng|stringformat:'.6f' }}"
+            target="_blank"
+            class="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold flex items-center justify-center gap-1.5"
+          >
+            <span class="material-symbols-outlined text-base">navigation</span>
+            Navegar
+          </a>
+          <button
+            type="button"
+            data-deliver-id="{{ st.shipment.pk }}"
+            data-deliver-code="{{ st.shipment.tracking_code }}"
+            data-deliver-recipient="{{ st.shipment.recipient_name }}"
+            class="btn-open-deliver py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow"
+          >
+            <span class="material-symbols-outlined text-base">draw</span>
+            Confirmar Entrega
+          </button>
+        </div>
+        {% endif %}
       {% endif %}
     </div>
     {% empty %}
       {% if not direct_shipments %}
-      <div class="card-elevation p-10 text-center text-slate-400 text-sm">No tienes entregas pendientes asignadas en este momento.</div>
+      <div class="card-elevation p-10 text-center text-slate-400 text-sm">
+        No tienes tramos ni entregas pendientes bajo tu custodia en este momento.
+      </div>
       {% endif %}
     {% endfor %}
 
     {% for s in direct_shipments %}
-    <div class="card-elevation p-4">
-      <div class="flex items-center justify-between">
-        <span class="font-extrabold text-sm text-slate-900">{{ s.tracking_code }} — {{ s.recipient_name }}</span>
-        <span class="text-[10px] px-2 py-0.5 rounded-full border font-semibold {{ s.status|status_badge }}">{{ s.get_status_display }}</span>
+    {% with leg=s.active_leg %}
+    <div class="card-elevation p-4 space-y-2.5">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="font-extrabold text-sm text-slate-900">{{ s.tracking_code }}</span>
+          {% if leg %}
+          <span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-sky-50 text-sky-800 border border-sky-200">
+            Tramo #{{ leg.leg_number }}: {{ leg.from_branch.city }} → {{ leg.to_branch.city }}
+          </span>
+          {% endif %}
+        </div>
+        <span class="text-[10px] px-2 py-0.5 rounded-full border font-semibold {{ s.status|status_badge }}">
+          {{ s.get_status_display }}
+        </span>
       </div>
-      <div class="text-xs text-slate-500 mt-1">{{ s.destination_address }}</div>
-      <div class="mt-3 flex gap-2">
-        <button type="button" data-deliver-id="{{ s.pk }}" data-deliver-code="{{ s.tracking_code }}" data-deliver-recipient="{{ s.recipient_name }}" class="btn-open-deliver flex-1 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold flex items-center justify-center gap-1.5">
-          <span class="material-symbols-outlined text-base">draw</span>Confirmar Entrega
+
+      <div class="text-xs text-slate-600">
+        <strong>Entregar en Depósito de:</strong>
+        {% if leg %}{{ leg.to_branch.name }} ({{ leg.to_branch.address }}){% elif s.target_branch %}{{ s.target_branch.name }}{% else %}{{ s.destination_address }}{% endif %}
+      </div>
+      <div class="text-[11px] text-slate-500">
+        Contenido: {{ s.description }} ({{ s.weight_kg }} kg) • Destino final: {{ s.destination_branch.city|default:s.recipient_name }}
+      </div>
+
+      {% if s.requires_warehouse_signoff %}
+        {% if leg and leg.status == 'driver_arrived' %}
+        <div class="p-3 rounded-xl bg-amber-50 border border-amber-300 text-xs font-semibold text-amber-900 flex items-center gap-2">
+          <span class="material-symbols-outlined text-base text-amber-600">hourglass_top</span>
+          <span>
+            En andén de {{ leg.to_branch.name }} — <strong>Esperando que el Depositario revise y firme recepción</strong>
+            para liberar tu custodia.
+          </span>
+        </div>
+        {% else %}
+        <form
+          method="post"
+          action="{% url 'logistics:driver_report_arrival' s.pk %}"
+          class="pt-2 border-t border-slate-100 flex flex-wrap items-center gap-2"
+        >
+          {% csrf_token %}
+          <input
+            type="text"
+            name="note"
+            placeholder="Nota en andén (opcional)..."
+            class="flex-1 min-w-[180px] !py-2 !text-xs"
+          />
+          <button
+            type="submit"
+            class="py-2 px-4 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold flex items-center gap-1.5 shadow"
+          >
+            <span class="material-symbols-outlined text-base">warehouse</span>
+            Notificar Llegada a Depósito
+          </button>
+        </form>
+        {% endif %}
+      {% else %}
+      <div class="pt-2 flex gap-2">
+        <button
+          type="button"
+          data-deliver-id="{{ s.pk }}"
+          data-deliver-code="{{ s.tracking_code }}"
+          data-deliver-recipient="{{ s.recipient_name }}"
+          class="btn-open-deliver flex-1 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold flex items-center justify-center gap-1.5"
+        >
+          <span class="material-symbols-outlined text-base">draw</span>
+          Confirmar Entrega
         </button>
       </div>
+      {% endif %}
     </div>
+    {% endwith %}
     {% endfor %}
   </div>
 </div>
 
-<!-- Proof of Delivery Modal (Digital Signature Canvas + Photo Upload) -->
+<!-- Proof of Delivery Modal (Only for direct door-to-door deliveries) -->
 <div id="deliver-modal" class="hidden fixed inset-0 z-50 items-center justify-center bg-slate-950/70 backdrop-blur-sm p-4">
   <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
     <div class="flex items-center justify-between">
@@ -118,9 +226,16 @@
       <div>
         <div class="flex items-center justify-between mb-1">
           <label class="text-xs font-semibold text-slate-700">Firma Digital del Cliente</label>
-          <button type="button" id="btn-clear-signature" class="text-[11px] font-semibold text-rose-600 hover:underline">Limpiar firma</button>
+          <button type="button" id="btn-clear-signature" class="text-[11px] font-semibold text-rose-600 hover:underline">
+            Limpiar firma
+          </button>
         </div>
-        <canvas id="signature-canvas" width="380" height="150" class="w-full h-36 border-2 border-dashed border-slate-300 rounded-xl bg-slate-50 touch-none cursor-crosshair"></canvas>
+        <canvas
+          id="signature-canvas"
+          width="380"
+          height="150"
+          class="w-full h-36 border-2 border-dashed border-slate-300 rounded-xl bg-slate-50 touch-none cursor-crosshair"
+        ></canvas>
       </div>
 
       <div>
@@ -130,7 +245,7 @@
 
       <div>
         <label class="block text-xs font-semibold text-slate-700 mb-1">Observaciones</label>
-        <input type="text" id="deliver-notes" name="delivery_notes" placeholder="Ej: Entregado en recepción / portón principal" />
+        <input type="text" id="deliver-notes" name="delivery_notes" placeholder="Ej: Entregado en recepción" />
       </div>
 
       <button type="submit" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow">

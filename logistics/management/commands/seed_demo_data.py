@@ -82,10 +82,11 @@ class Command(BaseCommand):
             superadmin.set_password('Demo1234!')
             superadmin.save()
 
-        # 4. Tenant #1: Envíos Express C.A. (EXP)
+        # 4. Red Logística Principal URBAN (EXP)
         org_exp = Organization.objects.create(
             name='Envíos Express C.A.',
             slug='envios-express',
+            organization_type='urban_network',
             code_prefix='EXP',
             rif='J-40123456-7',
             email='operaciones@enviosexpress.ve',
@@ -98,10 +99,11 @@ class Command(BaseCommand):
             active=True,
         )
 
-        # 5. Tenant #2: Rápido Cargo S.A. (RAP)
+        # 5. Cliente de Alquiler del Sistema SaaS (RAP)
         org_rap = Organization.objects.create(
             name='Rápido Cargo S.A.',
             slug='rapido-cargo',
+            organization_type='saas_rental',
             code_prefix='RAP',
             rif='J-50987654-1',
             email='contacto@rapidocargo.ve',
@@ -121,73 +123,40 @@ class Command(BaseCommand):
         self.stdout.write(self.style.SUCCESS('Datos demo creados exitosamente para ambos tenants.'))
 
     def _ensure_national_offices_and_demo_fields(self):
-        """Ensure multi-state national offices and Zoom-style demo fields exist (idempotent)."""
+        """Ensure the 5 active national branches exist without recreating removed branches (idempotent)."""
         org_exp = Organization.objects.filter(code_prefix='EXP').first()
-        org_rap = Organization.objects.filter(code_prefix='RAP').first()
         if org_exp:
             with tenant_context(org_exp):
-                national_offices = [
-                    ('EXP-CCS-01', 'Miranda', 'Chacao', True, True, True),
-                    ('EXP-CCS-02', 'Miranda', 'Las Mercedes', True, True, True),
-                    ('EXP-CCS-03', 'Distrito Capital', 'Caracas', True, True, True),
+                core_offices = [
+                    ('URB-CCS', 'Agencia Principal Caracas', 'Distrito Capital', 'Caracas', 'Av. Francisco de Miranda, Torre Principal, Caracas', '0212-261-1000', -66.8535, 10.4910, True, 'own', '', '', Decimal('0.00'), Decimal('0.00')),
+                    ('URB-MCY', 'Agencia Maracay', 'Aragua', 'Maracay', 'Av. Bolívar Oeste, C.C. Parque Aragua, Maracay', '0243-242-5500', -67.5958, 10.2469, False, 'own', '', '', Decimal('0.00'), Decimal('0.00')),
+                    ('URB-BQTO', 'Agencia Barquisimeto', 'Lara', 'Barquisimeto', 'Av. Lara, C.C. Churún Merú, Barquisimeto', '0251-254-3300', -69.2950, 10.0678, False, 'franchise', 'Gustavo Peraza', 'V-14920384', Decimal('18.00'), Decimal('150.00')),
+                    ('URB-CLZ', 'Agencia Calabozo', 'Guárico', 'Calabozo', 'Av. Octavio Viana, Centro de Calabozo, Guárico', '0246-871-2200', -67.4293, 8.9242, False, 'franchise', 'Rómulo Guerrero', 'V-12740819', Decimal('18.00'), Decimal('120.00')),
+                    ('URB-APU', 'Agencia Apure', 'Apure', 'San Fernando de Apure', 'Av. Carabobo, Centro de San Fernando de Apure, Apure', '0247-341-1800', -67.4724, 7.8878, False, 'own', '', '', Decimal('0.00'), Decimal('0.00')),
                 ]
-                for code, st, city, cod, pickup, d2d in national_offices:
-                    Branch.objects.filter(code=code).update(
-                        state=st, city=city, supports_cod=cod, supports_pickup=pickup, supports_door_to_door=d2d
-                    )
-                extra_offices = [
-                    ('EXP-VAL-01', 'Agencia Valencia Centro', 'Carabobo', 'Valencia', 'Av. Bolívar Norte, C.C. Camoruco, Valencia', '0241-824-1100', -68.0077, 10.1805),
-                    ('EXP-MCB-01', 'Agencia Maracaibo Bella Vista', 'Zulia', 'Maracaibo', 'Av. Bella Vista con Calle 72, Maracaibo', '0261-792-4500', -71.6125, 10.6666),
-                    ('EXP-BQTO-01', 'Agencia Barquisimeto Este', 'Lara', 'Barquisimeto', 'Av. Lara, C.C. Churún Merú, Barquisimeto', '0251-254-3300', -69.2950, 10.0678),
-                ]
-                for code, name, st, city, addr, phone, lng, lat in extra_offices:
+                for code, name, st, city, addr, phone, lng, lat, is_hub, btype, owner, odoc, comm, fee in core_offices:
                     Branch.objects.get_or_create(
                         tenant=org_exp,
                         code=code,
                         defaults={
                             'name': name,
+                            'branch_type': btype,
+                            'franchise_owner_name': owner,
+                            'franchise_owner_document': odoc,
+                            'franchise_commission_pct': comm,
+                            'franchise_monthly_fee': fee,
                             'state': st,
                             'city': city,
                             'address': addr,
                             'phone': phone,
                             'location': Point(lng, lat, srid=4326),
+                            'is_hub': is_hub,
                             'supports_national': True,
                             'supports_pickup': True,
                             'supports_cod': True,
-                            'supports_door_to_door': True,
+                            'supports_door_to_door': False,
                         },
                     )
-                # Populate Zoom demo dimensions, references and documents on initial shipments
-                first_ship = Shipment.objects.filter(tracking_code='EXP-00001').first()
-                if first_ship and not first_ship.recipient_document:
-                    first_ship.external_reference = 'ORD-2026-8492'
-                    first_ship.recipient_document = 'V-18450220'
-                    first_ship.length_cm = Decimal('40.00')
-                    first_ship.width_cm = Decimal('30.00')
-                    first_ship.height_cm = Decimal('20.00')
-                    first_ship.volumetric_weight_kg = Decimal('4.80')
-                    first_ship.chargeable_weight_kg = Decimal('4.80')
-                    first_ship.declared_value = Decimal('350.00')
-                    first_ship.insurance_fee = Decimal('7.00')
-                    first_ship.save()
-        if org_rap:
-            with tenant_context(org_rap):
-                Branch.objects.filter(code='RAP-01').update(state='Miranda', city='Las Mercedes')
-                Branch.objects.get_or_create(
-                    tenant=org_rap,
-                    code='RAP-MCY-01',
-                    defaults={
-                        'name': 'Taquilla Maracay Las Delicias',
-                        'state': 'Aragua',
-                        'city': 'Maracay',
-                        'address': 'Av. Las Delicias, C.C. Paseo Las Delicias II',
-                        'phone': '0243-242-5500',
-                        'location': Point(-67.5911, 10.2640, srid=4326),
-                        'supports_national': True,
-                        'supports_pickup': True,
-                        'supports_cod': True,
-                    },
-                )
 
     def _seed_express_tenant(self, org):
         with tenant_context(org):
@@ -267,37 +236,42 @@ class Command(BaseCommand):
                 home_branch=b_mercedes, status='available', current_location=b_mercedes.location,
             )
 
-            # Demo Shipments across Caracas for Multi-Stop Route & Live Tracking Demo
+            # Demo Shipments across Caracas for Multi-Stop Route & Live Tracking Demo (personas naturales con cédula)
             demo_specs = [
                 {
-                    'sender': 'TechStore Chacao', 'recip': 'Andrea Velásquez', 'phone': '0412-551-2020',
+                    'sender': 'Luis Alberto Castillo', 'sender_doc': 'V-19304778', 'sender_phone': '0414-288-5510',
+                    'recip': 'Andrea Valentina Velásquez', 'recip_doc': 'V-25618402', 'phone': '0412-551-2020',
                     'dest_addr': 'CCCT Nivel C2, Chuao, Caracas', 'd_lat': 10.4848, 'd_lng': -66.8544,
-                    'desc': 'Laptop Corporativa 14" (Caja sellada)', 'weight': Decimal('2.80'),
-                    'service': 'express', 'status': 'in_transit',
+                    'desc': 'Laptop personal 14" (Caja sellada)', 'weight': Decimal('2.80'),
+                    'service': 'standard', 'status': 'in_transit',
                 },
                 {
-                    'sender': 'Farmacia Los Palos Grandes', 'recip': 'Dr. Roberto Silva', 'phone': '0414-311-4455',
-                    'dest_addr': 'Clínica El Ávila, Altamira, Caracas', 'd_lat': 10.5015, 'd_lng': -66.8482,
-                    'desc': 'Insumos Médicos Refrigerados', 'weight': Decimal('4.20'),
-                    'service': 'same_day', 'status': 'out_for_delivery',
-                },
-                {
-                    'sender': 'Editorial Caracas', 'recip': 'Librería Central Plaza Venezuela', 'phone': '0424-900-1122',
-                    'dest_addr': 'Torre Polar, Plaza Venezuela, Caracas', 'd_lat': 10.4968, 'd_lng': -66.8858,
-                    'desc': 'Lote de 12 libros técnicos', 'weight': Decimal('6.50'),
+                    'sender': 'José Gregorio Ramírez', 'sender_doc': 'V-13845221', 'sender_phone': '0424-610-2944',
+                    'recip': 'Roberto Antonio Silva', 'recip_doc': 'V-14920315', 'phone': '0414-311-4455',
+                    'dest_addr': 'Altamira Sur, Caracas', 'd_lat': 10.5015, 'd_lng': -66.8482,
+                    'desc': 'Medicamentos y suplementos personales', 'weight': Decimal('4.20'),
                     'service': 'standard', 'status': 'out_for_delivery',
                 },
                 {
-                    'sender': 'Repuestos del Este', 'recip': 'Taller AutoMaster El Hatillo', 'phone': '0416-771-8899',
-                    'dest_addr': 'La Trinidad, Zona Industrial, Caracas', 'd_lat': 10.4310, 'd_lng': -66.8675,
-                    'desc': 'Kit de frenos cerámicos', 'weight': Decimal('8.10'),
+                    'sender': 'Rafael Enrique Navarro', 'sender_doc': 'V-16210893', 'sender_phone': '0424-312-9075',
+                    'recip': 'Daniela Alejandra Pérez', 'recip_doc': 'V-26401189', 'phone': '0424-900-1122',
+                    'dest_addr': 'Plaza Venezuela, Caracas', 'd_lat': 10.4968, 'd_lng': -66.8858,
+                    'desc': 'Lote de libros universitarios', 'weight': Decimal('6.50'),
+                    'service': 'standard', 'status': 'out_for_delivery',
+                },
+                {
+                    'sender': 'Carlos Eduardo Méndez', 'sender_doc': 'V-15482910', 'sender_phone': '0414-621-4890',
+                    'recip': 'Pedro Antonio Herrera', 'recip_doc': 'V-11729450', 'phone': '0416-771-8899',
+                    'dest_addr': 'La Trinidad, Caracas', 'd_lat': 10.4310, 'd_lng': -66.8675,
+                    'desc': 'Repuestos de vehículo particular', 'weight': Decimal('8.10'),
                     'service': 'standard', 'status': 'assigned',
                 },
                 {
-                    'sender': 'Boutique Las Mercedes', 'recip': 'Sofía Herrera', 'phone': '0414-202-3030',
+                    'sender': 'María Fernanda Rojas', 'sender_doc': 'V-20874312', 'sender_phone': '0412-498-1156',
+                    'recip': 'Sofía Carolina Herrera', 'recip_doc': 'V-27152960', 'phone': '0414-202-3030',
                     'dest_addr': 'Bello Monte, Av. Leonardo Da Vinci', 'd_lat': 10.4882, 'd_lng': -66.8740,
-                    'desc': 'Paquete textil premium', 'weight': Decimal('1.40'),
-                    'service': 'express', 'status': 'created',
+                    'desc': 'Prendas de vestir y calzado', 'weight': Decimal('1.40'),
+                    'service': 'standard', 'status': 'created',
                 },
             ]
 
@@ -329,8 +303,10 @@ class Command(BaseCommand):
                     status=spec['status'],
                     service_level=spec['service'],
                     sender_name=spec['sender'],
-                    sender_phone='0212-555-1200',
+                    sender_document=spec['sender_doc'],
+                    sender_phone=spec['sender_phone'],
                     recipient_name=spec['recip'],
+                    recipient_document=spec['recip_doc'],
                     recipient_phone=spec['phone'],
                     origin_branch=b_chacao,
                     origin_address=b_chacao.address,
@@ -455,9 +431,11 @@ class Command(BaseCommand):
                 tenant=org,
                 status='in_transit',
                 service_level='standard',
-                sender_name='Importadora Delta',
-                sender_phone='0212-993-0001',
-                recipient_name='Inversiones Capitolio',
+                sender_name='Javier Alejandro Peña',
+                sender_document='V-18305412',
+                sender_phone='0414-993-0001',
+                recipient_name='Valeria Beatriz Suárez',
+                recipient_document='V-23814920',
                 recipient_phone='0414-123-4567',
                 origin_branch=b_val,
                 origin_address=b_val.address,

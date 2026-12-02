@@ -8,7 +8,7 @@ from logistics.models import TariffRule
 
 @login_required
 @tenant_required
-@requires_role('company_admin')
+@requires_role('super_admin')
 def tariff_list_view(request):
     tariffs = TariffRule.objects.all()
     return render(request, 'tariffs/tariff_list.html', {'tariffs': tariffs})
@@ -16,7 +16,7 @@ def tariff_list_view(request):
 
 @login_required
 @tenant_required
-@requires_role('company_admin')
+@requires_role('super_admin')
 def tariff_create_view(request):
     if request.method == 'POST':
         form = TariffRuleForm(request.POST)
@@ -33,7 +33,7 @@ def tariff_create_view(request):
 
 @login_required
 @tenant_required
-@requires_role('company_admin')
+@requires_role('super_admin')
 def tariff_update_view(request, pk):
     tariff = get_object_or_404(TariffRule, pk=pk)
     if request.method == 'POST':

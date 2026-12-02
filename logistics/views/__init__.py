@@ -1,17 +1,45 @@
 from .auth import CustomLoginView, demo_quick_login_view
 from .dashboard import dashboard_view
 from .tenants import tenant_list_view, tenant_create_view, tenant_update_view, tenant_switch_view
-from .branches import branch_list_view, branch_create_view, branch_update_view, api_nearest_branch
+from .branches import (
+    branch_list_view,
+    branch_affiliates_view,
+    branch_create_view,
+    branch_update_view,
+    api_nearest_branch,
+    my_branch_redirect_view,
+    branch_portal_view,
+    branch_receive_shipment_view,
+    branch_dispatch_shipment_view,
+    branch_deliver_shipment_view,
+    branch_add_driver_view,
+    branch_add_vehicle_view,
+)
+from .warehouse import (
+    warehouse_portal_view,
+    warehouse_inspect_shipment_view,
+    warehouse_dispatch_leg_view,
+)
 from .tariffs import tariff_list_view, tariff_create_view, tariff_update_view
 from .vehicles import vehicle_list_view, vehicle_create_view, vehicle_update_view
 from .users import user_list_view, user_create_view, user_update_view
 from .shipments import (
     shipment_list_view,
     shipment_create_view,
+    shipment_edit_view,
     shipment_detail_view,
     shipment_label_pdf_view,
     api_quote_shipment,
     api_update_shipment_status,
+)
+from .invoices import (
+    invoice_list_view,
+    invoice_detail_view,
+    invoice_edit_view,
+    invoice_pdf_view,
+    invoice_cancel_view,
+    invoice_pay_view,
+    invoice_reissue_view,
 )
 from .routes import (
     route_list_view,
@@ -22,6 +50,7 @@ from .routes import (
 )
 from .driver import (
     driver_dashboard_view,
+    driver_report_arrival_view,
     api_driver_confirm_delivery,
     api_driver_update_position,
 )
@@ -45,14 +74,20 @@ __all__ = [
     'CustomLoginView', 'demo_quick_login_view',
     'dashboard_view',
     'tenant_list_view', 'tenant_create_view', 'tenant_update_view', 'tenant_switch_view',
-    'branch_list_view', 'branch_create_view', 'branch_update_view', 'api_nearest_branch',
+    'branch_list_view', 'branch_affiliates_view', 'branch_create_view', 'branch_update_view', 'api_nearest_branch',
+    'my_branch_redirect_view', 'branch_portal_view',
+    'branch_receive_shipment_view', 'branch_dispatch_shipment_view', 'branch_deliver_shipment_view',
+    'branch_add_driver_view', 'branch_add_vehicle_view',
+    'warehouse_portal_view', 'warehouse_inspect_shipment_view', 'warehouse_dispatch_leg_view',
     'tariff_list_view', 'tariff_create_view', 'tariff_update_view',
     'vehicle_list_view', 'vehicle_create_view', 'vehicle_update_view',
     'user_list_view', 'user_create_view', 'user_update_view',
-    'shipment_list_view', 'shipment_create_view', 'shipment_detail_view', 'shipment_label_pdf_view',
+    'shipment_list_view', 'shipment_create_view', 'shipment_edit_view', 'shipment_detail_view', 'shipment_label_pdf_view',
     'api_quote_shipment', 'api_update_shipment_status',
+    'invoice_list_view', 'invoice_detail_view', 'invoice_edit_view', 'invoice_pdf_view',
+    'invoice_cancel_view', 'invoice_pay_view', 'invoice_reissue_view',
     'route_list_view', 'route_create_view', 'route_detail_view', 'api_optimize_route_tsp', 'api_start_route',
-    'driver_dashboard_view', 'api_driver_confirm_delivery', 'api_driver_update_position',
+    'driver_dashboard_view', 'driver_report_arrival_view', 'api_driver_confirm_delivery', 'api_driver_update_position',
     'public_tracking_search_view', 'public_tracking_detail_view', 'api_tracking_snapshot',
     'api_tracking_sse', 'api_tracking_simulate_step',
 ]

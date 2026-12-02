@@ -1,0 +1,127 @@
+{# Reusable Venezuelan Taxpayer Input #}
+<div
+  data-taxpayer-group
+  {% if tp.label_base %}data-tp-label-base="{{ tp.label_base }}"{% endif %}
+  class="rounded-2xl border border-slate-200/90 bg-slate-50/50 p-4 space-y-3.5"
+>
+  <input
+    type="hidden"
+    name="{{ tp.doc_field }}"
+    value="{{ tp.doc_value|default:'' }}"
+    data-tp-hidden-doc
+  />
+
+  <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
+    <div class="md:col-span-6">
+      <div class="text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-2">
+        {% if tp.label_base %}
+          TIPO DE {{ tp.label_base }} *
+        {% else %}
+          TIPO DE CONTRIBUYENTE *
+        {% endif %}
+      </div>
+      <div class="flex flex-wrap items-center gap-4 pt-1">
+        <label class="inline-flex items-center gap-2 cursor-pointer text-xs font-semibold text-slate-800">
+          <input
+            type="radio"
+            name="{{ tp.radio_name }}"
+            value="natural"
+            data-tp-type
+            checked
+            class="w-4 h-4 accent-blue-900 cursor-pointer"
+          />
+          <span>Natural</span>
+        </label>
+        <label class="inline-flex items-center gap-2 cursor-pointer text-xs font-semibold text-slate-800">
+          <input
+            type="radio"
+            name="{{ tp.radio_name }}"
+            value="juridico"
+            data-tp-type
+            class="w-4 h-4 accent-blue-900 cursor-pointer"
+          />
+          <span>Jurídico</span>
+        </label>
+        <label class="inline-flex items-center gap-2 cursor-pointer text-xs font-semibold text-slate-800">
+          <input
+            type="radio"
+            name="{{ tp.radio_name }}"
+            value="firma_personal"
+            data-tp-type
+            class="w-4 h-4 accent-blue-900 cursor-pointer"
+          />
+          <span>Firma Personal</span>
+        </label>
+      </div>
+    </div>
+
+    <div class="md:col-span-6">
+      <div class="text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+        RIF / CÉDULA *
+      </div>
+      <div class="flex items-center gap-2">
+        <select
+          data-tp-prefix
+          class="!w-20 !rounded-full !border-slate-300 !bg-white !font-bold !text-slate-900 !py-2 !px-3 focus:!border-blue-900 focus:!ring-blue-900"
+        >
+          <option value="V">V</option>
+          <option value="E">E</option>
+        </select>
+        <div class="relative flex-1">
+          <span class="material-symbols-outlined text-slate-400 text-[18px] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none">badge</span>
+          <input
+            type="text"
+            inputmode="numeric"
+            data-tp-number
+            {% if tp.required %}required{% endif %}
+            placeholder="Ej. 12345678"
+            class="!w-full !rounded-full !border-slate-300 !bg-white !pl-10 !pr-4 !py-2 !text-sm"
+          />
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 {% if tp.phone_field %}md:grid-cols-12{% endif %} gap-3">
+    <div class="{% if tp.phone_field %}md:col-span-8{% endif %}">
+      <label
+        data-tp-name-label
+        class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5"
+      >
+        NOMBRE Y APELLIDO
+        {% if tp.label_base %}({{ tp.label_base }}){% endif %} *
+      </label>
+      <div class="relative">
+        <span class="material-symbols-outlined text-slate-400 text-[18px] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none">apartment</span>
+        <input
+          type="text"
+          name="{{ tp.name_field }}"
+          value="{{ tp.name_value|default:'' }}"
+          data-tp-name-input
+          {% if tp.required %}required{% endif %}
+          placeholder="Ej. Juan Pérez"
+          class="!w-full !rounded-full !border-slate-300 !bg-white !pl-10 !pr-4 !py-2 !text-sm"
+        />
+      </div>
+    </div>
+    {% if tp.phone_field %}
+    <div class="md:col-span-4">
+      <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+        TELÉFONO
+        {% if tp.required %}*{% endif %}
+      </label>
+      <div class="relative">
+        <span class="material-symbols-outlined text-slate-400 text-[18px] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none">call</span>
+        <input
+          type="text"
+          name="{{ tp.phone_field }}"
+          value="{{ tp.phone_value|default:'' }}"
+          {% if tp.required %}required{% endif %}
+          placeholder="0414-000-0000"
+          class="!w-full !rounded-full !border-slate-300 !bg-white !pl-10 !pr-4 !py-2 !text-sm"
+        />
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>

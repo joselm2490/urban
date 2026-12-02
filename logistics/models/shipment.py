@@ -16,9 +16,12 @@ class Shipment(TenantScopedModel):
         ('created', 'Registrado en Taquilla'),
         ('assigned', 'Asignado a Ruta'),
         ('in_transit', 'En Tránsito Nacional'),
+        ('at_relay_branch', 'En Sucursal de Relevo (Temporal)'),
         ('at_destination_branch', 'Disponible para Retiro en Oficina'),
         ('out_for_delivery', 'En Ruta a Oficina Destino'),
         ('delivered', 'Entregado'),
+        ('damaged_return', 'En Devolución por Daño'),
+        ('returned_to_origin', 'Devuelto a Origen (Dañado)'),
         ('failed', 'Entrega Fallida'),
         ('cancelled', 'Cancelado'),
     ]
@@ -130,6 +133,22 @@ class Shipment(TenantScopedModel):
         related_name='destination_shipments',
         verbose_name="Oficina de Retiro Destino",
     )
+    current_branch = models.ForeignKey(
+        'logistics.Branch',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='current_shipments',
+        verbose_name="Sucursal Actual en Custodia",
+    )
+    target_branch = models.ForeignKey(
+        'logistics.Branch',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='inbound_transit_shipments',
+        verbose_name="Sucursal Destino del Tramo Actual",
+    )
     destination_address = models.CharField(max_length=300, verbose_name="Dirección de Destino")
     destination_location = models.PointField(srid=4326, geography=True, verbose_name="Coordenadas Destino")
 
@@ -225,6 +244,33 @@ class Shipment(TenantScopedModel):
         ]
 
     @property
+    def is_editable(self):
+        """
+        Strict operational rule: a package can ONLY be modified while still in its initial phase
+        ('created' = Registrado en Taquilla, inside the origin office).
+        Once assigned, dispatched, in transit, at relay, out for delivery, or delivered, it is LOCKED.
+        """
+        return self.status == 'created'
+
+    @property
+    def active_leg(self):
+        """Return the currently open transport leg awaiting warehouse reception, if any."""
+        legs = list(self.legs.all())
+        for leg in reversed(legs):
+            if leg.status in ('in_transit', 'driver_arrived'):
+                return leg
+        return None
+
+    @property
+    def active_invoice(self):
+        """Return the latest non-cancelled invoice for this shipment, or the most recent invoice if all cancelled."""
+        invs = list(self.invoices.all())
+        for inv in invs:
+            if inv.state != 'cancel':
+                return inv
+        return invs[0] if invs else None
+
+    @property
     def origin_lat(self):
         return self.origin_location.y if self.origin_location else None
 
@@ -256,6 +302,7 @@ class Shipment(TenantScopedModel):
             'created': 15,
             'assigned': 30,
             'in_transit': 60,
+            'at_relay_branch': 55,
             'at_destination_branch': 85,
             'out_for_delivery': 85,
             'delivered': 100,
@@ -321,6 +368,11 @@ class Shipment(TenantScopedModel):
 
         if not self.current_location and self.origin_location:
             self.current_location = Point(self.origin_location.x, self.origin_location.y, srid=4326)
+
+        if not self.current_branch_id and self.status == 'created' and self.origin_branch_id:
+            self.current_branch_id = self.origin_branch_id
+        elif self.status in ('at_destination_branch', 'delivered') and self.destination_branch_id:
+            self.current_branch_id = self.destination_branch_id
 
         if self.status == 'delivered' and not self.delivered_at:
             self.delivered_at = timezone.now()

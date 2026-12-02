@@ -2,12 +2,15 @@ import json
 from decimal import Decimal
 from unittest.mock import patch
 from django.contrib.gis.geos import Point
+from django.core.exceptions import PermissionDenied
 from django.test import TestCase, Client
 from django.urls import reverse
 from logistics.middleware import tenant_context
 from logistics.models import (
     Branch,
     DeliveryRoute,
+    Invoice,
+    InvoiceAuditLog,
     Organization,
     RouteStop,
     Sequence,
@@ -351,5 +354,559 @@ class UrbanLogisticsSaaSTests(TestCase):
         self.assertEqual(open_ship.quoted_price_bs, Decimal('3000.00'))
         # Delivered shipment remains frozen at its historical Bs. 2500.00
         self.assertEqual(delivered_ship.quoted_price_bs, Decimal('2500.00'))
+
+    def test_per_branch_operational_system_relay_and_fleet(self):
+        """Verify per-branch portal: sent, temporary relay, final receipt, delivery, and branch-scoped drivers/vehicles."""
+        with tenant_context(self.org_a):
+            branch_a3 = Branch.objects.create(
+                tenant=self.org_a, name='Maracay Hub', code='A3', city='Maracay',
+                branch_level='primary',
+                address='Maracay', location=Point(-67.5958, 10.2469, srid=4326),
+            )
+            self.driver_a.branch = branch_a3
+            self.driver_a.save(update_fields=['branch'])
+            self.vehicle_a.home_branch = branch_a3
+            self.vehicle_a.save(update_fields=['home_branch'])
+
+            ship = Shipment.objects.create(
+                tenant=self.org_a, status='in_transit',
+                sender_name='Carlos Méndez', sender_document='V-15482910', sender_phone='0414-000',
+                recipient_name='Mariana Delgado', recipient_document='V-24193504', recipient_phone='0412-111',
+                origin_branch=self.branch_a1, origin_address='Chacao', origin_location=self.branch_a1.location,
+                destination_branch=self.branch_a2, destination_address='Catia', destination_location=self.branch_a2.location,
+                description='Paquete Relevo', weight_kg=Decimal('2.00'),
+            )
+
+        client = Client()
+        self.assertTrue(client.login(username='admin_a', password='Password123!'))
+
+        # 1. Receive at intermediate branch A3 (auto-detects Temporary Relay)
+        r_rel = client.post(reverse('logistics:branch_receive_shipment', args=[branch_a3.pk]), {
+            'tracking_code': ship.tracking_code,
+            'receive_mode': 'auto',
+        })
+        self.assertEqual(r_rel.status_code, 302)
+        ship.refresh_from_db()
+        self.assertEqual(ship.status, 'at_relay_branch')
+        self.assertEqual(ship.current_branch_id, branch_a3.id)
+
+        # Verify A3 portal shows it in relay tab and lists A3 driver/vehicle
+        for tab in ('received', 'relay', 'sent', 'drivers', 'vehicles'):
+            resp = client.get(f"{reverse('logistics:branch_portal', args=[branch_a3.pk])}?tab={tab}")
+            self.assertEqual(resp.status_code, 200)
+
+        # 2. Dispatch from A3 using A3's driver & vehicle toward destination A2
+        r_disp = client.post(reverse('logistics:branch_dispatch_shipment', args=[branch_a3.pk, ship.pk]), {
+            'driver_id': str(self.driver_a.id),
+            'vehicle_id': str(self.vehicle_a.id),
+            'next_branch_id': str(self.branch_a2.id),
+        })
+        self.assertEqual(r_disp.status_code, 302)
+        ship.refresh_from_db()
+        self.assertEqual(ship.status, 'out_for_delivery')
+        self.assertIsNone(ship.current_branch_id)
+
+        # 3. Receive at final destination branch A2 -> available for pickup, then deliver at counter
+        r_fin = client.post(reverse('logistics:branch_receive_shipment', args=[self.branch_a2.pk]), {
+            'tracking_code': ship.tracking_code,
+            'receive_mode': 'auto',
+        })
+        self.assertEqual(r_fin.status_code, 302)
+        ship.refresh_from_db()
+        self.assertEqual(ship.status, 'at_destination_branch')
+        self.assertEqual(ship.current_branch_id, self.branch_a2.id)
+
+        r_del = client.post(reverse('logistics:branch_deliver_shipment', args=[self.branch_a2.pk, ship.pk]), {
+            'received_by_name': 'Mariana Delgado',
+        })
+        self.assertEqual(r_del.status_code, 302)
+        ship.refresh_from_db()
+        self.assertEqual(ship.status, 'delivered')
+
+        # 4. Branch-bound dispatcher can ONLY operate in their assigned branch (A3), not A1
+        disp_a3 = User.objects.create_user(
+            username='disp_a3', password='Password123!', tenant=self.org_a,
+            role='dispatcher', branch=branch_a3,
+        )
+        self.assertTrue(client.login(username='disp_a3', password='Password123!'))
+        self.assertEqual(client.get(reverse('logistics:branch_portal', args=[branch_a3.pk])).status_code, 200)
+        denied_resp = client.get(reverse('logistics:branch_portal', args=[self.branch_a1.pk]))
+        self.assertRedirects(denied_resp, reverse('logistics:branch_portal', args=[branch_a3.pk]))
+
+    def test_separate_urban_franchise_affiliates_vs_saas_rental(self):
+        """Verify strict separation between URBAN franchise branches (shared traceability) and external SaaS rental orgs."""
+        self.org_a.organization_type = 'urban_network'
+        self.org_a.save(update_fields=['organization_type'])
+        self.org_b.organization_type = 'saas_rental'
+        self.org_b.save(update_fields=['organization_type'])
+
+        with tenant_context(self.org_a):
+            franchise_ltq = Branch.objects.create(
+                tenant=self.org_a,
+                name='Agencia Los Teques (Aliado)',
+                code='URB-LTQ',
+                branch_type='franchise',
+                franchise_owner_name='Roberto Morales',
+                franchise_owner_document='V-14555666',
+                franchise_commission_pct=Decimal('18.00'),
+                franchise_monthly_fee=Decimal('120.00'),
+                state='Miranda',
+                city='Los Teques',
+                address='Av. Bermúdez, Los Teques',
+                location=Point(-67.0432, 10.3445, srid=4326),
+            )
+
+        client = Client()
+        # Public offices endpoint exposes ONLY URBAN network branches (own + franchise), NEVER SaaS rental org_b!
+        pub_resp = client.get(reverse('logistics:api_public_offices'))
+        self.assertEqual(pub_resp.status_code, 200)
+        codes = [o['code'] for o in pub_resp.json()['offices']]
+        self.assertIn('URB-LTQ', codes)
+        self.assertIn('A1', codes)
+        self.assertNotIn('B1', codes)
+
+        # Super Admin sees separated views: /branches/affiliates/ vs /saas/tenants/
+        sa = User.objects.create_superuser(username='sa_sep', password='Password123!', email='sa@test.com', role='super_admin')
+        self.assertTrue(client.login(username='sa_sep', password='Password123!'))
+
+        r_dash = client.get(reverse('logistics:dashboard'))
+        self.assertEqual(r_dash.status_code, 200)
+        self.assertContains(r_dash, 'Agencia Los Teques (Aliado)')
+        self.assertContains(r_dash, 'Cargo Beta')
+
+        r_aff = client.get(reverse('logistics:branch_affiliates'))
+        self.assertEqual(r_aff.status_code, 200)
+        self.assertEqual([b.code for b in r_aff.context['franchise_branches']], ['URB-LTQ'])
+        self.assertEqual({b.code for b in r_aff.context['own_branches']}, {'A1', 'A2'})
+        self.assertTrue(franchise_ltq.is_franchise)
+
+        r_saas = client.get(reverse('logistics:saas_tenants'))
+        self.assertEqual(r_saas.status_code, 200)
+        self.assertEqual([o.code_prefix for o in r_saas.context['orgs']], ['BET'])
+
+    def test_branch_manager_strict_privacy_isolation(self):
+        """Branch manager (e.g. Barquisimeto) cannot view/edit other branches, their staff/vehicles, or unrelated shipments."""
+        with tenant_context(self.org_a):
+            bqto_admin = User.objects.create_user(
+                username='mgr_a2', password='Password123!', tenant=self.org_a,
+                role='company_admin', branch=self.branch_a2,
+            )
+            a1_driver = User.objects.create_user(
+                username='drv_a1_only', password='Password123!', tenant=self.org_a,
+                role='driver', branch=self.branch_a1,
+            )
+            a2_vehicle = Vehicle.objects.create(
+                tenant=self.org_a, plate='BQ222ZZ', brand_model='Van A2',
+                home_branch=self.branch_a2,
+            )
+            # Shipment NOT involving branch_a2 (origin=A1, dest=A1, current=A1)
+            unrelated_ship = Shipment.objects.create(
+                tenant=self.org_a, status='created',
+                sender_name='Ana', sender_phone='0414-1', recipient_name='Luis', recipient_phone='0412-2',
+                origin_branch=self.branch_a1, origin_address='Chacao', origin_location=self.branch_a1.location,
+                destination_branch=self.branch_a1, destination_address='Chacao', destination_location=self.branch_a1.location,
+                current_branch=self.branch_a1, description='Privado A1', weight_kg=Decimal('1.00'),
+            )
+            # Shipment involving branch_a2 (origin=A1 -> dest=A2)
+            involved_ship = Shipment.objects.create(
+                tenant=self.org_a, status='in_transit',
+                sender_name='Pedro', sender_phone='0414-3', recipient_name='Maria', recipient_phone='0412-4',
+                origin_branch=self.branch_a1, origin_address='Chacao', origin_location=self.branch_a1.location,
+                destination_branch=self.branch_a2, destination_address='Catia', destination_location=self.branch_a2.location,
+                description='Para A2', weight_kg=Decimal('1.00'),
+            )
+
+        client = Client()
+        self.assertTrue(client.login(username='mgr_a2', password='Password123!'))
+
+        # Cannot access global branch/affiliate/tariff management
+        self.assertEqual(client.get(reverse('logistics:branch_list')).status_code, 302)
+        self.assertEqual(client.get(reverse('logistics:branch_affiliates')).status_code, 302)
+        self.assertEqual(client.get(reverse('logistics:branch_edit', args=[self.branch_a1.pk])).status_code, 302)
+        self.assertEqual(client.get(reverse('logistics:tariff_list')).status_code, 302)
+
+        # Vehicles & Users lists show ONLY own branch (A2); cannot edit A1's vehicle or driver
+        r_vehs = client.get(reverse('logistics:vehicle_list'))
+        self.assertEqual([v.plate for v in r_vehs.context['vehicles']], ['BQ222ZZ'])
+        self.assertEqual(client.get(reverse('logistics:vehicle_edit', args=[self.vehicle_a.pk])).status_code, 302)
+
+        r_users = client.get(reverse('logistics:user_list'))
+        self.assertEqual([u.username for u in r_users.context['users']], ['mgr_a2'])
+        self.assertEqual(client.get(reverse('logistics:user_edit', args=[a1_driver.pk])).status_code, 302)
+
+        # Shipments: sees involved_ship, CANNOT view/PDF/update unrelated_ship
+        r_ships = client.get(reverse('logistics:shipment_list'))
+        self.assertEqual([s.id for s in r_ships.context['shipments']], [involved_ship.id])
+        self.assertEqual(client.get(reverse('logistics:shipment_detail', args=[involved_ship.pk])).status_code, 200)
+        self.assertEqual(client.get(reverse('logistics:shipment_detail', args=[unrelated_ship.pk])).status_code, 302)
+        self.assertEqual(client.get(reverse('logistics:shipment_label_pdf', args=[unrelated_ship.pk])).status_code, 302)
+        r_upd = client.post(
+            reverse('logistics:api_update_shipment_status', args=[unrelated_ship.pk]),
+            data=json.dumps({'status': 'delivered'}),
+            content_type='application/json',
+        )
+        self.assertEqual(r_upd.status_code, 403)
+
+    def test_fiscal_invoice_lifecycle_no_delete_audit_annul_reissue_and_pdf(self):
+        """
+        Verify complete Venezuelan fiscal invoice lifecycle:
+        - Auto-issued on shipment registration with sequential FAC- & Control numbers + valid PDF.
+        - Hard-blocked from deletion (instance.delete() & queryset.delete() raise PermissionDenied).
+        - Editable ONLY with mandatory reason -> logs exact before/after diffs & updates 3% IGTF.
+        - Annulled (state='cancel') with mandatory reason -> preserved, uneditable, PDF renders, supports reissue.
+        - Strict branch privacy on /invoices/ and /invoices/<pk>/.
+        """
+        with tenant_context(self.org_a):
+            taq_a1 = User.objects.create_user(
+                username='taq_inv_a1', password='Password123!', tenant=self.org_a,
+                role='dispatcher', branch=self.branch_a1,
+            )
+            taq_a2 = User.objects.create_user(
+                username='taq_inv_a2', password='Password123!', tenant=self.org_a,
+                role='dispatcher', branch=self.branch_a2,
+            )
+
+        client = Client()
+        self.assertTrue(client.login(username='taq_inv_a1', password='Password123!'))
+
+        # 1. Create shipment via POST -> automatically generates Fiscal Invoice
+        resp = client.post(reverse('logistics:shipment_create'), {
+            'shipping_scope': 'national',
+            'payment_modality': 'prepaid',
+            'delivery_modality': 'pickup_office',
+            'package_type': 'merchandise',
+            'service_level': 'standard',
+            'origin_branch': self.branch_a1.pk,
+            'destination_branch': self.branch_a1.pk,
+            'origin_lat': '10.488',
+            'origin_lng': '-66.854',
+            'dest_lat': '10.488',
+            'dest_lng': '-66.854',
+            'sender_name': 'Carlos Eduardo Méndez',
+            'sender_document': 'V-15482910',
+            'sender_phone': '0414-210-3344',
+            'recipient_name': 'Mariana Sofía Delgado',
+            'recipient_document': 'V-24193504',
+            'recipient_phone': '0424-882-1904',
+            'description': 'Documentos legales',
+            'weight_kg': '2.00',
+            'pieces_count': '1',
+            'declared_value': '50.00',
+            'payment_method': 'pago_movil',
+        })
+        self.assertEqual(resp.status_code, 302)
+
+        with tenant_context(self.org_a):
+            ship = Shipment.objects.get(sender_document='V-15482910')
+            inv = ship.active_invoice
+            self.assertIsNotNone(inv)
+            self.assertTrue(inv.invoice_number.startswith('FAC-'))
+            self.assertTrue(inv.control_number.startswith('00-'))
+            self.assertEqual(inv.state, 'paid')
+            self.assertEqual(inv.igtf_usd, Decimal('0.00'))
+            self.assertEqual(inv.audit_logs.filter(action='created').count(), 1)
+
+            # 2. Hard No-Delete Rule (instance & queryset + audit log)
+            with self.assertRaises(PermissionDenied):
+                inv.delete()
+            with self.assertRaises(PermissionDenied):
+                Invoice.objects.filter(pk=inv.pk).delete()
+            with self.assertRaises(PermissionDenied):
+                inv.audit_logs.all().delete()
+
+        # 3. PDF Generation
+        pdf_resp = client.get(reverse('logistics:invoice_pdf', args=[inv.pk]))
+        self.assertEqual(pdf_resp.status_code, 200)
+        self.assertEqual(pdf_resp['Content-Type'], 'application/pdf')
+        self.assertTrue(pdf_resp.content.startswith(b'%PDF'))
+
+        # 4. Edit without reason is rejected; edit WITH reason updates IGTF (3%) and writes audit diff
+        r_no_reason = client.post(reverse('logistics:invoice_edit', args=[inv.pk]), {
+            'client_name': 'Carlos Eduardo Méndez',
+            'client_document': 'V-15482999',
+            'client_phone': '0414-210-3344',
+            'client_address': 'Caracas',
+            'payment_method': 'usd_cash',
+            'notes': 'Pago en efectivo divisas',
+            'edit_reason': '',
+        })
+        self.assertEqual(r_no_reason.status_code, 200)
+        inv.refresh_from_db()
+        self.assertEqual(inv.client_document, 'V-15482910')
+
+        old_total = inv.total_usd
+        r_edit = client.post(reverse('logistics:invoice_edit', args=[inv.pk]), {
+            'client_name': 'Carlos Eduardo Méndez',
+            'client_document': 'V-15482999',
+            'client_phone': '0414-210-3344',
+            'client_address': 'Caracas',
+            'payment_method': 'usd_cash',
+            'notes': 'Pago en efectivo divisas',
+            'edit_reason': 'Corrección de cédula y cambio de pago a divisas',
+        })
+        self.assertRedirects(r_edit, reverse('logistics:invoice_detail', args=[inv.pk]))
+        inv.refresh_from_db()
+        self.assertEqual(inv.client_document, 'V-15482999')
+        self.assertEqual(inv.payment_method, 'usd_cash')
+        self.assertGreater(inv.igtf_usd, Decimal('0.00'))
+        self.assertGreater(inv.total_usd, old_total)
+        edit_log = inv.audit_logs.filter(action='edited').first()
+        self.assertIsNotNone(edit_log)
+        self.assertIn('client_document', edit_log.changes_json)
+        self.assertIn('payment_method', edit_log.changes_json)
+        self.assertIn('Corrección de cédula', inv.history_invoice)
+
+        # 5. Annul invoice with mandatory reason -> preserved as 'cancel', cannot edit anymore, PDF works, reissue creates replacement
+        r_cancel = client.post(reverse('logistics:invoice_cancel', args=[inv.pk]), {
+            'cancellation_reason': 'Cliente solicitó facturación a nombre del titular',
+        })
+        self.assertRedirects(r_cancel, reverse('logistics:invoice_detail', args=[inv.pk]))
+        inv.refresh_from_db()
+        self.assertEqual(inv.state, 'cancel')
+        self.assertTrue(inv.is_cancelled)
+        self.assertFalse(inv.can_edit)
+        self.assertEqual(inv.audit_logs.filter(action='cancelled').count(), 1)
+        # Cancelled invoice PDF still generates cleanly (with ANULADA watermark)
+        pdf_cancel = client.get(reverse('logistics:invoice_pdf', args=[inv.pk]))
+        self.assertEqual(pdf_cancel.status_code, 200)
+        self.assertTrue(pdf_cancel.content.startswith(b'%PDF'))
+
+        # Reissue replacement invoice
+        r_reissue = client.post(reverse('logistics:invoice_reissue', args=[inv.pk]), {
+            'payment_method': 'pago_movil',
+            'reissue_reason': 'Reemisión fiscal corregida',
+        })
+        self.assertEqual(r_reissue.status_code, 302)
+        with tenant_context(self.org_a):
+            new_inv = ship.active_invoice
+            self.assertNotEqual(new_inv.pk, inv.pk)
+            self.assertEqual(new_inv.affected_invoice_id, inv.pk)
+            self.assertEqual(new_inv.state, 'paid')
+
+        # 6. Branch privacy: taq_a2 (branch_a2) CANNOT view or download PDF for branch_a1-only invoice
+        self.assertTrue(client.login(username='taq_inv_a2', password='Password123!'))
+        self.assertEqual(client.get(reverse('logistics:invoice_detail', args=[new_inv.pk])).status_code, 302)
+        self.assertEqual(client.get(reverse('logistics:invoice_pdf', args=[new_inv.pk])).status_code, 302)
+
+    def test_package_edit_allowed_only_in_created_phase_and_syncs_invoice(self):
+        """
+        Strict operational rule:
+        - While status == 'created' (Registrado en Taquilla), package can be edited with reason & syncs active invoice.
+        - Once status moves beyond 'created' (e.g. 'in_transit' / 'assigned' / 'delivered'), package editing is BLOCKED.
+        """
+        with tenant_context(self.org_a):
+            taq = User.objects.create_user(
+                username='taq_lock', password='Password123!', tenant=self.org_a,
+                role='dispatcher', branch=self.branch_a1,
+            )
+            ship = Shipment.objects.create(
+                tenant=self.org_a,
+                status='created',
+                payment_modality='prepaid',
+                delivery_modality='pickup_office',
+                sender_name='Pedro Pérez',
+                sender_document='V-12000111',
+                sender_phone='0414-111-2233',
+                recipient_name='Luisa Gómez',
+                recipient_document='V-19000222',
+                recipient_phone='0412-333-4455',
+                origin_branch=self.branch_a1,
+                origin_address=self.branch_a1.address,
+                origin_location=self.branch_a1.location,
+                destination_branch=self.branch_a2,
+                destination_address=self.branch_a2.address,
+                destination_location=self.branch_a2.location,
+                description='Repuestos',
+                weight_kg=Decimal('1.00'),
+                declared_value=Decimal('50.00'),
+            )
+            from logistics.services.invoicing import create_invoice_for_shipment
+            inv = create_invoice_for_shipment(ship, user=taq, payment_method='pago_movil')
+
+        client = Client()
+        self.assertTrue(client.login(username='taq_lock', password='Password123!'))
+
+        # 1. Editable while status == 'created'
+        self.assertTrue(ship.is_editable)
+        self.assertEqual(client.get(reverse('logistics:shipment_edit', args=[ship.pk])).status_code, 200)
+        old_inv_total = inv.total_usd
+
+        r_edit = client.post(reverse('logistics:shipment_edit', args=[ship.pk]), {
+            'sender_name': 'Pedro Pérez',
+            'sender_document': 'V-12000111',
+            'sender_phone': '0414-111-2233',
+            'recipient_name': 'Luisa Gómez',
+            'recipient_document': 'V-19000222',
+            'recipient_phone': '0412-333-4455',
+            'destination_branch': self.branch_a2.pk,
+            'payment_modality': 'prepaid',
+            'description': 'Repuestos de freno',
+            'weight_kg': '6.00',
+            'pieces_count': '2',
+            'declared_value': '100.00',
+            'edit_reason': 'Corrección de peso en balanza de taquilla antes de despacho',
+        })
+        self.assertRedirects(r_edit, reverse('logistics:shipment_detail', args=[ship.pk]))
+        ship.refresh_from_db()
+        inv.refresh_from_db()
+        self.assertEqual(ship.weight_kg, Decimal('6.00'))
+        self.assertEqual(inv.weight_kg, Decimal('6.00'))
+        self.assertGreater(inv.total_usd, old_inv_total)
+        self.assertEqual(inv.audit_logs.filter(action='synced_shipment').count(), 1)
+
+        # 2. Once package moves out of initial phase ('in_transit'), edits are STRICTLY BLOCKED
+        ship.status = 'in_transit'
+        ship.save(update_fields=['status'])
+        self.assertFalse(ship.is_editable)
+
+        r_blocked_get = client.get(reverse('logistics:shipment_edit', args=[ship.pk]))
+        self.assertRedirects(r_blocked_get, reverse('logistics:shipment_detail', args=[ship.pk]))
+
+        r_blocked_post = client.post(reverse('logistics:shipment_edit', args=[ship.pk]), {
+            'sender_name': 'Hack',
+            'weight_kg': '1.00',
+            'edit_reason': 'Intento tardío',
+        })
+        self.assertRedirects(r_blocked_post, reverse('logistics:shipment_detail', args=[ship.pk]))
+        ship.refresh_from_db()
+        self.assertEqual(ship.sender_name, 'Pedro Pérez')
+        self.assertEqual(ship.weight_kg, Decimal('6.00'))
+
+    def test_hub_and_spoke_branch_hierarchy_and_routing(self):
+        """
+        Verify Principal -> Primaria (Centro de Distribución / Acopio) -> Secundaria (Oficina Pequeña)
+        hierarchy, automatic Centro de Acopio flags, Hub & Spoke next-hop routing, and branch filters.
+        """
+        with tenant_context(self.org_a):
+            ccs = Branch.objects.create(
+                tenant=self.org_a, name='Principal CCS', code='HS-CCS',
+                branch_type='own', branch_level='principal', region='capital',
+                state='Distrito Capital', city='Caracas', address='Chacao',
+                location=Point(-66.8535, 10.4910, srid=4326),
+            )
+            bqto = Branch.objects.create(
+                tenant=self.org_a, name='Centro Distribución BQTO', code='HS-BQTO',
+                branch_type='own', branch_level='primary', region='centro_occidental',
+                parent_hub=ccs, state='Lara', city='Barquisimeto', address='Av. Lara',
+                location=Point(-69.3474, 10.0678, srid=4326),
+            )
+            sfe = Branch.objects.create(
+                tenant=self.org_a, name='Agencia San Felipe', code='HS-SFE',
+                branch_type='own', branch_level='secondary', region='centro_occidental',
+                parent_hub=bqto, state='Yaracuy', city='San Felipe', address='Av. Libertador',
+                location=Point(-68.7425, 10.3399, srid=4326),
+            )
+            bna = Branch.objects.create(
+                tenant=self.org_a, name='Centro Distribución Barcelona', code='HS-BNA',
+                branch_type='own', branch_level='primary', region='nor_oriental',
+                parent_hub=ccs, state='Anzoátegui', city='Barcelona', address='Av. Intercomunal',
+                location=Point(-64.6862, 10.1362, srid=4326),
+            )
+            mat = Branch.objects.create(
+                tenant=self.org_a, name='Agencia Maturín', code='HS-MAT',
+                branch_type='own', branch_level='secondary', region='nor_oriental',
+                parent_hub=bna, state='Monagas', city='Maturín', address='Av. Bolívar',
+                location=Point(-63.1832, 9.7457, srid=4326),
+            )
+
+        # Auto-enforced Centro de Acopio & Hub flags
+        self.assertTrue(ccs.is_hub)
+        self.assertTrue(ccs.is_collection_center)
+        self.assertTrue(bqto.is_collection_center)
+        self.assertFalse(sfe.is_collection_center)
+
+        # Hub & Spoke next-hop routing: San Felipe -> Barquisimeto -> Barcelona -> Maturín
+        self.assertEqual(sfe.get_recommended_next_hop(mat).id, bqto.id)
+        self.assertEqual(bqto.get_recommended_next_hop(mat).id, bna.id)
+        self.assertEqual(bna.get_recommended_next_hop(mat).id, mat.id)
+        self.assertIsNone(mat.get_recommended_next_hop(mat))
+
+        # SuperAdmin filtering on /branches/ by level & Centro de Acopio
+        sa = User.objects.create_superuser(username='sa_hub', password='Password123!', email='sahub@test.com', role='super_admin')
+        client = Client()
+        self.assertTrue(client.login(username='sa_hub', password='Password123!'))
+        session = client.session
+        session['active_tenant_id'] = self.org_a.id
+        session.save()
+
+        r_prim = client.get(reverse('logistics:branch_list') + '?level=primary')
+        self.assertEqual(r_prim.status_code, 200)
+        self.assertEqual({b.code for b in r_prim.context['branches']}, {'HS-BQTO', 'HS-BNA'})
+
+        r_acopio = client.get(reverse('logistics:branch_list') + '?level=acopio')
+        self.assertEqual(r_acopio.status_code, 200)
+        self.assertEqual({b.code for b in r_acopio.context['branches']}, {'HS-CCS', 'HS-BQTO', 'HS-BNA'})
+
+        # Public offices endpoint exposes branch_level & is_collection_center
+        r_pub = client.get(reverse('logistics:api_public_offices'))
+        self.assertEqual(r_pub.status_code, 200)
+        by_code = {o['code']: o for o in r_pub.json()['offices']}
+        self.assertEqual(by_code['HS-CCS']['branch_level'], 'principal')
+        self.assertTrue(by_code['HS-BQTO']['is_collection_center'])
+        self.assertEqual(by_code['HS-SFE']['branch_level'], 'secondary')
+
+    def test_secondary_same_state_60km_and_nearby_50km_hub_rules(self):
+        """
+        Verify strict Secondary dispatch & routing rules:
+        - Different state -> direct BLOCKED, routes to parent Centro de Acopio.
+        - Same state & > 60 km (Maracay -> San Casimiro) -> direct BLOCKED, routes to Centro de Acopio within <= 50 km of destination.
+        - Same state & <= 60 km with closer Centro de Acopio (<= 50 km of dest) -> recommends that Centro de Acopio.
+        - Same state & <= 60 km without closer Centro de Acopio -> direct ALLOWED.
+        """
+        with tenant_context(self.org_a):
+            # Centro de Acopio Primaria near San Casimiro (~32 km away)
+            hub_sjm = Branch.objects.create(
+                tenant=self.org_a, name='Agencia San Juan Hub', code='AR-HUB',
+                branch_type='own', branch_level='primary', region='los_llanos',
+                state='Guárico', city='San Juan', address='Av. Bolívar',
+                location=Point(-67.3538, 9.9115, srid=4326),
+            )
+            # Maracay (Aragua) -> San Casimiro (Aragua): ~68 km (> 60 km, same state!)
+            mcy = Branch.objects.create(
+                tenant=self.org_a, name='Agencia Maracay Test', code='AR-MCY',
+                branch_type='own', branch_level='secondary', region='central',
+                parent_hub=hub_sjm, state='Aragua', city='Maracay', address='Centro',
+                location=Point(-67.5958, 10.2469, srid=4326),
+            )
+            sancas = Branch.objects.create(
+                tenant=self.org_a, name='Agencia San Casimiro', code='AR-SCAS',
+                branch_type='own', branch_level='secondary', region='central',
+                parent_hub=hub_sjm, state='Aragua', city='San Casimiro', address='Centro',
+                location=Point(-67.0150, 10.0020, srid=4326),
+            )
+            # Turmero (Aragua): ~14 km from Maracay (same state, <= 60 km, no closer hub)
+            turm = Branch.objects.create(
+                tenant=self.org_a, name='Agencia Turmero', code='AR-TUR',
+                branch_type='own', branch_level='secondary', region='central',
+                parent_hub=hub_sjm, state='Aragua', city='Turmero', address='Centro',
+                location=Point(-67.4740, 10.2280, srid=4326),
+            )
+
+        # 1. Maracay -> San Casimiro (same state, > 60 km): direct BLOCKED, routed to hub_sjm (<= 50 km of San Casimiro)
+        eval_far = mcy.evaluate_hub_and_spoke_route(sancas)
+        self.assertFalse(eval_far['direct_allowed'])
+        self.assertGreater(eval_far['distance_km'], Decimal('60.00'))
+        self.assertEqual(eval_far['next_hop'].id, hub_sjm.id)
+        ok_far, err_far = mcy.validate_dispatch_target(sancas)
+        self.assertFalse(ok_far)
+        self.assertIn('60 km', err_far)
+
+        # 2. Maracay -> Turmero (same state, <= 60 km, hub_sjm is ~37 km > 14 km): direct ALLOWED
+        eval_near = mcy.evaluate_hub_and_spoke_route(turm)
+        self.assertTrue(eval_near['direct_allowed'])
+        self.assertTrue(eval_near['is_direct'])
+        self.assertEqual(eval_near['next_hop'].id, turm.id)
+        ok_near, _ = mcy.validate_dispatch_target(turm)
+        self.assertTrue(ok_near)
+
+        # 3. Different state (Maracay Aragua -> branch_a2 Distrito Capital): direct BLOCKED
+        ok_diff, err_diff = mcy.validate_dispatch_target(self.branch_a2)
+        self.assertFalse(ok_diff)
+        self.assertIn('mismo estado', err_diff)
+
+
+
+
+
 
 

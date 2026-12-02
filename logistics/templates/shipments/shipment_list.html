@@ -12,7 +12,7 @@
 
 {% block content %}
 <form method="get" class="card-elevation p-4 mb-5 flex flex-wrap items-center gap-3">
-  <input type="text" name="q" value="{{ q }}" placeholder="Buscar por guía (ej. EXP-00001), remitente, destinatario o dirección..." class="flex-1 min-w-[240px]" />
+  <input type="text" name="q" value="{{ q }}" placeholder="Buscar por guía (ej. EXP-00001), remitente, titular, cédula o dirección..." class="flex-1 min-w-[240px]" />
   <select name="status" class="w-52">
     <option value="">Todos los estados</option>
     {% for code, label in status_choices %}
@@ -28,7 +28,7 @@
       <thead class="bg-slate-50 text-xs uppercase text-slate-500">
         <tr>
           <th class="px-5 py-3">Guía</th>
-          <th class="px-4 py-3">Remitente → Destinatario</th>
+          <th class="px-4 py-3">Remitente → Titular / Destinatario</th>
           <th class="px-4 py-3">Ruta / Peso</th>
           <th class="px-4 py-3">Estado</th>
           <th class="px-4 py-3 text-right">Costo</th>
@@ -43,8 +43,12 @@
             <div class="text-[11px] text-slate-400">{{ s.get_service_level_display }}</div>
           </td>
           <td class="px-4 py-3.5">
-            <div class="font-medium text-slate-900">{{ s.sender_name }} → {{ s.recipient_name }}</div>
-            <div class="text-xs text-slate-500 truncate max-w-xs">{{ s.destination_address }}</div>
+            <div class="font-medium text-slate-900">
+              {{ s.sender_name }}{% if s.sender_document %} <span class="text-xs font-mono text-slate-500">({{ s.sender_document }})</span>{% endif %}
+              →
+              {{ s.recipient_name }}{% if s.recipient_document %} <span class="text-xs font-mono text-slate-500">({{ s.recipient_document }})</span>{% endif %}
+            </div>
+            <div class="text-xs text-slate-500 truncate max-w-md">{{ s.destination_address }}</div>
           </td>
           <td class="px-4 py-3.5 text-xs text-slate-600">
             <div>{{ s.distance_km }} km • {{ s.estimated_duration_min }} min</div>
@@ -57,10 +61,22 @@
             <div class="font-bold text-slate-900">{{ s.quoted_price|money:active_tenant.currency_symbol }}</div>
             <div class="text-[11px] text-emerald-700 font-semibold">{{ s.quoted_price_bs|money_bs }}</div>
           </td>
-          <td class="px-4 py-3.5 text-right whitespace-nowrap space-x-1.5">
-            <a href="{% url 'logistics:shipment_label_pdf' s.pk %}" target="_blank" title="Etiqueta PDF + QR" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-800">
-              <span class="material-symbols-outlined text-sm">qr_code_2</span>PDF
+          <td class="px-4 py-3.5 text-right whitespace-nowrap space-x-1">
+            {% if s.is_editable %}
+            <a href="{% url 'logistics:shipment_edit' s.pk %}" title="Editar paquete (solo en taquilla)" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-xs font-semibold text-amber-800">
+              <span class="material-symbols-outlined text-sm">edit</span>Editar
             </a>
+            {% endif %}
+            <a href="{% url 'logistics:shipment_label_pdf' s.pk %}" target="_blank" title="Etiqueta Guía PDF + QR" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-800">
+              <span class="material-symbols-outlined text-sm">qr_code_2</span>Guía
+            </a>
+            {% with inv=s.active_invoice %}
+            {% if inv %}
+            <a href="{% url 'logistics:invoice_pdf' inv.pk %}" target="_blank" title="Descargar Factura Fiscal {{ inv.invoice_number }}" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-xs font-semibold text-emerald-800">
+              <span class="material-symbols-outlined text-sm">receipt_long</span>Factura
+            </a>
+            {% endif %}
+            {% endwith %}
             <a href="{% url 'logistics:public_tracking_detail' s.tracking_code %}" target="_blank" title="Tracking Público" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-xs font-semibold text-sky-700">
               <span class="material-symbols-outlined text-sm">radar</span>Track
             </a>

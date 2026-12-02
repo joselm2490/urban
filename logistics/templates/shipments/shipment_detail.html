@@ -5,11 +5,25 @@
 {% block page_subtitle %}{{ shipment.sender_name }} → {{ shipment.recipient_name }} • {{ shipment.distance_km }} km ({{ shipment.estimated_duration_min }} min){% endblock %}
 
 {% block header_actions %}
-<a href="{% url 'logistics:shipment_label_pdf' shipment.pk %}" target="_blank" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-white text-sm font-semibold shadow" style="background: var(--color-primary);">
-  <span class="material-symbols-outlined text-lg">qr_code_2</span>Descargar Guía PDF + QR
+{% if shipment.is_editable %}
+<a href="{% url 'logistics:shipment_edit' shipment.pk %}" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-semibold shadow">
+  <span class="material-symbols-outlined text-lg">edit</span>Editar Paquete
 </a>
-<a href="{% url 'logistics:public_tracking_detail' shipment.tracking_code %}" target="_blank" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-sky-600 text-white text-sm font-semibold shadow hover:bg-sky-700">
-  <span class="material-symbols-outlined text-lg">radar</span>Ver Tracking Público
+{% else %}
+<span class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-100 text-slate-500 text-xs font-bold" title="Un paquete fuera de su fase inicial (Registrado en Taquilla) no puede modificarse">
+  <span class="material-symbols-outlined text-base">lock</span>Paquete Bloqueado
+</span>
+{% endif %}
+{% if active_invoice %}
+<a href="{% url 'logistics:invoice_pdf' active_invoice.pk %}" target="_blank" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow">
+  <span class="material-symbols-outlined text-lg">receipt_long</span>Factura PDF
+</a>
+{% endif %}
+<a href="{% url 'logistics:shipment_label_pdf' shipment.pk %}" target="_blank" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-white text-sm font-semibold shadow" style="background: var(--color-primary);">
+  <span class="material-symbols-outlined text-lg">qr_code_2</span>Guía PDF + QR
+</a>
+<a href="{% url 'logistics:public_tracking_detail' shipment.tracking_code %}" target="_blank" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-sky-600 text-white text-sm font-semibold shadow hover:bg-sky-700">
+  <span class="material-symbols-outlined text-lg">radar</span>Tracking
 </a>
 {% endblock %}
 
@@ -37,14 +51,74 @@
         {% endfor %}
       </div>
     </div>
+    {% if shipment.history_log %}
+    <div class="card-elevation p-5">
+      <h3 class="font-bold text-slate-900 mb-2 flex items-center gap-2 text-sm">
+        <span class="material-symbols-outlined text-base text-slate-500">history</span>Bitácora de Auditoría del Paquete
+      </h3>
+      <pre class="text-[11px] font-mono text-slate-700 bg-slate-50 border border-slate-200 rounded-xl p-3.5 whitespace-pre-wrap leading-relaxed max-h-52 overflow-y-auto">{{ shipment.history_log }}</pre>
+    </div>
+    {% endif %}
   </div>
 
   <div class="xl:col-span-5 space-y-6">
+    <!-- Fiscal Invoice Card -->
+    <div class="card-elevation p-5 space-y-3">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+        <h3 class="font-bold text-slate-900 flex items-center gap-1.5">
+          <span class="material-symbols-outlined text-emerald-600">receipt_long</span>Facturación Fiscal
+        </h3>
+        {% if active_invoice %}
+        <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full border {{ active_invoice.state|status_badge }}">{{ active_invoice.get_state_display }}</span>
+        {% endif %}
+      </div>
+      {% if active_invoice %}
+      <div class="flex items-center justify-between text-sm">
+        <div>
+          <a href="{% url 'logistics:invoice_detail' active_invoice.pk %}" class="font-extrabold text-slate-900 hover:text-primary">{{ active_invoice.invoice_number }}</a>
+          <div class="text-xs font-mono text-slate-500">Control: {{ active_invoice.control_number }}</div>
+          <div class="text-xs text-slate-500 mt-0.5">{{ active_invoice.client_name }} ({{ active_invoice.client_document|default:"S/D" }})</div>
+        </div>
+        <div class="text-right font-mono">
+          <div class="font-extrabold text-slate-900">{{ active_invoice.total_usd|money:active_tenant.currency_symbol }}</div>
+          <div class="text-xs font-bold text-emerald-700">{{ active_invoice.total_bs|money_bs }}</div>
+        </div>
+      </div>
+      <div class="flex flex-wrap gap-2 pt-1">
+        <a href="{% url 'logistics:invoice_detail' active_invoice.pk %}" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-xs font-bold text-sky-800">
+          <span class="material-symbols-outlined text-sm">visibility</span>Ver Factura y Trazabilidad
+        </a>
+        <a href="{% url 'logistics:invoice_pdf' active_invoice.pk %}" target="_blank" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-xs font-bold text-white">
+          <span class="material-symbols-outlined text-sm">picture_as_pdf</span>Descargar Factura PDF
+        </a>
+      </div>
+      {% if invoices|length > 1 %}
+      <div class="pt-2 border-t border-slate-100 text-xs text-slate-500">
+        Historial de documentos ({{ invoices|length }}):
+        {% for inv in invoices %}
+        <a href="{% url 'logistics:invoice_detail' inv.pk %}" class="inline-block mr-2 underline {% if inv.is_cancelled %}text-rose-600 line-through{% else %}text-sky-700 font-semibold{% endif %}">{{ inv.invoice_number }}</a>
+        {% endfor %}
+      </div>
+      {% endif %}
+      {% else %}
+      <p class="text-xs text-slate-500">Este envío aún no tiene factura emitida.</p>
+      {% endif %}
+    </div>
     <div class="card-elevation p-5 space-y-3">
       <h3 class="font-bold text-slate-900 border-b border-slate-100 pb-2">Resumen del Envío</h3>
       <div class="grid grid-cols-2 gap-3 text-sm">
-        <div><span class="text-xs text-slate-400 block">Remitente</span><strong>{{ shipment.sender_name }}</strong><div class="text-xs text-slate-500">{{ shipment.sender_phone }}</div></div>
-        <div><span class="text-xs text-slate-400 block">Destinatario</span><strong>{{ shipment.recipient_name }}</strong><div class="text-xs text-slate-500">{{ shipment.recipient_phone }}</div></div>
+        <div>
+          <span class="text-xs text-slate-400 block">Remitente</span>
+          <strong>{{ shipment.sender_name }}</strong>
+          {% if shipment.sender_document %}<div class="text-xs font-mono text-slate-600">C.I.: {{ shipment.sender_document }}</div>{% endif %}
+          <div class="text-xs text-slate-500">{{ shipment.sender_phone }}</div>
+        </div>
+        <div>
+          <span class="text-xs text-slate-400 block">Titular / Destinatario</span>
+          <strong>{{ shipment.recipient_name }}</strong>
+          {% if shipment.recipient_document %}<div class="text-xs font-mono text-slate-600">C.I.: {{ shipment.recipient_document }}</div>{% endif %}
+          <div class="text-xs text-slate-500">{{ shipment.recipient_phone }}</div>
+        </div>
         <div><span class="text-xs text-slate-400 block">Peso / Servicio</span><strong>{{ shipment.weight_kg }} kg • {{ shipment.get_service_level_display }}</strong></div>
         <div>
           <span class="text-xs text-slate-400 block">Costo Cotizado (USD / Bs.)</span>
@@ -140,10 +214,6 @@
     new maplibregl.Marker({ element: UrbanMap.makePinEl('Destino') })
       .setLngLat([Number(last[1]), Number(last[0])])
       .setPopup(new maplibregl.Popup({ offset: 18 }).setHTML('<strong>Destino</strong>'))
-      .addTo(map);
-    new maplibregl.Marker({ element: UrbanMap.makeVehicleEl('#36d3a5') })
-      .setLngLat([Number("{{ shipment.current_lng|default:-66.879|stringformat:'.6f' }}"), Number("{{ shipment.current_lat|default:10.488|stringformat:'.6f' }}")])
-      .setPopup(new maplibregl.Popup({ offset: 20 }).setHTML('<strong>Posición actual</strong>'))
       .addTo(map);
   }
 

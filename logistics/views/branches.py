@@ -1,28 +1,559 @@
+from decimal import Decimal
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.db import transaction
+from django.db.models import Count, Q
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+from django.utils import timezone
 from logistics.decorators import requires_role, tenant_required
 from logistics.forms import BranchForm
-from logistics.models import Branch
+from logistics.models import Branch, DeliveryRoute, Shipment, ShipmentEvent, User, Vehicle
 from logistics.services.pricing import find_nearest_branch
+from logistics.utils.audit_utils import append_history_log
+from logistics.utils.decimal_utils import q2
+
+
+def _is_branch_restricted_employee(user) -> bool:
+    """True when a non-superadmin user (Gerente or Taquilla) is bound to a specific branch."""
+    return bool(
+        user
+        and user.is_authenticated
+        and not user.is_super_admin
+        and user.role in ('company_admin', 'dispatcher')
+        and user.branch_id
+    )
+
+
+def _enforce_branch_access(request, branch):
+    """Ensure a branch-bound dispatcher can only operate inside their own assigned branch."""
+    if _is_branch_restricted_employee(request.user) and request.user.branch_id != branch.id:
+        messages.warning(
+            request,
+            f"Tu cuenta pertenece a {request.user.branch.name}. Solo puedes operar en tu sucursal asignada.",
+        )
+        return redirect('logistics:branch_portal', pk=request.user.branch_id)
+    return None
 
 
 @login_required
 @tenant_required
-@requires_role('company_admin')
+@requires_role('company_admin', 'dispatcher')
+def my_branch_redirect_view(request):
+    """Redirect operator/admin to their assigned branch system, or the first active branch."""
+    if request.user.branch_id:
+        branch = Branch.objects.filter(pk=request.user.branch_id, active=True).first()
+        if branch:
+            return redirect('logistics:branch_portal', pk=branch.pk)
+    first_branch = Branch.objects.filter(active=True).order_by('-is_hub', 'id').first()
+    if first_branch:
+        return redirect('logistics:branch_portal', pk=first_branch.pk)
+    messages.warning(request, 'No hay sucursales activas configuradas aún.')
+    return redirect('logistics:dashboard')
+
+
+@login_required
+@tenant_required
+@requires_role('company_admin', 'dispatcher')
+def branch_portal_view(request, pk):
+    """
+    Dedicated per-branch operational system:
+    - Paquetes Recibidos (Destino Final: disponibles para retiro, en camino, entregados)
+    - Paquetes Recibidos Temporal (Relevo / Transbordo en custodia)
+    - Paquetes Enviados (originados en esta sucursal)
+    - Empleados y Conductores propios de la sucursal (User.branch == branch)
+    - Vehículos propios de la sucursal (Vehicle.home_branch == branch)
+    """
+    branch = get_object_or_404(Branch.objects.select_related('parent_hub'), pk=pk)
+    denied = _enforce_branch_access(request, branch)
+    if denied:
+        return denied
+
+    can_switch_branches = bool(request.user.is_super_admin)
+    all_branches = list(
+        Branch.objects.select_related('parent_hub')
+        .filter(active=True)
+        .order_by('-is_hub', 'branch_level', 'region', 'city', 'name')
+    )
+    other_branches = [b for b in all_branches if b.id != branch.id]
+    child_branches = [b for b in all_branches if b.parent_hub_id == branch.id]
+    active_tab = request.GET.get('tab', 'received').strip() or 'received'
+
+    base_qs = Shipment.objects.select_related(
+        'origin_branch', 'destination_branch', 'destination_branch__parent_hub',
+        'current_branch', 'assigned_driver', 'assigned_vehicle',
+    ).prefetch_related('invoices')
+
+    # 1. Paquetes Recibidos (Destino Final = esta sucursal)
+    received_shipments = list(
+        base_qs.filter(destination_branch=branch).order_by('-write_date')
+    )
+    ready_pickup_count = sum(1 for s in received_shipments if s.status == 'at_destination_branch')
+    incoming_dest_count = sum(
+        1 for s in received_shipments
+        if s.status in ('created', 'assigned', 'in_transit', 'at_relay_branch', 'out_for_delivery')
+    )
+    delivered_dest_count = sum(1 for s in received_shipments if s.status == 'delivered')
+
+    # 2. Paquetes Recibidos Temporal (Relevo / Transbordo en esta sucursal)
+    relay_shipments = list(
+        base_qs.filter(current_branch=branch)
+        .filter(
+            Q(status='at_relay_branch')
+            | (~Q(destination_branch=branch) & ~Q(origin_branch=branch))
+        )
+        .exclude(status__in=['delivered', 'cancelled'])
+        .order_by('-write_date')
+    )
+
+    # 3. Paquetes Enviados (Originados desde esta sucursal)
+    sent_shipments = list(
+        base_qs.filter(origin_branch=branch).order_by('-create_date')
+    )
+    sent_pending_dispatch = sum(
+        1 for s in sent_shipments if s.status in ('created', 'assigned')
+    )
+
+    # 4. Todos los Empleados asociados a esta sucursal (Operadores, Conductores, Encargados)
+    branch_employees = list(
+        User.objects.filter(tenant=request.tenant, branch=branch, is_active=True)
+        .annotate(
+            active_shipments_count=Count(
+                'assigned_shipments',
+                filter=Q(assigned_shipments__status__in=['assigned', 'in_transit', 'out_for_delivery']),
+            )
+        )
+        .order_by('role', 'first_name', 'username')
+    )
+    branch_drivers = [u for u in branch_employees if u.role == 'driver']
+    branch_dispatchers_count = sum(1 for u in branch_employees if u.role != 'driver')
+
+    # 5. Vehículos de esta sucursal
+    branch_vehicles = list(
+        Vehicle.objects.select_related('assigned_driver')
+        .filter(home_branch=branch, active=True)
+        .order_by('plate')
+    )
+
+    # 6. Rutas originadas en esta sucursal
+    branch_routes = list(
+        DeliveryRoute.objects.select_related('driver', 'vehicle')
+        .filter(origin_branch=branch)
+        .order_by('-route_date', '-id')[:6]
+    )
+
+    # Only suggest incoming shipments destined to THIS branch in the quick datalist (never leak other branches' private packages)
+    receivable_shipments = list(
+        base_qs.filter(destination_branch=branch)
+        .exclude(status__in=['at_destination_branch', 'delivered', 'cancelled'])
+        .order_by('-write_date')[:30]
+    )
+
+    # Attach Hub & Spoke recommended next hop & explanation to sent and relay shipments
+    for s in relay_shipments:
+        eval_info = branch.evaluate_hub_and_spoke_route(s.destination_branch)
+        s.recommended_next_hop = eval_info['next_hop']
+        s.routing_reason = eval_info['reason']
+    for s in sent_shipments:
+        eval_info = branch.evaluate_hub_and_spoke_route(s.destination_branch)
+        s.recommended_next_hop = eval_info['next_hop']
+        s.routing_reason = eval_info['reason']
+
+    return render(request, 'branches/branch_portal.html', {
+        'branch': branch,
+        'child_branches': child_branches,
+        'can_switch_branches': can_switch_branches,
+        'all_branches': all_branches,
+        'other_branches': other_branches,
+        'active_tab': active_tab,
+        'received_shipments': received_shipments,
+        'ready_pickup_count': ready_pickup_count,
+        'incoming_dest_count': incoming_dest_count,
+        'delivered_dest_count': delivered_dest_count,
+        'relay_shipments': relay_shipments,
+        'sent_shipments': sent_shipments,
+        'sent_pending_dispatch': sent_pending_dispatch,
+        'branch_employees': branch_employees,
+        'branch_drivers': branch_drivers,
+        'branch_dispatchers_count': branch_dispatchers_count,
+        'branch_vehicles': branch_vehicles,
+        'branch_routes': branch_routes,
+        'receivable_shipments': receivable_shipments,
+        'vehicle_type_choices': Vehicle.VEHICLE_TYPE_CHOICES,
+    })
+
+
+@login_required
+@tenant_required
+@requires_role('company_admin', 'dispatcher')
+def branch_receive_shipment_view(request, pk):
+    """Register incoming arrival of a shipment at `branch` (either as final destination or temporary relay)."""
+    branch = get_object_or_404(Branch, pk=pk)
+    denied = _enforce_branch_access(request, branch)
+    if denied:
+        return denied
+    if request.method != 'POST':
+        return redirect('logistics:branch_portal', pk=branch.pk)
+
+    tracking_code = (request.POST.get('tracking_code') or '').strip().upper()
+    receive_mode = (request.POST.get('receive_mode') or 'auto').strip()
+    note = (request.POST.get('note') or '').strip()
+
+    shipment = Shipment.objects.select_related('origin_branch', 'destination_branch').filter(
+        tracking_code__iexact=tracking_code
+    ).first()
+    if not shipment:
+        messages.error(request, f"No se encontró la guía '{tracking_code}' en esta empresa.")
+        return redirect('logistics:branch_portal', pk=branch.pk)
+
+    if shipment.status in ('delivered', 'cancelled'):
+        messages.warning(request, f"La guía {shipment.tracking_code} ya se encuentra {shipment.get_status_display()}.")
+        return redirect('logistics:branch_portal', pk=branch.pk)
+
+    is_final_dest = (
+        receive_mode == 'final'
+        or (receive_mode == 'auto' and shipment.destination_branch_id == branch.id)
+    )
+
+    with transaction.atomic():
+        shipment.current_branch = branch
+        if branch.location:
+            shipment.current_location = branch.location
+
+        if is_final_dest:
+            shipment.status = 'at_destination_branch'
+            shipment.remaining_distance_km = Decimal('0.00')
+            shipment.remaining_eta_min = 0
+            ev_title = f"Recibido en oficina destino: {branch.name}"
+            ev_desc = note or f"Paquete disponible para retiro en taquilla de {branch.name} ({branch.city})."
+            tab = 'received'
+            ok_msg = f"Guía {shipment.tracking_code} recibida en {branch.name} — Disponible para retiro del titular."
+        else:
+            shipment.status = 'at_relay_branch'
+            dest_lbl = shipment.destination_branch.name if shipment.destination_branch else shipment.destination_address
+            ev_title = f"Recepción temporal (Relevo) en {branch.name}"
+            ev_desc = note or f"Paquete en custodia temporal en {branch.name} ({branch.city}) esperando relevo hacia {dest_lbl}."
+            tab = 'relay'
+            ok_msg = f"Guía {shipment.tracking_code} ingresada como Relevo Temporal en {branch.name}."
+
+        shipment.history_log = append_history_log(shipment.history_log, ev_title, request.user)
+        shipment.save()
+
+        ShipmentEvent.objects.create(
+            tenant=request.tenant,
+            shipment=shipment,
+            status=shipment.status,
+            title=ev_title,
+            description=ev_desc,
+            location=branch.location or shipment.current_location or shipment.origin_location,
+            location_label=f"{branch.name} ({branch.city})",
+            create_by=request.user,
+        )
+
+    messages.success(request, ok_msg)
+    return redirect(f"{reverse('logistics:branch_portal', args=[branch.pk])}?tab={tab}")
+
+
+@login_required
+@tenant_required
+@requires_role('company_admin', 'dispatcher')
+def branch_dispatch_shipment_view(request, pk, shipment_pk):
+    """Dispatch a sent or temporary-relay package from `branch` using one of this branch's drivers & vehicles."""
+    branch = get_object_or_404(Branch, pk=pk)
+    denied = _enforce_branch_access(request, branch)
+    if denied:
+        return denied
+    shipment = get_object_or_404(Shipment, pk=shipment_pk)
+    if request.method != 'POST':
+        return redirect('logistics:branch_portal', pk=branch.pk)
+
+    driver_id = (request.POST.get('driver_id') or '').strip()
+    vehicle_id = (request.POST.get('vehicle_id') or '').strip()
+    next_branch_id = (request.POST.get('next_branch_id') or '').strip()
+    note = (request.POST.get('note') or '').strip()
+
+    driver = (
+        User.objects.filter(pk=int(driver_id), tenant=request.tenant, role='driver', branch=branch).first()
+        if driver_id.isdigit()
+        else None
+    )
+    vehicle = (
+        Vehicle.objects.filter(pk=int(vehicle_id), home_branch=branch).first()
+        if vehicle_id.isdigit()
+        else None
+    )
+    next_branch = (
+        Branch.objects.filter(pk=int(next_branch_id), active=True).first()
+        if next_branch_id.isdigit()
+        else None
+    )
+
+    is_direct_to_dest = (
+        next_branch is None
+        or (shipment.destination_branch_id and next_branch.id == shipment.destination_branch_id)
+    )
+    effective_target = shipment.destination_branch if (is_direct_to_dest and shipment.destination_branch) else next_branch
+    if effective_target:
+        allowed, err_msg = branch.validate_dispatch_target(effective_target)
+        if not allowed:
+            messages.error(request, err_msg)
+            tab = request.POST.get('return_tab') or 'sent'
+            return redirect(f"{reverse('logistics:branch_portal', args=[branch.pk])}?tab={tab}")
+
+    target_label = (
+        shipment.destination_branch.name
+        if (is_direct_to_dest and shipment.destination_branch)
+        else (next_branch.name if next_branch else shipment.destination_address)
+    )
+
+    with transaction.atomic():
+        shipment.assigned_driver = driver or shipment.assigned_driver
+        shipment.assigned_vehicle = vehicle or shipment.assigned_vehicle
+        shipment.current_branch = None
+        shipment.status = 'out_for_delivery' if is_direct_to_dest else 'in_transit'
+        if branch.location:
+            shipment.current_location = branch.location
+        ev_title = (
+            f"Despachado desde {branch.name} hacia destino ({target_label})"
+            if is_direct_to_dest
+            else f"Relevo despachado desde {branch.name} hacia {target_label}"
+        )
+        driver_txt = driver.display_name if driver else 'conductor de sucursal'
+        veh_txt = f" • Vehículo {vehicle.plate}" if vehicle else ''
+        ev_desc = note or f"Unidad a cargo de {driver_txt}{veh_txt}."
+        shipment.history_log = append_history_log(shipment.history_log, ev_title, request.user)
+        shipment.save()
+
+        if vehicle:
+            vehicle.status = 'on_route'
+            vehicle.save(update_fields=['status', 'write_date'])
+
+        ShipmentEvent.objects.create(
+            tenant=request.tenant,
+            shipment=shipment,
+            status=shipment.status,
+            title=ev_title,
+            description=ev_desc,
+            location=branch.location or shipment.origin_location,
+            location_label=f"{branch.name} ({branch.city})",
+            create_by=request.user,
+        )
+
+    messages.success(request, f"Guía {shipment.tracking_code} despachada desde {branch.name} hacia {target_label}.")
+    tab = request.POST.get('return_tab') or 'sent'
+    return redirect(f"{reverse('logistics:branch_portal', args=[branch.pk])}?tab={tab}")
+
+
+@login_required
+@tenant_required
+@requires_role('company_admin', 'dispatcher')
+def branch_deliver_shipment_view(request, pk, shipment_pk):
+    """Mark a package received at `branch` as picked up / delivered to the recipient at counter."""
+    branch = get_object_or_404(Branch, pk=pk)
+    denied = _enforce_branch_access(request, branch)
+    if denied:
+        return denied
+    shipment = get_object_or_404(Shipment, pk=shipment_pk, destination_branch=branch)
+    if request.method != 'POST':
+        return redirect('logistics:branch_portal', pk=branch.pk)
+
+    received_by = (request.POST.get('received_by_name') or '').strip() or shipment.recipient_name
+    note = (request.POST.get('note') or '').strip()
+
+    with transaction.atomic():
+        shipment.status = 'delivered'
+        shipment.current_branch = branch
+        shipment.delivered_at = timezone.now()
+        shipment.received_by_name = received_by
+        shipment.delivery_notes = note or f"Retirado en taquilla de {branch.name}."
+        shipment.remaining_distance_km = Decimal('0.00')
+        shipment.remaining_eta_min = 0
+        if branch.location:
+            shipment.current_location = branch.location
+        shipment.history_log = append_history_log(
+            shipment.history_log,
+            f"Entregado en oficina {branch.name} a {received_by}",
+            request.user,
+        )
+        shipment.save()
+
+        ShipmentEvent.objects.create(
+            tenant=request.tenant,
+            shipment=shipment,
+            status='delivered',
+            title=f"Entregado al titular en {branch.name}",
+            description=f"Retirado por {received_by} (C.I.: {shipment.recipient_document or 'verificada'}). {note}".strip(),
+            location=branch.location or shipment.destination_location,
+            location_label=f"{branch.name} ({branch.city})",
+            create_by=request.user,
+        )
+
+        # If shipment had a pending (COD) invoice, mark it paid upon delivery in counter
+        pending_inv = shipment.invoices.filter(state='draft').order_by('-create_date').first()
+        if pending_inv:
+            from logistics.services.invoicing import mark_invoice_paid
+            mark_invoice_paid(
+                pending_inv,
+                request.user,
+                note=f"Cobro COD confirmado al entregar encomienda en {branch.name} a {received_by}.",
+            )
+
+    messages.success(request, f"Guía {shipment.tracking_code} marcada como Entregada en {branch.name}.")
+    return redirect(f"{reverse('logistics:branch_portal', args=[branch.pk])}?tab=received")
+
+
+@login_required
+@tenant_required
+@requires_role('company_admin', 'dispatcher')
+def branch_add_driver_view(request, pk):
+    """Quickly register a new branch employee (driver or dispatcher) bound directly to `branch`."""
+    branch = get_object_or_404(Branch, pk=pk)
+    denied = _enforce_branch_access(request, branch)
+    if denied:
+        return denied
+    if request.method != 'POST':
+        return redirect(f"{reverse('logistics:branch_portal', args=[branch.pk])}?tab=drivers")
+
+    first_name = (request.POST.get('first_name') or '').strip()
+    last_name = (request.POST.get('last_name') or '').strip()
+    username = (request.POST.get('username') or '').strip().lower()
+    phone = (request.POST.get('phone') or '').strip()
+    role = (request.POST.get('role') or 'driver').strip()
+    if role not in ('driver', 'dispatcher'):
+        role = 'driver'
+    password = (request.POST.get('password') or '').strip() or 'Demo1234!'
+
+    if not username or not first_name:
+        messages.error(request, 'Debes indicar al menos el nombre y usuario del empleado.')
+        return redirect(f"{reverse('logistics:branch_portal', args=[branch.pk])}?tab=drivers")
+
+    if User.objects.filter(username=username).exists():
+        messages.error(request, f"El usuario '{username}' ya existe. Elige otro nombre de usuario.")
+        return redirect(f"{reverse('logistics:branch_portal', args=[branch.pk])}?tab=drivers")
+
+    employee = User.objects.create_user(
+        username=username,
+        password=password,
+        first_name=first_name,
+        last_name=last_name,
+        phone=phone,
+        email=f"{username}@urban.logistica",
+        tenant=request.tenant,
+        role=role,
+        branch=branch,
+        is_active=True,
+    )
+    messages.success(request, f"{employee.role_display} {employee.display_name} registrado en {branch.name}.")
+    return redirect(f"{reverse('logistics:branch_portal', args=[branch.pk])}?tab=drivers")
+
+
+@login_required
+@tenant_required
+@requires_role('company_admin', 'dispatcher')
+def branch_add_vehicle_view(request, pk):
+    """Quickly register a new fleet vehicle assigned directly to `branch`."""
+    branch = get_object_or_404(Branch, pk=pk)
+    denied = _enforce_branch_access(request, branch)
+    if denied:
+        return denied
+    if request.method != 'POST':
+        return redirect(f"{reverse('logistics:branch_portal', args=[branch.pk])}?tab=vehicles")
+
+    plate = (request.POST.get('plate') or '').strip().upper()
+    brand_model = (request.POST.get('brand_model') or '').strip()
+    vehicle_type = (request.POST.get('vehicle_type') or 'van').strip()
+    max_capacity = q2(request.POST.get('max_capacity_kg') or '800.00')
+    driver_id = (request.POST.get('assigned_driver') or '').strip()
+
+    if not plate or not brand_model:
+        messages.error(request, 'Debes indicar la placa y marca/modelo del vehículo.')
+        return redirect(f"{reverse('logistics:branch_portal', args=[branch.pk])}?tab=vehicles")
+
+    if Vehicle.objects.filter(plate__iexact=plate).exists():
+        messages.error(request, f"Ya existe un vehículo registrado con la placa {plate}.")
+        return redirect(f"{reverse('logistics:branch_portal', args=[branch.pk])}?tab=vehicles")
+
+    driver = (
+        User.objects.filter(pk=int(driver_id), tenant=request.tenant, role='driver', branch=branch).first()
+        if driver_id.isdigit()
+        else None
+    )
+
+    vehicle = Vehicle.objects.create(
+        tenant=request.tenant,
+        plate=plate,
+        brand_model=brand_model,
+        vehicle_type=vehicle_type,
+        max_capacity_kg=max_capacity,
+        home_branch=branch,
+        assigned_driver=driver,
+        status='available',
+        current_location=branch.location,
+        active=True,
+    )
+    messages.success(request, f"Vehículo {vehicle.plate} ({vehicle.brand_model}) asignado a {branch.name}.")
+    return redirect(f"{reverse('logistics:branch_portal', args=[branch.pk])}?tab=vehicles")
+
+
+@login_required
+@tenant_required
+@requires_role('company_admin', 'dispatcher')
 def branch_list_view(request):
-    branches = list(Branch.objects.all())
+    if not request.user.is_super_admin:
+        if request.user.branch_id:
+            return redirect('logistics:branch_portal', pk=request.user.branch_id)
+        messages.error(request, 'Solo el Administrador Principal puede gestionar todas las sucursales.')
+        return redirect('logistics:dashboard')
+
+    all_qs = Branch.objects.select_related('parent_hub').annotate(
+        children_count=Count('child_branches', filter=Q(child_branches__active=True), distinct=True),
+    )
+    all_branches_list = list(all_qs)
+    principal_count = sum(1 for b in all_branches_list if b.branch_level == 'principal')
+    primary_count = sum(1 for b in all_branches_list if b.branch_level == 'primary')
+    secondary_count = sum(1 for b in all_branches_list if b.branch_level == 'secondary')
+    acopio_count = sum(1 for b in all_branches_list if b.is_collection_center)
+
+    level_filter = (request.GET.get('level') or '').strip()
+    region_filter = (request.GET.get('region') or '').strip()
+    q = (request.GET.get('q') or '').strip()
+
+    filtered = all_qs
+    if level_filter == 'acopio':
+        filtered = filtered.filter(is_collection_center=True)
+    elif level_filter in ('principal', 'primary', 'secondary'):
+        filtered = filtered.filter(branch_level=level_filter)
+    if region_filter:
+        filtered = filtered.filter(region=region_filter)
+    if q:
+        filtered = filtered.filter(
+            Q(name__icontains=q) | Q(code__icontains=q) | Q(city__icontains=q) | Q(state__icontains=q)
+        )
+
+    level_order = {'principal': 0, 'primary': 1, 'secondary': 2}
+    branches = sorted(
+        list(filtered),
+        key=lambda b: (level_order.get(b.branch_level, 9), b.region, b.state, b.city, b.name),
+    )
+
     branches_geo = [
         {
             'id': b.id,
             'name': b.name,
             'code': b.code,
             'city': b.city,
+            'state': b.state,
             'address': b.address,
             'lat': b.latitude,
             'lng': b.longitude,
             'is_hub': b.is_hub,
+            'branch_level': b.branch_level,
+            'branch_level_display': b.get_branch_level_display(),
+            'is_collection_center': b.is_collection_center,
+            'region_display': b.get_region_display(),
+            'parent_hub_name': b.parent_hub.name if b.parent_hub else '',
+            'is_franchise': b.is_franchise,
             'active': b.active,
         }
         for b in branches if b.latitude and b.longitude
@@ -30,39 +561,104 @@ def branch_list_view(request):
     return render(request, 'branches/branch_list.html', {
         'branches': branches,
         'branches_geo': branches_geo,
+        'total_count': len(all_branches_list),
+        'principal_count': principal_count,
+        'primary_count': primary_count,
+        'secondary_count': secondary_count,
+        'acopio_count': acopio_count,
+        'level_filter': level_filter,
+        'region_filter': region_filter,
+        'q': q,
+        'region_choices': Branch.REGION_CHOICES,
+    })
+
+
+@login_required
+@requires_role('super_admin')
+def branch_affiliates_view(request):
+    """
+    Manage URBAN Network Branches clearly split between:
+    - Sucursales Propias (branch_type='own')
+    - Sucursales Afiliadas / Agentes Franquiciados (branch_type='franchise') connected to URBAN traceability.
+    """
+    from logistics.models import Organization
+    tenant = getattr(request, 'tenant', None)
+    if tenant is None and request.user.is_super_admin:
+        tenant = (
+            Organization.objects.filter(organization_type='urban_network').order_by('id').first()
+            or Organization.objects.filter(active=True).order_by('id').first()
+        )
+        if tenant:
+            request.session['active_tenant_id'] = tenant.id
+            request.tenant = tenant
+
+    if not tenant:
+        messages.warning(request, 'No hay una red operativa activa configurada.')
+        return redirect('logistics:dashboard')
+
+    qs = (
+        Branch.all_objects.filter(tenant=tenant)
+        .annotate(
+            sent_count=Count('origin_shipments', distinct=True),
+            received_count=Count('destination_shipments', distinct=True),
+            staff_count=Count('staff', filter=Q(staff__is_active=True), distinct=True),
+            vehicles_count=Count('vehicles', filter=Q(vehicles__active=True), distinct=True),
+        )
+        .order_by('-is_hub', 'city', 'name')
+    )
+    franchise_branches = list(qs.filter(branch_type='franchise'))
+    own_branches = list(qs.filter(branch_type='own'))
+    total_franchise_fees = sum((b.franchise_monthly_fee for b in franchise_branches if b.active), Decimal('0.00'))
+
+    return render(request, 'branches/branch_affiliates.html', {
+        'network_org': tenant,
+        'franchise_branches': franchise_branches,
+        'own_branches': own_branches,
+        'total_franchise_fees': total_franchise_fees,
     })
 
 
 @login_required
 @tenant_required
-@requires_role('company_admin')
+@requires_role('super_admin')
 def branch_create_view(request):
+    initial = {}
+    pre_type = (request.GET.get('branch_type') or '').strip()
+    if pre_type in ('own', 'franchise'):
+        initial['branch_type'] = pre_type
     if request.method == 'POST':
-        form = BranchForm(request.POST)
+        form = BranchForm(request.POST, tenant=request.tenant)
         if form.is_valid():
             branch = form.save(commit=False)
             branch.tenant = request.tenant
             branch.save()
-            messages.success(request, f"Sucursal '{branch.name}' creada con coordenadas PostGIS.")
+            kind_lbl = 'Sucursal Afiliada (Franquicia)' if branch.is_franchise else 'Sucursal Propia'
+            messages.success(request, f"{kind_lbl} '{branch.name}' creada y conectada a la red operativa.")
+            if branch.is_franchise:
+                return redirect('logistics:branch_affiliates')
             return redirect('logistics:branch_list')
     else:
-        form = BranchForm()
-    return render(request, 'branches/branch_form.html', {'form': form, 'is_edit': False})
+        form = BranchForm(initial=initial, tenant=request.tenant)
+    return render(request, 'branches/branch_form.html', {
+        'form': form,
+        'is_edit': False,
+        'is_franchise_flow': pre_type == 'franchise',
+    })
 
 
 @login_required
 @tenant_required
-@requires_role('company_admin')
+@requires_role('super_admin')
 def branch_update_view(request, pk):
     branch = get_object_or_404(Branch, pk=pk)
     if request.method == 'POST':
-        form = BranchForm(request.POST, instance=branch)
+        form = BranchForm(request.POST, instance=branch, tenant=request.tenant)
         if form.is_valid():
             form.save()
             messages.success(request, f"Sucursal '{branch.name}' actualizada.")
             return redirect('logistics:branch_list')
     else:
-        form = BranchForm(instance=branch)
+        form = BranchForm(instance=branch, tenant=request.tenant)
     return render(request, 'branches/branch_form.html', {'form': form, 'branch': branch, 'is_edit': True})
 
 
