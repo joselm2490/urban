@@ -5,11 +5,13 @@ from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from logistics.decorators import requires_role, tenant_required
-from logistics.models import Branch, Shipment, ShipmentLeg, User, Vehicle
+from logistics.models import Branch, DispatchManifest, Shipment, ShipmentLeg, User, Vehicle
 from logistics.services.custody import (
+    create_dispatch_manifest,
     dispatch_shipment_leg,
     recommend_next_hop_for_shipment,
     warehouse_inspect_and_receive,
+    warehouse_receive_manifest,
 )
 
 
@@ -81,7 +83,7 @@ def warehouse_portal_view(request, pk=None):
     base_qs = Shipment.objects.select_related(
         'origin_branch', 'destination_branch', 'current_branch',
         'target_branch', 'assigned_driver', 'assigned_vehicle',
-    ).prefetch_related('legs__from_branch', 'legs__to_branch', 'legs__driver', 'legs__received_by')
+    ).prefetch_related('legs__from_branch', 'legs__to_branch', 'legs__driver', 'legs__received_by', 'pieces')
 
     # 1. INCOMING TO THIS WAREHOUSE (awaiting Depositario inspection & signature)
     incoming_shipments = list(
@@ -99,6 +101,14 @@ def warehouse_portal_view(request, pk=None):
         1 for s in incoming_shipments if s.active_leg and s.active_leg.status == 'driver_arrived'
     )
 
+    # Exclude shipments already queued in a pending_driver_check manifest
+    queued_manifest_ship_ids = set(
+        ShipmentLeg.objects.filter(
+            from_branch=branch,
+            status='pending_driver_check',
+        ).values_list('shipment_id', flat=True)
+    )
+
     # 2. IN WAREHOUSE CUSTODY FOR TRANSSHIPMENT (Relevo / Transbordo)
     relay_custody_shipments = list(
         base_qs.filter(current_branch=branch)
@@ -107,6 +117,7 @@ def warehouse_portal_view(request, pk=None):
             | (~Q(destination_branch=branch) & ~Q(origin_branch=branch))
         )
         .exclude(status__in=['delivered', 'cancelled', 'returned_to_origin'])
+        .exclude(pk__in=queued_manifest_ship_ids)
         .order_by('-write_date')
     )
     for s in relay_custody_shipments:
@@ -120,7 +131,9 @@ def warehouse_portal_view(request, pk=None):
         base_qs.filter(
             origin_branch=branch,
             status__in=['created', 'assigned'],
-        ).order_by('-create_date')
+        )
+        .exclude(pk__in=queued_manifest_ship_ids)
+        .order_by('-create_date')
     )
     for s in origin_pending_shipments:
         rec = recommend_next_hop_for_shipment(branch, s.destination_branch)
@@ -139,9 +152,27 @@ def warehouse_portal_view(request, pk=None):
             'shipment', 'from_branch', 'to_branch', 'driver', 'vehicle', 'received_by'
         )
         .filter(to_branch=branch)
-        .exclude(status__in=['in_transit', 'driver_arrived'])
+        .exclude(status__in=['pending_driver_check', 'in_transit', 'driver_arrived'])
         .order_by('-received_at', '-write_date')[:25]
     )
+
+    # 6. BATCH DISPATCH MANIFESTS (Incoming to verify & Outgoing organized here)
+    manifest_qs = DispatchManifest.objects.select_related(
+        'from_branch', 'to_branch', 'driver', 'vehicle', 'created_by', 'received_by'
+    ).prefetch_related('legs__shipment__destination_branch', 'legs__shipment__pieces')
+
+    incoming_manifests = list(
+        manifest_qs.filter(to_branch=branch, status__in=['in_transit', 'driver_arrived']).order_by('-driver_arrived_at', '-create_date')
+    )
+    outgoing_manifests = list(
+        manifest_qs.filter(from_branch=branch, status__in=['pending_driver_check', 'in_transit', 'driver_arrived']).order_by('-create_date')
+    )
+    completed_manifests = list(
+        manifest_qs.filter(Q(from_branch=branch) | Q(to_branch=branch), status__in=['completed', 'completed_with_issues']).order_by('-received_at', '-write_date')[:15]
+    )
+
+    # Combined dispatchable pool for batch manifest builder (relay + origin)
+    dispatchable_pool = relay_custody_shipments + origin_pending_shipments
 
     return render(request, 'warehouse/warehouse_portal.html', {
         'branch': branch,
@@ -153,6 +184,10 @@ def warehouse_portal_view(request, pk=None):
         'dock_arrived_count': dock_arrived_count,
         'relay_custody_shipments': relay_custody_shipments,
         'origin_pending_shipments': origin_pending_shipments,
+        'dispatchable_pool': dispatchable_pool,
+        'incoming_manifests': incoming_manifests,
+        'outgoing_manifests': outgoing_manifests,
+        'completed_manifests': completed_manifests,
         'ready_counter_count': ready_counter_count,
         'recent_inspections': recent_inspections,
         'branch_drivers': branch_drivers,
@@ -179,6 +214,12 @@ def warehouse_inspect_shipment_view(request, pk):
     inspection_notes = (request.POST.get('inspection_notes') or '').strip()
     receive_mode = (request.POST.get('receive_mode') or 'auto').strip()
     return_tab = (request.POST.get('return_tab') or 'incoming').strip()
+    has_piece_checklist = request.POST.get('has_piece_checklist') == '1'
+    received_piece_ids = (
+        [int(x) for x in request.POST.getlist('received_piece_ids') if str(x).isdigit()]
+        if has_piece_checklist
+        else None
+    )
 
     shipment = Shipment.objects.select_related(
         'origin_branch', 'destination_branch', 'current_branch', 'target_branch', 'assigned_driver', 'assigned_vehicle'
@@ -188,6 +229,126 @@ def warehouse_inspect_shipment_view(request, pk):
         messages.error(request, f"No se encontró ninguna guía con código '{tracking_code}'.")
         return redirect(f"{reverse('logistics:warehouse_branch_portal', args=[branch.pk])}?tab={return_tab}")
 
+
+
+@login_required
+@tenant_required
+@requires_role('warehouse', 'company_admin')
+def warehouse_create_manifest_view(request, pk):
+    """POST endpoint: Depositario groups multiple packages into a DispatchManifest for a branch driver."""
+    branch = _resolve_warehouse_branch(request, branch_pk=pk)
+    if request.method != 'POST':
+        return redirect('logistics:warehouse_branch_portal', pk=branch.pk)
+
+    if not request.user.is_super_admin and request.user.branch_id and request.user.branch_id != branch.id:
+        messages.error(request, 'Solo puedes armar manifiestos desde tu sucursal asignada.')
+        return redirect('logistics:warehouse_branch_portal', pk=branch.pk)
+
+    shipment_ids = [int(x) for x in request.POST.getlist('shipment_ids') if str(x).isdigit()]
+    to_branch_id = (request.POST.get('to_branch_id') or '').strip()
+    driver_id = (request.POST.get('driver_id') or '').strip()
+    vehicle_id = (request.POST.get('vehicle_id') or '').strip()
+    note = (request.POST.get('note') or '').strip()
+    return_tab = (request.POST.get('return_tab') or 'manifests').strip()
+
+    to_branch = Branch.objects.filter(pk=int(to_branch_id), active=True).first() if to_branch_id.isdigit() else None
+    driver = (
+        User.objects.filter(pk=int(driver_id), tenant=request.tenant, role='driver', branch=branch, is_active=True).first()
+        if driver_id.isdigit()
+        else None
+    )
+    vehicle = (
+        Vehicle.objects.filter(pk=int(vehicle_id), home_branch=branch, active=True).first()
+        if vehicle_id.isdigit()
+        else None
+    )
+    shipments = list(Shipment.objects.filter(pk__in=shipment_ids).select_related('origin_branch', 'destination_branch', 'current_branch'))
+
+    try:
+        manifest = create_dispatch_manifest(
+            from_branch=branch,
+            to_branch=to_branch,
+            driver=driver,
+            vehicle=vehicle,
+            shipments=shipments,
+            actor=request.user,
+            note=note,
+        )
+        messages.success(
+            request,
+            f"Manifiesto {manifest.code} armado con {len(shipments)} paquete(s) hacia {to_branch.name} "
+            f"para {driver.display_name}. El conductor debe revisar la lista dentro del vehículo antes de iniciar el viaje.",
+        )
+        return redirect(f"{reverse('logistics:warehouse_branch_portal', args=[branch.pk])}?tab=manifests")
+    except (ValidationError, PermissionDenied) as exc:
+        msg = exc.messages[0] if hasattr(exc, 'messages') and exc.messages else str(exc)
+        messages.error(request, msg)
+        return redirect(f"{reverse('logistics:warehouse_branch_portal', args=[branch.pk])}?tab={return_tab}")
+
+
+@login_required
+@tenant_required
+@requires_role('warehouse', 'company_admin')
+def warehouse_receive_manifest_view(request, pk, manifest_pk):
+    """POST endpoint: Receiving Depositario verifies the entire manifest list and releases the driver."""
+    branch = _resolve_warehouse_branch(request, branch_pk=pk)
+    if request.method != 'POST':
+        return redirect('logistics:warehouse_branch_portal', pk=branch.pk)
+
+    if not request.user.is_super_admin and request.user.branch_id and request.user.branch_id != branch.id:
+        messages.error(request, 'Solo puedes recibir manifiestos en tu sucursal asignada.')
+        return redirect('logistics:warehouse_branch_portal', pk=branch.pk)
+
+    manifest = get_object_or_404(
+        DispatchManifest.objects.select_related('from_branch', 'to_branch', 'driver', 'vehicle')
+        .prefetch_related('legs__shipment__pieces'),
+        pk=manifest_pk,
+    )
+    received_leg_ids = {int(x) for x in request.POST.getlist('received_leg_ids') if str(x).isdigit()}
+    receiving_notes = (request.POST.get('receiving_notes') or '').strip()
+
+    leg_decisions = {}
+    for leg in manifest.legs.all():
+        has_pieces = request.POST.get(f'leg_has_pieces_{leg.id}') == '1'
+        piece_ids = (
+            [int(x) for x in request.POST.getlist(f'leg_pieces_{leg.id}') if str(x).isdigit()]
+            if has_pieces
+            else None
+        )
+        leg_decisions[leg.id] = {
+            'received': leg.id in received_leg_ids,
+            'condition': (request.POST.get(f'leg_condition_{leg.id}') or 'good').strip(),
+            'notes': (request.POST.get(f'leg_note_{leg.id}') or '').strip(),
+            'received_piece_ids': piece_ids,
+        }
+
+    try:
+        res = warehouse_receive_manifest(
+            manifest=manifest,
+            branch=branch,
+            custodian_user=request.user,
+            leg_decisions=leg_decisions,
+            notes=receiving_notes,
+        )
+        drv_name = manifest.driver.display_name if manifest.driver else 'el conductor'
+        if res['issues_count'] > 0:
+            messages.warning(
+                request,
+                f"Manifiesto {manifest.code} cerrado con novedades: {res['received_ok_count']} conforme(s) y "
+                f"{res['issues_count']} con daño/faltante. Revisión firmada por {request.user.display_name}.",
+            )
+        else:
+            messages.success(
+                request,
+                f"Manifiesto {manifest.code} verificado y recibido conforme ({res['received_ok_count']} paquetes). "
+                f"Obligación de {drv_name} cumplida; paquetes listos en custodia de {branch.name}.",
+            )
+    except (ValidationError, PermissionDenied) as exc:
+        msg = exc.messages[0] if hasattr(exc, 'messages') and exc.messages else str(exc)
+        messages.error(request, msg)
+
+    return redirect(f"{reverse('logistics:warehouse_branch_portal', args=[branch.pk])}?tab=incoming")
+
     try:
         result = warehouse_inspect_and_receive(
             shipment=shipment,
@@ -196,8 +357,17 @@ def warehouse_inspect_shipment_view(request, pk):
             condition_status=condition_status,
             inspection_notes=inspection_notes,
             receive_mode=receive_mode,
+            received_piece_ids=received_piece_ids,
         )
         action = result['action']
+        missing_pieces = result.get('missing_pieces') or []
+        if missing_pieces:
+            miss_lbl = ', '.join(f"Pieza #{p.piece_number} ({p.weight_kg} kg)" for p in missing_pieces)
+            messages.warning(
+                request,
+                f"ALERTA DE FALTANTE en {shipment.tracking_code}: No llegó {miss_lbl}. "
+                f"Quedó registrada la incidencia en la bitácora y en el tramo del conductor.",
+            )
         if action in ('rejected_and_returning', 'returned_at_origin'):
             messages.warning(
                 request,
@@ -224,6 +394,125 @@ def warehouse_inspect_shipment_view(request, pk):
         msg = exc.messages[0] if hasattr(exc, 'messages') and exc.messages else str(exc)
         messages.error(request, msg)
         return redirect(f"{reverse('logistics:warehouse_branch_portal', args=[branch.pk])}?tab={return_tab}")
+
+
+@login_required
+@tenant_required
+@requires_role('warehouse', 'company_admin')
+def warehouse_create_manifest_view(request, pk):
+    """POST endpoint: Depositario groups multiple packages into a DispatchManifest for a branch driver."""
+    branch = _resolve_warehouse_branch(request, branch_pk=pk)
+    if request.method != 'POST':
+        return redirect('logistics:warehouse_branch_portal', pk=branch.pk)
+
+    if not request.user.is_super_admin and request.user.branch_id and request.user.branch_id != branch.id:
+        messages.error(request, 'Solo puedes armar manifiestos desde tu sucursal asignada.')
+        return redirect('logistics:warehouse_branch_portal', pk=branch.pk)
+
+    shipment_ids = [int(x) for x in request.POST.getlist('shipment_ids') if str(x).isdigit()]
+    to_branch_id = (request.POST.get('to_branch_id') or '').strip()
+    driver_id = (request.POST.get('driver_id') or '').strip()
+    vehicle_id = (request.POST.get('vehicle_id') or '').strip()
+    note = (request.POST.get('note') or '').strip()
+    return_tab = (request.POST.get('return_tab') or 'manifests').strip()
+
+    to_branch = Branch.objects.filter(pk=int(to_branch_id), active=True).first() if to_branch_id.isdigit() else None
+    driver = (
+        User.objects.filter(pk=int(driver_id), tenant=request.tenant, role='driver', branch=branch, is_active=True).first()
+        if driver_id.isdigit()
+        else None
+    )
+    vehicle = (
+        Vehicle.objects.filter(pk=int(vehicle_id), home_branch=branch, active=True).first()
+        if vehicle_id.isdigit()
+        else None
+    )
+    shipments = list(Shipment.objects.filter(pk__in=shipment_ids).select_related('origin_branch', 'destination_branch', 'current_branch'))
+
+    try:
+        manifest = create_dispatch_manifest(
+            from_branch=branch,
+            to_branch=to_branch,
+            driver=driver,
+            vehicle=vehicle,
+            shipments=shipments,
+            actor=request.user,
+            note=note,
+        )
+        messages.success(
+            request,
+            f"Manifiesto {manifest.code} armado con {len(shipments)} paquete(s) hacia {to_branch.name} "
+            f"para {driver.display_name}. El conductor debe revisar la lista dentro del vehículo antes de iniciar el viaje.",
+        )
+        return redirect(f"{reverse('logistics:warehouse_branch_portal', args=[branch.pk])}?tab=manifests")
+    except (ValidationError, PermissionDenied) as exc:
+        msg = exc.messages[0] if hasattr(exc, 'messages') and exc.messages else str(exc)
+        messages.error(request, msg)
+        return redirect(f"{reverse('logistics:warehouse_branch_portal', args=[branch.pk])}?tab={return_tab}")
+
+
+@login_required
+@tenant_required
+@requires_role('warehouse', 'company_admin')
+def warehouse_receive_manifest_view(request, pk, manifest_pk):
+    """POST endpoint: Receiving Depositario verifies the entire manifest list and releases the driver."""
+    branch = _resolve_warehouse_branch(request, branch_pk=pk)
+    if request.method != 'POST':
+        return redirect('logistics:warehouse_branch_portal', pk=branch.pk)
+
+    if not request.user.is_super_admin and request.user.branch_id and request.user.branch_id != branch.id:
+        messages.error(request, 'Solo puedes recibir manifiestos en tu sucursal asignada.')
+        return redirect('logistics:warehouse_branch_portal', pk=branch.pk)
+
+    manifest = get_object_or_404(
+        DispatchManifest.objects.select_related('from_branch', 'to_branch', 'driver', 'vehicle')
+        .prefetch_related('legs__shipment__pieces'),
+        pk=manifest_pk,
+    )
+    received_leg_ids = {int(x) for x in request.POST.getlist('received_leg_ids') if str(x).isdigit()}
+    receiving_notes = (request.POST.get('receiving_notes') or '').strip()
+
+    leg_decisions = {}
+    for leg in manifest.legs.all():
+        has_pieces = request.POST.get(f'leg_has_pieces_{leg.id}') == '1'
+        piece_ids = (
+            [int(x) for x in request.POST.getlist(f'leg_pieces_{leg.id}') if str(x).isdigit()]
+            if has_pieces
+            else None
+        )
+        leg_decisions[leg.id] = {
+            'received': leg.id in received_leg_ids,
+            'condition': (request.POST.get(f'leg_condition_{leg.id}') or 'good').strip(),
+            'notes': (request.POST.get(f'leg_note_{leg.id}') or '').strip(),
+            'received_piece_ids': piece_ids,
+        }
+
+    try:
+        res = warehouse_receive_manifest(
+            manifest=manifest,
+            branch=branch,
+            custodian_user=request.user,
+            leg_decisions=leg_decisions,
+            notes=receiving_notes,
+        )
+        drv_name = manifest.driver.display_name if manifest.driver else 'el conductor'
+        if res['issues_count'] > 0:
+            messages.warning(
+                request,
+                f"Manifiesto {manifest.code} cerrado con novedades: {res['received_ok_count']} conforme(s) y "
+                f"{res['issues_count']} con daño/faltante. Revisión firmada por {request.user.display_name}.",
+            )
+        else:
+            messages.success(
+                request,
+                f"Manifiesto {manifest.code} verificado y recibido conforme ({res['received_ok_count']} paquetes). "
+                f"Obligación de {drv_name} cumplida; paquetes listos en custodia de {branch.name}.",
+            )
+    except (ValidationError, PermissionDenied) as exc:
+        msg = exc.messages[0] if hasattr(exc, 'messages') and exc.messages else str(exc)
+        messages.error(request, msg)
+
+    return redirect(f"{reverse('logistics:warehouse_branch_portal', args=[branch.pk])}?tab=incoming")
 
 
 @login_required
@@ -291,3 +580,122 @@ def warehouse_dispatch_leg_view(request, pk, shipment_pk):
         messages.error(request, msg)
 
     return redirect(f"{reverse('logistics:warehouse_branch_portal', args=[branch.pk])}?tab={return_tab}")
+
+
+@login_required
+@tenant_required
+@requires_role('warehouse', 'company_admin')
+def warehouse_create_manifest_view(request, pk):
+    """POST endpoint: Depositario groups multiple packages into a DispatchManifest for a branch driver."""
+    branch = _resolve_warehouse_branch(request, branch_pk=pk)
+    if request.method != 'POST':
+        return redirect('logistics:warehouse_branch_portal', pk=branch.pk)
+
+    if not request.user.is_super_admin and request.user.branch_id and request.user.branch_id != branch.id:
+        messages.error(request, 'Solo puedes armar manifiestos desde tu sucursal asignada.')
+        return redirect('logistics:warehouse_branch_portal', pk=branch.pk)
+
+    shipment_ids = [int(x) for x in request.POST.getlist('shipment_ids') if str(x).isdigit()]
+    to_branch_id = (request.POST.get('to_branch_id') or '').strip()
+    driver_id = (request.POST.get('driver_id') or '').strip()
+    vehicle_id = (request.POST.get('vehicle_id') or '').strip()
+    note = (request.POST.get('note') or '').strip()
+    return_tab = (request.POST.get('return_tab') or 'manifests').strip()
+
+    to_branch = Branch.objects.filter(pk=int(to_branch_id), active=True).first() if to_branch_id.isdigit() else None
+    driver = (
+        User.objects.filter(pk=int(driver_id), tenant=request.tenant, role='driver', branch=branch, is_active=True).first()
+        if driver_id.isdigit()
+        else None
+    )
+    vehicle = (
+        Vehicle.objects.filter(pk=int(vehicle_id), home_branch=branch, active=True).first()
+        if vehicle_id.isdigit()
+        else None
+    )
+    shipments = list(Shipment.objects.filter(pk__in=shipment_ids).select_related('origin_branch', 'destination_branch', 'current_branch'))
+
+    try:
+        manifest = create_dispatch_manifest(
+            from_branch=branch,
+            to_branch=to_branch,
+            driver=driver,
+            vehicle=vehicle,
+            shipments=shipments,
+            actor=request.user,
+            note=note,
+        )
+        messages.success(
+            request,
+            f"Manifiesto {manifest.code} armado con {len(shipments)} paquete(s) hacia {to_branch.name} "
+            f"para {driver.display_name}. El conductor debe revisar la lista dentro del vehículo antes de iniciar el viaje.",
+        )
+        return redirect(f"{reverse('logistics:warehouse_branch_portal', args=[branch.pk])}?tab=manifests")
+    except (ValidationError, PermissionDenied) as exc:
+        msg = exc.messages[0] if hasattr(exc, 'messages') and exc.messages else str(exc)
+        messages.error(request, msg)
+        return redirect(f"{reverse('logistics:warehouse_branch_portal', args=[branch.pk])}?tab={return_tab}")
+
+
+@login_required
+@tenant_required
+@requires_role('warehouse', 'company_admin')
+def warehouse_receive_manifest_view(request, pk, manifest_pk):
+    """POST endpoint: Receiving Depositario verifies the entire manifest list and releases the driver."""
+    branch = _resolve_warehouse_branch(request, branch_pk=pk)
+    if request.method != 'POST':
+        return redirect('logistics:warehouse_branch_portal', pk=branch.pk)
+
+    if not request.user.is_super_admin and request.user.branch_id and request.user.branch_id != branch.id:
+        messages.error(request, 'Solo puedes recibir manifiestos en tu sucursal asignada.')
+        return redirect('logistics:warehouse_branch_portal', pk=branch.pk)
+
+    manifest = get_object_or_404(
+        DispatchManifest.objects.select_related('from_branch', 'to_branch', 'driver', 'vehicle')
+        .prefetch_related('legs__shipment__pieces'),
+        pk=manifest_pk,
+    )
+    received_leg_ids = {int(x) for x in request.POST.getlist('received_leg_ids') if str(x).isdigit()}
+    receiving_notes = (request.POST.get('receiving_notes') or '').strip()
+
+    leg_decisions = {}
+    for leg in manifest.legs.all():
+        has_pieces = request.POST.get(f'leg_has_pieces_{leg.id}') == '1'
+        piece_ids = (
+            [int(x) for x in request.POST.getlist(f'leg_pieces_{leg.id}') if str(x).isdigit()]
+            if has_pieces
+            else None
+        )
+        leg_decisions[leg.id] = {
+            'received': leg.id in received_leg_ids,
+            'condition': (request.POST.get(f'leg_condition_{leg.id}') or 'good').strip(),
+            'notes': (request.POST.get(f'leg_note_{leg.id}') or '').strip(),
+            'received_piece_ids': piece_ids,
+        }
+
+    try:
+        res = warehouse_receive_manifest(
+            manifest=manifest,
+            branch=branch,
+            custodian_user=request.user,
+            leg_decisions=leg_decisions,
+            notes=receiving_notes,
+        )
+        drv_name = manifest.driver.display_name if manifest.driver else 'el conductor'
+        if res['issues_count'] > 0:
+            messages.warning(
+                request,
+                f"Manifiesto {manifest.code} cerrado con novedades: {res['received_ok_count']} conforme(s) y "
+                f"{res['issues_count']} con daño/faltante. Revisión firmada por {request.user.display_name}.",
+            )
+        else:
+            messages.success(
+                request,
+                f"Manifiesto {manifest.code} verificado y recibido conforme ({res['received_ok_count']} paquetes). "
+                f"Obligación de {drv_name} cumplida; paquetes listos en custodia de {branch.name}.",
+            )
+    except (ValidationError, PermissionDenied) as exc:
+        msg = exc.messages[0] if hasattr(exc, 'messages') and exc.messages else str(exc)
+        messages.error(request, msg)
+
+    return redirect(f"{reverse('logistics:warehouse_branch_portal', args=[branch.pk])}?tab=incoming")

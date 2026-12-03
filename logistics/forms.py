@@ -170,6 +170,8 @@ class TenantUserForm(forms.ModelForm):
         cleaned = super().clean()
         role = cleaned.get('role')
         branch = cleaned.get('branch')
+        cleaned['first_name'] = (cleaned.get('first_name') or '').strip()
+        cleaned['last_name'] = (cleaned.get('last_name') or '').strip()
         if role in ('dispatcher', 'warehouse', 'driver') and not branch:
             self.add_error(
                 'branch',

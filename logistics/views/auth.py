@@ -10,6 +10,7 @@ DEMO_ROLE_USERS = {
     'super_admin': 'superadmin',
     'company_admin': 'admin_express',
     'dispatcher': 'operador_express',
+    'warehouse': 'deposito_ccs1',
     'driver': 'repartidor_express',
     'rapido_admin': 'admin_rapido',
 }
@@ -50,6 +51,7 @@ def _build_demo_branch_slides():
         staff = staff_by_branch.get(b.id, [])
         managers = _sort_users([u for u in staff if u.role == 'company_admin'])[:2]
         dispatchers = _sort_users([u for u in staff if u.role == 'dispatcher'])[:2]
+        warehouses = _sort_users([u for u in staff if u.role == 'warehouse'])[:2]
         drivers = _sort_users([u for u in staff if u.role == 'driver'])[:2]
         is_principal = bool(b.branch_level == 'principal' or b.is_hub or idx == 0)
 
@@ -82,6 +84,10 @@ def _build_demo_branch_slides():
             'dispatchers': [
                 {'label': f"Taquilla {i + 1}", 'username': u.username, 'name': u.display_name}
                 for i, u in enumerate(dispatchers)
+            ],
+            'warehouses': [
+                {'label': f"Depositario {i + 1}", 'username': u.username, 'name': u.display_name}
+                for i, u in enumerate(warehouses)
             ],
             'drivers': [
                 {'label': f"Repartidor {i + 1}", 'username': u.username, 'name': u.display_name}

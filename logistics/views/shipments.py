@@ -11,7 +11,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from logistics.decorators import requires_role, tenant_required
-from logistics.models import Branch, Invoice, Shipment, ShipmentEvent, TariffRule, User, Vehicle
+from logistics.models import Branch, Invoice, Shipment, ShipmentEvent, ShipmentPiece, TariffRule, User, Vehicle
 from logistics.services.invoicing import create_invoice_for_shipment, sync_invoice_from_shipment
 from logistics.services.pdf_label import generate_shipping_label_pdf
 from logistics.services.pricing import plan_multi_leg_hub_route, quote_shipment, validate_declared_value
@@ -107,8 +107,27 @@ def shipment_create_view(request):
             dest_lat = dest_branch.latitude if (delivery_modality == 'pickup_office' and dest_branch and dest_branch.location) else float(request.POST.get('dest_lat'))
             dest_lng = dest_branch.longitude if (delivery_modality == 'pickup_office' and dest_branch and dest_branch.location) else float(request.POST.get('dest_lng'))
 
-            weight_kg = q2(request.POST.get('weight_kg', '1.00'))
-            pieces_count = max(1, int(request.POST.get('pieces_count', '1') or 1))
+            raw_piece_weights = request.POST.getlist('piece_weight[]')
+            raw_piece_descs = request.POST.getlist('piece_description[]')
+            parsed_pieces = []
+            if raw_piece_weights:
+                for idx_p, raw_w in enumerate(raw_piece_weights):
+                    pw = q2(raw_w or '0.00')
+                    if pw <= 0:
+                        pw = Decimal('0.10')
+                    pdesc = (raw_piece_descs[idx_p] if idx_p < len(raw_piece_descs) else '').strip()
+                    parsed_pieces.append((pw, pdesc))
+                weight_kg = q2(sum((pw for pw, _ in parsed_pieces), Decimal('0.00')))
+                pieces_count = len(parsed_pieces)
+            else:
+                weight_kg = q2(request.POST.get('weight_kg', '1.00'))
+                pieces_count = max(1, int(request.POST.get('pieces_count', '1') or 1))
+                per_piece_w = q2(weight_kg / Decimal(pieces_count)) if pieces_count > 1 else weight_kg
+                rem_w = weight_kg
+                for idx_p in range(pieces_count):
+                    pw = rem_w if idx_p == pieces_count - 1 else per_piece_w
+                    rem_w = q2(rem_w - pw)
+                    parsed_pieces.append((max(Decimal('0.05'), pw), ''))
             service_level = request.POST.get('service_level', 'standard')
             payment_modality = request.POST.get('payment_modality', 'prepaid')
             package_type = request.POST.get('package_type', 'merchandise')
@@ -205,13 +224,30 @@ def shipment_create_view(request):
                     history_log=append_history_log('', 'Guía nacional creada y cotizada en taquilla', request.user),
                 )
 
+                for p_idx, (pw, pdesc) in enumerate(parsed_pieces, start=1):
+                    ShipmentPiece.objects.create(
+                        tenant=request.tenant,
+                        shipment=shipment,
+                        piece_number=p_idx,
+                        weight_kg=pw,
+                        description=pdesc or f"Pieza #{p_idx}",
+                        status='registered',
+                        current_branch=origin_branch,
+                        create_by=request.user,
+                    )
+
+                pieces_summary = (
+                    ' (' + ', '.join(f"P{i}: {pw} kg" for i, (pw, _) in enumerate(parsed_pieces, start=1)) + ')'
+                    if len(parsed_pieces) > 1
+                    else ''
+                )
                 ShipmentEvent.objects.create(
                     tenant=request.tenant,
                     shipment=shipment,
                     status='created',
                     title='Paquete recibido en taquilla',
                     description=(
-                        f"Peso: {quote['weight_kg']} kg ({quote['weight_bracket_label']}) • "
+                        f"Peso: {quote['weight_kg']} kg{pieces_summary} ({quote['weight_bracket_label']}) • "
                         f"{quote['zone_label']} • Total {quote['currency_symbol']}{quote['total_price']} "
                         f"({shipment.get_payment_modality_display()})."
                     ),
@@ -507,12 +543,13 @@ def _shipment_involves_user_branch(user, shipment) -> bool:
         shipment.origin_branch_id,
         shipment.destination_branch_id,
         shipment.current_branch_id,
+        shipment.target_branch_id,
     )
 
 
 @login_required
 @tenant_required
-@requires_role('company_admin', 'dispatcher')
+@requires_role('company_admin', 'dispatcher', 'warehouse')
 def shipment_detail_view(request, pk):
     shipment = get_object_or_404(
         Shipment.objects.select_related('origin_branch', 'destination_branch', 'current_branch', 'assigned_driver', 'assigned_vehicle', 'tariff_rule'),
@@ -532,6 +569,8 @@ def shipment_detail_view(request, pk):
 
     invoices = list(shipment.invoices.select_related('branch', 'cancelled_by').all())
     active_invoice = next((inv for inv in invoices if inv.state != 'cancel'), invoices[0] if invoices else None)
+    pieces = list(shipment.pieces.select_related('current_branch', 'last_inspected_by').order_by('piece_number', 'id'))
+    missing_pieces_count = sum(1 for p in pieces if p.status == 'missing')
 
     return render(request, 'shipments/shipment_detail.html', {
         'shipment': shipment,
@@ -543,6 +582,8 @@ def shipment_detail_view(request, pk):
         'status_choices': Shipment.STATUS_CHOICES,
         'active_invoice': active_invoice,
         'invoices': invoices,
+        'pieces': pieces,
+        'missing_pieces_count': missing_pieces_count,
     })
 
 
@@ -578,15 +619,24 @@ def api_quote_shipment(request):
         origin_branch = Branch.objects.filter(pk=origin_branch_id).first() if origin_branch_id else None
         dest_branch = Branch.objects.filter(pk=dest_branch_id).first() if dest_branch_id else None
 
+        raw_weights = body.get('pieces_weights')
+        if isinstance(raw_weights, list) and len(raw_weights) > 0:
+            valid_w = [q2(w) for w in raw_weights if q2(w) > 0]
+            eff_weight = q2(sum(valid_w, Decimal('0.00'))) if valid_w else q2(body.get('weight_kg', '1.00'))
+            eff_pieces = len(valid_w) if valid_w else int(body.get('pieces_count', 1) or 1)
+        else:
+            eff_weight = q2(body.get('weight_kg', '1.00'))
+            eff_pieces = int(body.get('pieces_count', 1) or 1)
+
         quote = quote_shipment(
             tenant=request.tenant,
             origin_lat=float(body['origin_lat']),
             origin_lng=float(body['origin_lng']),
             dest_lat=float(body['dest_lat']),
             dest_lng=float(body['dest_lng']),
-            weight_kg=body.get('weight_kg', '1.00'),
+            weight_kg=eff_weight,
             service_level=body.get('service_level', 'standard'),
-            pieces_count=body.get('pieces_count', 1),
+            pieces_count=eff_pieces,
             package_type=package_type,
             declared_value=declared_value,
             payment_modality=body.get('payment_modality', 'prepaid'),

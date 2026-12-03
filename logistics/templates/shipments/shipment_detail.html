@@ -62,6 +62,51 @@
   </div>
 
   <div class="xl:col-span-5 space-y-6">
+    {% if pieces %}
+    <!-- Individual Pieces Breakdown & Custody Control -->
+    <div class="card-elevation p-5 space-y-3">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+        <h3 class="font-bold text-slate-900 flex items-center gap-1.5">
+          <span class="material-symbols-outlined text-sky-600">inventory_2</span>
+          Desglose de Piezas ({{ pieces|length }})
+        </h3>
+        <span class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-800">
+          Total: {{ shipment.weight_kg }} kg
+        </span>
+      </div>
+      {% if missing_pieces_count %}
+      <div class="px-3 py-2 rounded-xl bg-rose-50 border border-rose-200 text-xs font-bold text-rose-800 flex items-center gap-2">
+        <span class="material-symbols-outlined text-base">warning</span>
+        <span>Atención: {{ missing_pieces_count }} pieza(s) reportada(s) como extraviada(s) / faltante(s) en depósito.</span>
+      </div>
+      {% endif %}
+      <div class="divide-y divide-slate-100">
+        {% for p in pieces %}
+        <div class="py-2.5 flex items-center justify-between gap-2 text-xs">
+          <div class="min-w-0">
+            <div class="font-bold text-slate-900">
+              Pieza #{{ p.piece_number }}
+              <span class="font-mono text-slate-500 font-normal">({{ p.piece_code }})</span>
+              • <span class="text-sky-800">{{ p.weight_kg }} kg</span>
+            </div>
+            {% if p.description %}
+            <div class="text-slate-500 truncate">{{ p.description }}</div>
+            {% endif %}
+            {% if p.inspection_notes %}
+            <div class="text-[11px] {% if p.status == 'missing' %}text-rose-700 font-semibold{% else %}text-slate-500{% endif %} mt-0.5">
+              {{ p.inspection_notes }}
+            </div>
+            {% endif %}
+          </div>
+          <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full border shrink-0 {{ p.status|status_badge }}">
+            {{ p.get_status_display }}
+          </span>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
     <!-- Fiscal Invoice Card -->
     <div class="card-elevation p-5 space-y-3">
       <div class="flex items-center justify-between border-b border-slate-100 pb-2">

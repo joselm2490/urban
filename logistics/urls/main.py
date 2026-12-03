@@ -35,6 +35,8 @@ urlpatterns = [
     path('deposito/<int:pk>/', views.warehouse_portal_view, name='warehouse_branch_portal'),
     path('deposito/<int:pk>/inspeccionar/', views.warehouse_inspect_shipment_view, name='warehouse_inspect_shipment'),
     path('deposito/<int:pk>/despachar/<int:shipment_pk>/', views.warehouse_dispatch_leg_view, name='warehouse_dispatch_leg'),
+    path('deposito/<int:pk>/manifiestos/crear/', views.warehouse_create_manifest_view, name='warehouse_create_manifest'),
+    path('deposito/<int:pk>/manifiestos/<int:manifest_pk>/recibir/', views.warehouse_receive_manifest_view, name='warehouse_receive_manifest'),
 
     path('tariffs/', views.tariff_list_view, name='tariff_list'),
     path('tariffs/new/', views.tariff_create_view, name='tariff_create'),
@@ -76,6 +78,8 @@ urlpatterns = [
     # Driver Mobile View & Proof of Delivery
     path('driver/', views.driver_dashboard_view, name='driver_dashboard'),
     path('driver/shipments/<int:pk>/arrive/', views.driver_report_arrival_view, name='driver_report_arrival'),
+    path('driver/manifests/<int:pk>/confirm/', views.driver_confirm_manifest_view, name='driver_confirm_manifest'),
+    path('driver/manifests/<int:pk>/arrive/', views.driver_arrive_manifest_view, name='driver_arrive_manifest'),
     path('api/driver/shipments/<int:pk>/deliver/', views.api_driver_confirm_delivery, name='api_driver_confirm_delivery'),
     path('api/driver/shipments/<int:pk>/position/', views.api_driver_update_position, name='api_driver_update_position'),
 

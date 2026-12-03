@@ -322,7 +322,9 @@ Tarifas Nacionales por Peso (kg) y Zona • Retiro en Oficina • Prepagado o CO
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Peso del Paquete (kg) *</label>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">
+            Peso Total del Envío (kg) *
+          </label>
           <input
             type="number"
             step="0.05"
@@ -332,14 +334,49 @@ Tarifas Nacionales por Peso (kg) y Zona • Retiro en Oficina • Prepagado o CO
             value="2.00"
             required
           />
-          <span class="block text-[10px] text-slate-500 mt-0.5">
-            Tarifa calculada por peso real y zona nacional
+          <span id="weight-sum-hint" class="block text-[10px] text-slate-500 mt-0.5">
+            Tarifa calculada por la sumatoria del peso individual de cada pieza
           </span>
         </div>
         <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Cantidad de Piezas</label>
-          <input type="number" min="1" name="pieces_count" id="pieces_count_input" value="1" />
+          <label class="block text-xs font-semibold text-slate-700 mb-1">
+            Cantidad de Piezas / Bultos
+          </label>
+          <div class="flex items-center gap-2">
+            <input
+              type="number"
+              min="1"
+              max="20"
+              name="pieces_count"
+              id="pieces_count_input"
+              value="1"
+              class="flex-1"
+            />
+            <button
+              type="button"
+              id="btn-add-piece"
+              class="px-3 py-2 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shrink-0 transition"
+            >
+              + Pieza
+            </button>
+          </div>
+          <span class="block text-[10px] text-slate-500 mt-0.5">
+            Cada paquete se pesa y rastrea individualmente
+          </span>
         </div>
+      </div>
+
+      <!-- Individual Pieces Weight Breakdown (auto-sums into weight_kg) -->
+      <div id="pieces-breakdown-box" class="hidden pt-2 border-t border-slate-200/80 space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-600">
+            Peso Individual por Pieza (Control de Trazabilidad)
+          </span>
+          <span id="pieces-total-badge" class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-900">
+            Total: 2.00 kg
+          </span>
+        </div>
+        <div id="pieces-rows-list" class="space-y-2"></div>
       </div>
     </div>
 

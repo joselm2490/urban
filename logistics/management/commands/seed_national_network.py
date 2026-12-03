@@ -3,6 +3,7 @@ from django.contrib.gis.geos import Point
 from django.core.management.base import BaseCommand
 from django.db import transaction
 from logistics.models import Branch, Organization, User, Vehicle
+from logistics.utils.name_utils import next_unique_full_name, taken_name_keys
 
 
 # Complete Venezuelan Hub & Spoke Network (9 Regions, 36 Offices)
@@ -360,6 +361,7 @@ class Command(BaseCommand):
         # Pass 3: ensure every branch has 2 Gerentes, 2 Taquillas, 2 Repartidores & 2 Vehicles
         users_created = 0
         vehicles_created = 0
+        taken_names = taken_name_keys(User)
         for idx, item in enumerate(NATIONAL_NETWORK):
             b = branch_map[item['code']]
             slug = item['code'].replace('URB-', '').lower()
@@ -367,6 +369,7 @@ class Command(BaseCommand):
             role_specs = [
                 ('company_admin', 'gerente', 2),
                 ('dispatcher', 'taquilla', 2),
+                ('warehouse', 'deposito', 2),
                 ('driver', 'chofer', 2),
             ]
             for r_i, (role_code, prefix, needed) in enumerate(role_specs):
@@ -375,8 +378,7 @@ class Command(BaseCommand):
                     uname = f"{prefix}_{slug}{n}"
                     if User.objects.filter(username=uname).exists():
                         continue
-                    fn = FIRST_NAMES[(idx * 3 + r_i * 2 + n) % len(FIRST_NAMES)]
-                    ln = LAST_NAMES[(idx * 5 + r_i + n) % len(LAST_NAMES)]
+                    fn, ln = next_unique_full_name(taken_names, seed=idx * 100 + r_i * 10 + n)
                     User.objects.create_user(
                         username=uname,
                         password='Demo1234!',

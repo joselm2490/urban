@@ -9,8 +9,12 @@ from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from logistics.decorators import requires_role, tenant_required
-from logistics.models import DeliveryRoute, RouteStop, Shipment, ShipmentEvent
-from logistics.services.custody import driver_report_branch_arrival
+from logistics.models import DeliveryRoute, DispatchManifest, RouteStop, Shipment, ShipmentEvent
+from logistics.services.custody import (
+    driver_confirm_manifest_departure,
+    driver_report_branch_arrival,
+    driver_report_manifest_arrival,
+)
 from logistics.utils.audit_utils import append_history_log
 from logistics.utils.decimal_utils import q2
 
@@ -81,12 +85,28 @@ def driver_dashboard_view(request):
 
     pending_stops = sum(1 for st in stops if not st.completed and st.shipment.status != 'delivered')
 
+    # Batch Dispatch Manifests assigned to this driver (pre-trip checklist, in-transit, awaiting depositario, completed)
+    manifests_qs = (
+        DispatchManifest.objects.select_related('from_branch', 'to_branch', 'driver', 'vehicle', 'created_by', 'received_by')
+        .prefetch_related('legs__shipment__destination_branch', 'legs__shipment__pieces')
+    )
+    if user.role == 'driver':
+        manifests_qs = manifests_qs.filter(driver=user)
+    active_manifests = list(
+        manifests_qs.filter(status__in=['pending_driver_check', 'in_transit', 'driver_arrived']).order_by('-create_date')[:15]
+    )
+    completed_manifests = list(
+        manifests_qs.filter(status__in=['completed', 'completed_with_issues']).order_by('-received_at', '-write_date')[:10]
+    )
+
     return render(request, 'driver/driver_dashboard.html', {
         'active_route': active_route,
         'stops': stops,
         'stops_json': stops_json,
         'route_coords': active_route.get_route_coords_latlng() if active_route else [],
         'direct_shipments': direct_shipments,
+        'active_manifests': active_manifests,
+        'completed_manifests': completed_manifests,
         'delivered_today_count': delivered_today.count(),
         'pending_stops_count': pending_stops + len(direct_shipments),
     })
@@ -237,3 +257,57 @@ def api_driver_update_position(request, pk):
         shipment.assigned_vehicle.update_location(lat, lng)
 
     return JsonResponse({'success': True, 'lat': lat, 'lng': lng})
+
+
+@login_required
+@tenant_required
+@requires_role('driver', 'company_admin', 'dispatcher', 'warehouse')
+def driver_confirm_manifest_view(request, pk):
+    """POST: Driver checks every package inside the vehicle and formally starts the manifest trip."""
+    if request.method != 'POST':
+        return redirect('logistics:driver_dashboard')
+    manifest = get_object_or_404(DispatchManifest.objects.select_related('from_branch', 'to_branch', 'driver'), pk=pk)
+    checked_leg_ids = request.POST.getlist('checked_leg_ids')
+    note = (request.POST.get('driver_notes') or '').strip()
+    try:
+        driver_confirm_manifest_departure(
+            manifest=manifest,
+            driver_user=request.user,
+            checked_leg_ids=checked_leg_ids,
+            note=note,
+        )
+        messages.success(
+            request,
+            f"Carga confirmada en vehículo para Manifiesto {manifest.code}. "
+            f"¡Buen viaje hacia {manifest.to_branch.name}!",
+        )
+    except (ValidationError, PermissionDenied) as exc:
+        msg = exc.messages[0] if hasattr(exc, 'messages') and exc.messages else str(exc)
+        messages.error(request, msg)
+    return redirect('logistics:driver_dashboard')
+
+
+@login_required
+@tenant_required
+@requires_role('driver', 'company_admin', 'dispatcher', 'warehouse')
+def driver_arrive_manifest_view(request, pk):
+    """POST: Driver reports arrival of the manifest at the destination branch dock (pending Depositario check)."""
+    if request.method != 'POST':
+        return redirect('logistics:driver_dashboard')
+    manifest = get_object_or_404(DispatchManifest.objects.select_related('from_branch', 'to_branch', 'driver'), pk=pk)
+    note = (request.POST.get('driver_notes') or '').strip()
+    try:
+        driver_report_manifest_arrival(
+            manifest=manifest,
+            driver_user=request.user,
+            note=note,
+        )
+        messages.info(
+            request,
+            f"Llegada de Manifiesto {manifest.code} reportada en andén de {manifest.to_branch.name}. "
+            f"Tu obligación quedará cumplida cuando el Depositario verifique y firme la lista.",
+        )
+    except (ValidationError, PermissionDenied) as exc:
+        msg = exc.messages[0] if hasattr(exc, 'messages') and exc.messages else str(exc)
+        messages.error(request, msg)
+    return redirect('logistics:driver_dashboard')

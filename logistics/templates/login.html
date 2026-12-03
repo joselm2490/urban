@@ -4,6 +4,27 @@
 {% block title %}Iniciar Sesión{% endblock %}
 
 {% block content %}
+<style>
+  .urban-dark-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(186, 230, 253, 0.35) rgba(255, 255, 255, 0.06);
+  }
+  .urban-dark-scroll::-webkit-scrollbar {
+    width: 5px;
+    height: 5px;
+  }
+  .urban-dark-scroll::-webkit-scrollbar-track {
+    background: rgba(255, 255, 255, 0.06);
+    border-radius: 9999px;
+  }
+  .urban-dark-scroll::-webkit-scrollbar-thumb {
+    background: rgba(186, 230, 253, 0.35);
+    border-radius: 9999px;
+  }
+  .urban-dark-scroll::-webkit-scrollbar-thumb:hover {
+    background: rgba(186, 230, 253, 0.6);
+  }
+</style>
 <main class="max-w-5xl mx-auto px-4 sm:px-6 py-10 sm:py-14">
   <div class="grid grid-cols-1 lg:grid-cols-12 rounded-3xl overflow-hidden shadow-xl border border-slate-200 bg-white">
     <!-- Left Friendly Welcome Panel -->
@@ -52,14 +73,18 @@
           </div>
         </div>
 
-          <!-- Filter Toggle: Hubs vs All 36 Branches -->
-          <div class="flex items-center gap-1.5 text-[10px]">
-            <button type="button" id="btn-filter-hubs" class="px-2.5 py-1 rounded-lg bg-white/25 text-white font-extrabold border border-white/25 cursor-pointer transition">Principales / Centros de Acopio</button>
-            <button type="button" id="btn-filter-all" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-sky-100 font-semibold border border-white/15 cursor-pointer transition">Todas las Oficinas</button>
-          </div>
+        <!-- Filter Toggle: Hubs vs All 36 Branches -->
+        <div class="flex items-center gap-1.5 text-[10px]">
+          <button type="button" id="btn-filter-hubs"
+            class="px-2.5 py-1 rounded-lg bg-white/25 text-white font-extrabold border border-white/25 cursor-pointer transition">Principales
+            / Centros de Acopio</button>
+          <button type="button" id="btn-filter-all"
+            class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-sky-100 font-semibold border border-white/15 cursor-pointer transition">Todas
+            las Oficinas</button>
+        </div>
 
-          <!-- Quick Branch / Affiliate Pills -->
-          <div id="demo-branch-pills" class="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto pr-1"></div>
+        <!-- Quick Branch / Affiliate Pills -->
+        <div id="demo-branch-pills" class="urban-dark-scroll flex flex-wrap gap-1.5 max-h-28 overflow-y-auto pr-2"></div>
 
         <!-- Dynamic Role Buttons Container (Admin only on Principal; Gerente 1-2, Taquilla 1-2, Repartidor 1-2 on all) -->
         <div id="demo-role-buttons" class="space-y-2 text-xs"></div>
@@ -77,8 +102,9 @@
       {% if messages %}
       <div class="mb-4 space-y-2">
         {% for message in messages %}
-        <div class="px-4 py-3 rounded-xl text-xs font-medium bg-rose-50 text-rose-700 border border-rose-200">{{ message
-          }}</div>
+        <div class="px-4 py-3 rounded-xl text-xs font-medium bg-rose-50 text-rose-700 border border-rose-200">
+          {{ message }}
+        </div>
         {% endfor %}
       </div>
       {% endif %}
@@ -241,6 +267,7 @@
       const rows = [
         ...(slide.managers || []),
         ...(slide.dispatchers || []),
+        ...(slide.warehouses || []),
         ...(slide.drivers || []),
       ];
       rows.forEach((u) => {

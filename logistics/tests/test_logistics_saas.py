@@ -557,13 +557,18 @@ class UrbanLogisticsSaaSTests(TestCase):
         - Strict branch privacy on /invoices/ and /invoices/<pk>/.
         """
         with tenant_context(self.org_a):
+            branch_a3_priv = Branch.objects.create(
+                tenant=self.org_a, name='Agencia Tercera Privada', code='PRIV-A3',
+                city='Mérida', state='Mérida', address='Centro',
+                location=Point(-71.1500, 8.5900, srid=4326),
+            )
             taq_a1 = User.objects.create_user(
                 username='taq_inv_a1', password='Password123!', tenant=self.org_a,
                 role='dispatcher', branch=self.branch_a1,
             )
             taq_a2 = User.objects.create_user(
                 username='taq_inv_a2', password='Password123!', tenant=self.org_a,
-                role='dispatcher', branch=self.branch_a2,
+                role='dispatcher', branch=branch_a3_priv,
             )
 
         client = Client()
@@ -577,7 +582,7 @@ class UrbanLogisticsSaaSTests(TestCase):
             'package_type': 'merchandise',
             'service_level': 'standard',
             'origin_branch': self.branch_a1.pk,
-            'destination_branch': self.branch_a1.pk,
+            'destination_branch': self.branch_a2.pk,
             'origin_lat': '10.488',
             'origin_lng': '-66.854',
             'dest_lat': '10.488',
@@ -903,6 +908,353 @@ class UrbanLogisticsSaaSTests(TestCase):
         ok_diff, err_diff = mcy.validate_dispatch_target(self.branch_a2)
         self.assertFalse(ok_diff)
         self.assertIn('mismo estado', err_diff)
+
+    def test_warehouse_custodian_transshipment_and_damage_rejection(self):
+        """
+        End-to-end chain-of-custody test for Depositario (`warehouse`) role:
+        - Leg 1: Calabozo -> Carlos -> Maracay (driver arrival report does NOT transfer custody).
+        - Driver cannot spoof delivery of pickup_office shipment; dispatcher cannot sign warehouse receipt.
+        - Depositario Maracay inspects & signs Leg 1 -> transship Leg 2 with Manuel -> Maracaibo.
+        - Damaged arrival rejected by Depositario Maracaibo -> rejected_damaged + automatic return leg.
+        """
+        from logistics.models import ShipmentLeg
+        from logistics.services.custody import (
+            dispatch_shipment_leg,
+            driver_report_branch_arrival,
+            warehouse_inspect_and_receive,
+        )
+
+        with tenant_context(self.org_a):
+            b_calabozo = Branch.objects.create(
+                tenant=self.org_a, name='Agencia Calabozo', code='TEST-CLZ',
+                branch_type='own', branch_level='primary', region='llanos',
+                state='Guárico', city='Calabozo', address='Av. Octavio Viana',
+                location=Point(-67.4293, 8.9242, srid=4326),
+            )
+            b_maracay = Branch.objects.create(
+                tenant=self.org_a, name='Agencia Maracay', code='TEST-MCY',
+                branch_type='own', branch_level='primary', region='central',
+                state='Aragua', city='Maracay', address='Av. Bolívar',
+                location=Point(-67.5958, 10.2469, srid=4326),
+            )
+            b_maracaibo = Branch.objects.create(
+                tenant=self.org_a, name='Agencia Maracaibo', code='TEST-MCBO',
+                branch_type='own', branch_level='primary', region='zuliana',
+                state='Zulia', city='Maracaibo', address='Av. Bella Vista',
+                location=Point(-71.6125, 10.6427, srid=4326),
+            )
+            carlos = User.objects.create_user(
+                username='carlos_clz_test', password='x', first_name='Carlos',
+                tenant=self.org_a, role='driver', branch=b_calabozo,
+            )
+            manuel = User.objects.create_user(
+                username='manuel_mcy_test', password='x', first_name='Manuel',
+                tenant=self.org_a, role='driver', branch=b_maracay,
+            )
+            dep_mcy = User.objects.create_user(
+                username='dep_mcy_test', password='x', first_name='Luis', last_name='Depósito',
+                tenant=self.org_a, role='warehouse', branch=b_maracay,
+            )
+            dep_mcbo = User.objects.create_user(
+                username='dep_mcbo_test', password='x', first_name='Ana', last_name='Depósito',
+                tenant=self.org_a, role='warehouse', branch=b_maracaibo,
+            )
+            taquilla_mcy = User.objects.create_user(
+                username='taq_mcy_test', password='x', first_name='Taquilla',
+                tenant=self.org_a, role='dispatcher', branch=b_maracay,
+            )
+
+            ship = Shipment.objects.create(
+                tenant=self.org_a,
+                sender_name='Remitente Calabozo', sender_phone='0414-0000001',
+                recipient_name='Destinatario Maracaibo', recipient_phone='0414-0000002',
+                delivery_modality='pickup_office',
+                origin_branch=b_calabozo, origin_address='Calabozo',
+                origin_location=b_calabozo.location,
+                destination_branch=b_maracaibo, destination_address='Maracaibo',
+                destination_location=b_maracaibo.location,
+                current_branch=b_calabozo,
+                description='Repuesto delicado', weight_kg=Decimal('3.00'),
+            )
+
+            # 1. Leg #1: Calabozo -> Maracay with Carlos
+            leg1 = dispatch_shipment_leg(
+                shipment=ship, from_branch=b_calabozo, to_branch=b_maracay,
+                driver=carlos, actor=self.admin_a,
+            )
+            self.assertEqual(leg1.leg_number, 1)
+            self.assertEqual(leg1.status, 'in_transit')
+            ship.refresh_from_db()
+            self.assertIsNone(ship.current_branch)
+            self.assertEqual(ship.target_branch_id, b_maracay.id)
+
+            # 2. Carlos reports dock arrival — STILL NOT RECEIVED until Depositario signs!
+            driver_report_branch_arrival(shipment=ship, driver_user=carlos, note='Llegué al andén')
+            leg1.refresh_from_db()
+            ship.refresh_from_db()
+            self.assertEqual(leg1.status, 'driver_arrived')
+            self.assertIsNone(ship.current_branch)
+            self.assertNotEqual(ship.status, 'at_relay_branch')
+
+            # 3. Taquilla (dispatcher) CANNOT sign warehouse reception
+            with self.assertRaises(PermissionDenied):
+                warehouse_inspect_and_receive(
+                    shipment=ship, branch=b_maracay, custodian_user=taquilla_mcy,
+                    condition_status='good',
+                )
+
+            # 4. Depositario Maracay inspects & signs Leg #1 as good -> enters relay custody
+            res1 = warehouse_inspect_and_receive(
+                shipment=ship, branch=b_maracay, custodian_user=dep_mcy,
+                condition_status='good', inspection_notes='Caja intacta',
+            )
+            self.assertEqual(res1['action'], 'received_relay')
+            leg1.refresh_from_db()
+            ship.refresh_from_db()
+            self.assertEqual(leg1.status, 'received_ok')
+            self.assertEqual(leg1.received_by_id, dep_mcy.id)
+            self.assertEqual(ship.status, 'at_relay_branch')
+            self.assertEqual(ship.current_branch_id, b_maracay.id)
+
+            # 5. Transshipment Leg #2: Maracay -> Maracaibo with Manuel
+            leg2 = dispatch_shipment_leg(
+                shipment=ship, from_branch=b_maracay, to_branch=b_maracaibo,
+                driver=manuel, actor=dep_mcy,
+            )
+            self.assertEqual(leg2.leg_number, 2)
+            self.assertEqual(leg2.driver_id, manuel.id)
+            ship.refresh_from_db()
+            self.assertEqual(ship.target_branch_id, b_maracaibo.id)
+
+            # 6. Depositario Maracaibo inspects & REJECTS damaged package -> automatic return leg
+            res2 = warehouse_inspect_and_receive(
+                shipment=ship, branch=b_maracaibo, custodian_user=dep_mcbo,
+                condition_status='damaged', inspection_notes='Caja aplastada y húmeda al bajar del camión',
+            )
+            self.assertEqual(res2['action'], 'rejected_and_returning')
+            leg2.refresh_from_db()
+            ship.refresh_from_db()
+            self.assertEqual(leg2.status, 'rejected_damaged')
+            self.assertEqual(leg2.received_by_id, dep_mcbo.id)
+            self.assertEqual(ship.status, 'damaged_return')
+            self.assertEqual(ShipmentLeg.all_objects.filter(shipment=ship, is_return_leg=True).count(), 1)
+
+        # 7. Warehouse portal HTTP 200 for Depositario
+        w_client = Client()
+        w_client.force_login(dep_mcy)
+        resp = w_client.get(reverse('logistics:warehouse_portal'))
+        self.assertEqual(resp.status_code, 200)
+
+    def test_multi_piece_weight_sum_and_missing_piece_detection(self):
+        """
+        Verify multi-piece billing & individual piece custody:
+        - Juan sends 2 pieces: P1 (1.00 kg) + P2 (3.00 kg) -> total weight = 4.00 kg.
+        - Only P1 arrives at destination warehouse -> Depositario unchecks P2 ->
+          P1 is marked received_ok and P2 (3.00 kg) is flagged missing ('Extraviado / Faltante').
+        """
+        from logistics.models import ShipmentPiece
+        from logistics.services.custody import dispatch_shipment_leg, warehouse_inspect_and_receive
+
+        with tenant_context(self.org_a):
+            taq = User.objects.create_user(
+                username='taq_mp_a1', password='Password123!', tenant=self.org_a,
+                role='dispatcher', branch=self.branch_a1,
+            )
+            drv = User.objects.create_user(
+                username='drv_mp_a1', password='Password123!', first_name='Carlos',
+                tenant=self.org_a, role='driver', branch=self.branch_a1,
+            )
+            dep_dest = User.objects.create_user(
+                username='dep_mp_a2', password='Password123!', first_name='Pedro',
+                tenant=self.org_a, role='warehouse', branch=self.branch_a2,
+            )
+
+        client = Client()
+        self.assertTrue(client.login(username='taq_mp_a1', password='Password123!'))
+
+        resp = client.post(reverse('logistics:shipment_create'), {
+            'shipping_scope': 'national',
+            'payment_modality': 'prepaid',
+            'delivery_modality': 'pickup_office',
+            'package_type': 'merchandise',
+            'service_level': 'standard',
+            'origin_branch': self.branch_a1.pk,
+            'destination_branch': self.branch_a2.pk,
+            'sender_name': 'Juan Pérez',
+            'sender_document': 'V-19001122',
+            'sender_phone': '0414-1112233',
+            'recipient_name': 'María Gómez',
+            'recipient_document': 'V-22003344',
+            'recipient_phone': '0424-4445566',
+            'description': 'Dos cajas de repuestos',
+            'declared_value': '80.00',
+            'payment_method': 'pago_movil',
+            'piece_weight[]': ['1.00', '3.00'],
+            'piece_description[]': ['Caja pequeña', 'Caja grande'],
+        })
+        self.assertEqual(resp.status_code, 302)
+
+        with tenant_context(self.org_a):
+            ship = Shipment.objects.get(sender_document='V-19001122')
+            self.assertEqual(ship.pieces_count, 2)
+            self.assertEqual(ship.weight_kg, Decimal('4.00'))
+            pieces = list(ShipmentPiece.objects.filter(shipment=ship).order_by('piece_number'))
+            self.assertEqual(len(pieces), 2)
+            p1, p2 = pieces[0], pieces[1]
+            self.assertEqual(p1.weight_kg, Decimal('1.00'))
+            self.assertEqual(p2.weight_kg, Decimal('3.00'))
+
+            # Dispatch from branch_a1 -> branch_a2
+            dispatch_shipment_leg(
+                shipment=ship, from_branch=self.branch_a1, to_branch=self.branch_a2,
+                driver=drv, actor=self.admin_a,
+            )
+            # Only P1 (1.00 kg) physically arrives; P2 (3.00 kg) is missing!
+            res = warehouse_inspect_and_receive(
+                shipment=ship, branch=self.branch_a2, custodian_user=dep_dest,
+                condition_status='good',
+                received_piece_ids=[p1.id],
+            )
+            self.assertEqual(len(res['missing_pieces']), 1)
+            self.assertEqual(res['missing_pieces'][0].id, p2.id)
+            p1.refresh_from_db()
+            p2.refresh_from_db()
+            self.assertEqual(p1.status, 'received_ok')
+            self.assertEqual(p2.status, 'missing')
+            self.assertIn('FALTANTE', p2.inspection_notes)
+            self.assertEqual(res['leg'].status, 'received_observation')
+            self.assertIn('3.00 kg', res['leg'].inspection_notes)
+
+    def test_batch_manifest_pre_trip_check_and_multi_relay_handoff(self):
+        """
+        End-to-end batch relay manifest test:
+        - Pablo (Depositario Charallave) groups 2 different clients' packages into MAN-00001 for Diana (driver) -> Caracas.
+        - Diana CANNOT start the trip if she only checks 1 of 2 packages.
+        - Diana checks both packages inside the vehicle -> trip begins (in_transit).
+        - Diana arrives at Caracas dock -> reports arrival (driver_arrived) -> still not released.
+        - Fabiola (Depositario Caracas) verifies both packages -> MAN-00001 completed -> Diana's obligation fulfilled.
+        - Fabiola groups the packages into MAN-00002 for Ramón (driver) -> Valencia -> Ramón checks & starts trip.
+        """
+        from django.core.exceptions import ValidationError
+        from logistics.models import DispatchManifest
+        from logistics.services.custody import (
+            create_dispatch_manifest,
+            driver_confirm_manifest_departure,
+            driver_report_manifest_arrival,
+            warehouse_receive_manifest,
+        )
+
+        with tenant_context(self.org_a):
+            b_ccs = Branch.objects.create(
+                tenant=self.org_a, name='Agencia Principal Caracas', code='TST-CCS',
+                branch_type='own', branch_level='principal', region='capital',
+                state='Distrito Capital', city='Caracas', address='Chacao',
+                location=Point(-66.8535, 10.4910, srid=4326),
+            )
+            b_chv = Branch.objects.create(
+                tenant=self.org_a, name='Agencia Charallave', code='TST-CHV',
+                branch_type='own', branch_level='secondary', region='capital',
+                parent_hub=b_ccs, state='Miranda', city='Charallave', address='Centro',
+                location=Point(-66.8572, 10.2425, srid=4326),
+            )
+            b_vln = Branch.objects.create(
+                tenant=self.org_a, name='Agencia Valencia', code='TST-VLN',
+                branch_type='own', branch_level='primary', region='central',
+                parent_hub=b_ccs, state='Carabobo', city='Valencia', address='Zona Industrial',
+                location=Point(-67.9972, 10.1579, srid=4326),
+            )
+            pablo = User.objects.create_user(
+                username='pablo_chv_t', password='x', first_name='Pablo', last_name='Briceño',
+                tenant=self.org_a, role='warehouse', branch=b_chv,
+            )
+            diana = User.objects.create_user(
+                username='diana_chv_t', password='x', first_name='Diana', last_name='Acosta',
+                tenant=self.org_a, role='driver', branch=b_chv,
+            )
+            fabiola = User.objects.create_user(
+                username='fabiola_ccs_t', password='x', first_name='Fabiola', last_name='Delgado',
+                tenant=self.org_a, role='warehouse', branch=b_ccs,
+            )
+            ramon = User.objects.create_user(
+                username='ramon_ccs_t', password='x', first_name='Ramón', last_name='Pacheco',
+                tenant=self.org_a, role='driver', branch=b_ccs,
+            )
+            s1 = Shipment.objects.create(
+                tenant=self.org_a, sender_name='Cliente A', sender_phone='0414-1',
+                recipient_name='Dest A', recipient_phone='0414-2', delivery_modality='pickup_office',
+                origin_branch=b_chv, origin_address='Charallave', origin_location=b_chv.location,
+                destination_branch=b_vln, destination_address='Valencia', destination_location=b_vln.location,
+                current_branch=b_chv, description='Caja A', weight_kg=Decimal('2.00'),
+            )
+            s2 = Shipment.objects.create(
+                tenant=self.org_a, sender_name='Cliente B', sender_phone='0414-3',
+                recipient_name='Dest B', recipient_phone='0414-4', delivery_modality='pickup_office',
+                origin_branch=b_chv, origin_address='Charallave', origin_location=b_chv.location,
+                destination_branch=b_vln, destination_address='Valencia', destination_location=b_vln.location,
+                current_branch=b_chv, description='Caja B', weight_kg=Decimal('1.50'),
+            )
+
+            # 1. Pablo organizes MAN-1 for Diana (Charallave -> Caracas)
+            m1 = create_dispatch_manifest(
+                from_branch=b_chv, to_branch=b_ccs, driver=diana, shipments=[s1, s2], actor=pablo,
+            )
+            self.assertEqual(m1.status, 'pending_driver_check')
+            legs_m1 = list(m1.legs.order_by('id'))
+            self.assertEqual(len(legs_m1), 2)
+
+            # 2. Diana CANNOT start trip with only 1 of 2 packages checked
+            with self.assertRaises(ValidationError):
+                driver_confirm_manifest_departure(
+                    manifest=m1, driver_user=diana, checked_leg_ids=[legs_m1[0].id],
+                )
+
+            # 3. Diana checks ALL packages inside vehicle -> trip starts
+            driver_confirm_manifest_departure(
+                manifest=m1, driver_user=diana, checked_leg_ids=[l.id for l in legs_m1],
+            )
+            m1.refresh_from_db()
+            self.assertEqual(m1.status, 'in_transit')
+            self.assertIsNotNone(m1.driver_confirmed_at)
+
+            # 4. Diana arrives at Caracas dock -> still NOT fulfilled until Fabiola verifies
+            driver_report_manifest_arrival(manifest=m1, driver_user=diana)
+            m1.refresh_from_db()
+            self.assertEqual(m1.status, 'driver_arrived')
+            self.assertFalse(m1.is_driver_fulfilled)
+
+            # 5. Fabiola (Depositario Caracas) verifies both packages -> Diana's obligation fulfilled!
+            res = warehouse_receive_manifest(
+                manifest=m1, branch=b_ccs, custodian_user=fabiola,
+                leg_decisions={
+                    legs_m1[0].id: {'received': True, 'condition': 'good'},
+                    legs_m1[1].id: {'received': True, 'condition': 'good'},
+                },
+            )
+            m1.refresh_from_db()
+            self.assertEqual(m1.status, 'completed')
+            self.assertTrue(m1.is_driver_fulfilled)
+            self.assertEqual(res['received_ok_count'], 2)
+
+            # 6. Fabiola organizes MAN-2 for Ramón (Caracas -> Valencia) -> Ramón verifies & starts trip
+            s1.refresh_from_db()
+            s2.refresh_from_db()
+            m2 = create_dispatch_manifest(
+                from_branch=b_ccs, to_branch=b_vln, driver=ramon, shipments=[s1, s2], actor=fabiola,
+            )
+            self.assertEqual(m2.status, 'pending_driver_check')
+            driver_confirm_manifest_departure(
+                manifest=m2, driver_user=ramon, checked_leg_ids=[l.id for l in m2.legs.all()],
+            )
+            m2.refresh_from_db()
+            self.assertEqual(m2.status, 'in_transit')
+
+        # 7. UI smoke check for Driver & Warehouse portals
+        drv_client = Client()
+        drv_client.force_login(diana)
+        self.assertEqual(drv_client.get(reverse('logistics:driver_dashboard')).status_code, 200)
+        wh_client = Client()
+        wh_client.force_login(fabiola)
+        self.assertEqual(wh_client.get(reverse('logistics:warehouse_portal') + '?tab=manifests').status_code, 200)
 
 
 

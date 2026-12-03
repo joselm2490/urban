@@ -17,6 +17,7 @@ class ShipmentLeg(TenantScopedModel):
     """
 
     STATUS_CHOICES = [
+        ('pending_driver_check', 'En Manifiesto (Por Revisar Conductor)'),
         ('in_transit', 'En Tránsito (Custodia Conductor)'),
         ('driver_arrived', 'En Andén (Pendiente Depósito)'),
         ('received_ok', 'Recibido Conforme en Depósito'),
@@ -36,6 +37,18 @@ class ShipmentLeg(TenantScopedModel):
         on_delete=models.CASCADE,
         related_name='legs',
         verbose_name="Guía / Envío",
+    )
+    manifest = models.ForeignKey(
+        'logistics.DispatchManifest',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='legs',
+        verbose_name="Manifiesto de Carga",
+    )
+    driver_loaded_confirmed = models.BooleanField(
+        default=False,
+        verbose_name="Carga Verificada en Vehículo por Conductor",
     )
     leg_number = models.PositiveIntegerField(
         default=1,
@@ -149,7 +162,7 @@ class ShipmentLeg(TenantScopedModel):
 
     @property
     def is_pending_warehouse_receipt(self) -> bool:
-        return self.status in ('in_transit', 'driver_arrived')
+        return self.status in ('pending_driver_check', 'in_transit', 'driver_arrived')
 
     def __str__(self):
         return (

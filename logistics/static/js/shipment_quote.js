@@ -8,9 +8,118 @@
   const destLngEl = document.getElementById('dest_lng');
   const weightEl = document.getElementById('weight_kg_input');
   const piecesEl = document.getElementById('pieces_count_input');
+  const addPieceBtn = document.getElementById('btn-add-piece');
+  const piecesBox = document.getElementById('pieces-breakdown-box');
+  const piecesListEl = document.getElementById('pieces-rows-list');
+  const piecesTotalBadge = document.getElementById('pieces-total-badge');
+  const weightSumHint = document.getElementById('weight-sum-hint');
   const paymentEl = document.getElementById('payment_modality_select');
   const pkgTypeEl = document.getElementById('package_type_select');
   const declaredEl = document.getElementById('declared_value_input');
+
+  let pieceItems = [{ weight: parseFloat(weightEl?.value) || 2.0, description: '' }];
+
+  function syncTotalWeightFromPieces(triggerQuote = true) {
+    const sum = pieceItems.reduce((acc, it) => acc + (parseFloat(it.weight) || 0), 0);
+    const total = Math.max(0.05, Math.round(sum * 100) / 100);
+    if (weightEl) {
+      weightEl.value = total.toFixed(2);
+      const isMulti = pieceItems.length > 1;
+      weightEl.readOnly = isMulti;
+      weightEl.classList.toggle('!bg-slate-100', isMulti);
+      weightEl.classList.toggle('font-bold', isMulti);
+    }
+    if (piecesEl) piecesEl.value = String(pieceItems.length);
+    if (piecesTotalBadge) {
+      const expr = pieceItems.map((it) => `${(parseFloat(it.weight) || 0).toFixed(2)}`).join(' + ');
+      piecesTotalBadge.textContent = pieceItems.length > 1
+        ? `Sumatoria: ${expr} = ${total.toFixed(2)} kg`
+        : `Total: ${total.toFixed(2)} kg`;
+    }
+    if (weightSumHint) {
+      weightSumHint.textContent = pieceItems.length > 1
+        ? `Calculado automáticamente sumando las ${pieceItems.length} piezas (${total.toFixed(2)} kg)`
+        : 'Tarifa calculada por la sumatoria del peso individual de cada pieza';
+    }
+    if (triggerQuote) scheduleQuote();
+  }
+
+  function renderPieceRows() {
+    if (!piecesBox || !piecesListEl) return;
+    if (pieceItems.length <= 1) {
+      piecesBox.classList.add('hidden');
+      piecesListEl.innerHTML = `<input type="hidden" name="piece_weight[]" value="${(parseFloat(pieceItems[0]?.weight) || 2.0).toFixed(2)}" /><input type="hidden" name="piece_description[]" value="" />`;
+      return;
+    }
+    piecesBox.classList.remove('hidden');
+    piecesListEl.innerHTML = pieceItems.map((it, idx) => `
+      <div class="flex flex-wrap sm:flex-nowrap items-center gap-2 bg-white p-2 rounded-xl border border-slate-200">
+        <span class="px-2 py-1 rounded-lg bg-sky-50 text-sky-900 font-extrabold text-[11px] shrink-0">Pieza #${idx + 1}</span>
+        <div class="w-28 shrink-0">
+          <input type="number" step="0.05" min="0.05" name="piece_weight[]" data-piece-idx="${idx}"
+            value="${(parseFloat(it.weight) || 1.0).toFixed(2)}" required
+            class="!py-1 !px-2.5 !text-xs font-bold" placeholder="kg" />
+        </div>
+        <input type="text" name="piece_description[]" data-piece-desc-idx="${idx}"
+          value="${(it.description || '').replace(/"/g, '&quot;')}"
+          class="!py-1 !px-2.5 !text-xs flex-1 min-w-[120px]" placeholder="Etiqueta opcional (ej: Caja pequeña)" />
+        <button type="button" data-remove-piece="${idx}" title="Quitar pieza"
+          class="p-1 rounded-lg text-rose-500 hover:bg-rose-50 shrink-0">
+          <span class="material-symbols-outlined text-base">close</span>
+        </button>
+      </div>
+    `).join('');
+
+    piecesListEl.querySelectorAll('[data-piece-idx]').forEach((inp) => {
+      inp.addEventListener('input', () => {
+        const i = parseInt(inp.dataset.pieceIdx, 10);
+        if (!Number.isNaN(i) && pieceItems[i]) {
+          pieceItems[i].weight = parseFloat(inp.value) || 0;
+          syncTotalWeightFromPieces(true);
+        }
+      });
+    });
+    piecesListEl.querySelectorAll('[data-piece-desc-idx]').forEach((inp) => {
+      inp.addEventListener('input', () => {
+        const i = parseInt(inp.dataset.pieceDescIdx, 10);
+        if (!Number.isNaN(i) && pieceItems[i]) pieceItems[i].description = inp.value;
+      });
+    });
+    piecesListEl.querySelectorAll('[data-remove-piece]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const i = parseInt(btn.dataset.removePiece, 10);
+        if (pieceItems.length > 1 && !Number.isNaN(i)) {
+          pieceItems.splice(i, 1);
+          renderPieceRows();
+          syncTotalWeightFromPieces(true);
+        }
+      });
+    });
+  }
+
+  function resizePieceItems(targetCount) {
+    const n = Math.min(20, Math.max(1, parseInt(targetCount, 10) || 1));
+    while (pieceItems.length < n) {
+      pieceItems.push({ weight: 1.0, description: '' });
+    }
+    if (pieceItems.length > n) {
+      pieceItems = pieceItems.slice(0, n);
+    }
+    renderPieceRows();
+    syncTotalWeightFromPieces(true);
+  }
+
+  piecesEl?.addEventListener('input', () => resizePieceItems(piecesEl.value));
+  piecesEl?.addEventListener('change', () => resizePieceItems(piecesEl.value));
+  addPieceBtn?.addEventListener('click', () => resizePieceItems(pieceItems.length + 1));
+  weightEl?.addEventListener('input', () => {
+    if (pieceItems.length === 1) {
+      pieceItems[0].weight = parseFloat(weightEl.value) || 0.05;
+      const hiddenW = piecesListEl?.querySelector('input[name="piece_weight[]"]');
+      if (hiddenW) hiddenW.value = pieceItems[0].weight.toFixed(2);
+    }
+  });
+  renderPieceRows();
   const branchSelect = document.getElementById('origin_branch_select');
   const destBranchSelect = document.getElementById('destination_branch_select');
   const originAddrEl = document.getElementById('origin_address');
@@ -326,7 +435,8 @@
           origin_lng: parseFloat(originLngEl.value),
           dest_lat: parseFloat(destLatEl.value),
           dest_lng: parseFloat(destLngEl.value),
-          pieces_count: parseInt(piecesEl?.value || '1', 10),
+          pieces_count: pieceItems.length,
+          pieces_weights: pieceItems.map((it) => parseFloat(it.weight) || 0.1),
           weight_kg: parseFloat(weightEl.value) || 1.0,
           service_level: 'standard',
           payment_modality: paymentEl?.value || 'prepaid',
@@ -446,16 +556,6 @@
     if (!el) return;
     el.addEventListener('input', scheduleQuote);
     el.addEventListener('change', scheduleQuote);
-  });
-
-  // Guard form submit if destination agency is not selected
-  const createForm = document.getElementById('shipment-create-form');
-  createForm?.addEventListener('submit', (ev) => {
-    if (!destBranchSelect || !destBranchSelect.value) {
-      ev.preventDefault();
-      comboBtn?.click();
-      UrbanMap.showMapToast(map.getContainer(), 'Seleccione una agencia destino antes de emitir la guía');
-    }
   });
 
   // Start with NO destination selected (blank map, no default route)
