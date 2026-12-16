@@ -92,27 +92,39 @@ def generate_invoice_pdf(invoice, tracking_url: str) -> bytes:
     c.setFillColor(primary)
     c.rect(0, height - header_h, width, 3.2 * mm, fill=1, stroke=0)
 
-    c.setFillColor(colors.white)
-    c.setFont("Helvetica-Bold", 16.5)
-    company_name = (tenant.name if tenant else 'UrbiKargo Freight OS')[:38]
-    c.drawString(margin, height - 10.5 * mm, company_name)
+    # UK Isotipo Badge (top-left inside header)
+    logo_x = margin
+    logo_y = height - 15.5 * mm
+    c.setFillColor(colors.HexColor('#1A1B1E'))
+    c.setStrokeColor(colors.HexColor('#26282C'))
+    c.setLineWidth(0.6)
+    c.roundRect(logo_x, logo_y, 10 * mm, 10 * mm, 1.8 * mm, fill=1, stroke=1)
+    c.setFillColor(primary)
+    c.setFont("Helvetica-Bold", 9.5)
+    c.drawCentredString(logo_x + 5 * mm, logo_y + 3.4 * mm, "UK")
 
-    c.setFont("Helvetica", 8.2)
+    text_x = margin + 12.5 * mm
+    c.setFillColor(colors.white)
+    c.setFont("Helvetica-Bold", 15.5)
+    company_name = (tenant.name if tenant else 'UrbiKargo — Logística Urbana')[:34]
+    c.drawString(text_x, height - 10.5 * mm, company_name)
+
+    c.setFont("Helvetica", 8)
     c.setFillColor(colors.HexColor('#E2E0D8'))
     rif_str = f"RIF: {tenant.rif}" if (tenant and tenant.rif) else "RIF: J-40819204-5"
     branch_str = f"Sucursal Emisora: {branch.name} ({branch.code})" if branch else "Sucursal Emisora: Agencia Principal"
-    c.drawString(margin, height - 16 * mm, f"{rif_str}  •  {branch_str}"[:76])
+    c.drawString(text_x, height - 16 * mm, f"{rif_str}  •  {branch_str}"[:68])
 
     if branch and branch.address:
-        c.setFont("Helvetica", 7.5)
-        c.drawString(margin, height - 21 * mm, f"Dirección: {branch.address[:68]}")
+        c.setFont("Helvetica", 7.3)
+        c.drawString(margin, height - 21.5 * mm, f"Dirección: {branch.address[:68]}")
 
     attended_by = invoice.create_by or shipment.create_by
     if attended_by:
         attended_str = f"Atendido por: {attended_by.display_name} ({attended_by.worker_code or attended_by.username})"
-        c.setFont("Helvetica-Bold", 7.8)
+        c.setFont("Helvetica-Bold", 7.6)
         c.setFillColor(colors.HexColor('#FAF9F6'))
-        c.drawString(margin, height - 26 * mm, attended_str[:76])
+        c.drawString(margin, height - 26.5 * mm, attended_str[:76])
 
     # Right Fiscal Document Badge inside Header
     box_w = 56 * mm
@@ -409,7 +421,7 @@ def generate_invoice_pdf(invoice, tracking_url: str) -> bytes:
     c.drawString(margin, 15.5 * mm, f"Operador emisor: {operator_name}  •  Oficina: {branch.name if branch else 'Principal'}")
     c.drawRightString(width - margin, 15.5 * mm, f"Documento: {invoice.invoice_number} • Control: {invoice.control_number}")
     c.setFont("Helvetica", 6.5)
-    c.drawCentredString(width / 2.0, 10.5 * mm, f"URBAN Envíos y Logística  •  Verificación en línea: {tracking_url}")
+    c.drawCentredString(width / 2.0, 10.5 * mm, f"UrbiKargo • Logística Urbana  •  Verificación en línea: {tracking_url}")
 
     # ── Large Translucent Diagonal 'ANULADA' Watermark ──
     if invoice.is_cancelled:

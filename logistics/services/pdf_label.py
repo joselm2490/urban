@@ -40,12 +40,21 @@ def generate_shipping_label_pdf(shipment, tracking_url: str) -> bytes:
     c.setFillColor(primary)
     c.rect(0, height - 22 * mm, width, 2.2 * mm, fill=1, stroke=0)
 
+    # UK Isotipo Badge
+    c.setFillColor(colors.HexColor('#1A1B1E'))
+    c.setStrokeColor(colors.HexColor('#26282C'))
+    c.setLineWidth(0.5)
+    c.roundRect(5 * mm, height - 16.5 * mm, 8.5 * mm, 8.5 * mm, 1.5 * mm, fill=1, stroke=1)
+    c.setFillColor(primary)
+    c.setFont("Helvetica-Bold", 8.5)
+    c.drawCentredString(9.25 * mm, height - 13.5 * mm, "UK")
+
     c.setFillColor(colors.white)
-    c.setFont("Helvetica-Bold", 13)
-    c.drawString(6 * mm, height - 10 * mm, (tenant.name if tenant else 'Urban Logistics')[:30])
-    c.setFont("Helvetica", 7.5)
-    rif_str = f"RIF: {tenant.rif}" if (tenant and tenant.rif) else "SaaS Logística Multi-Tenant"
-    c.drawString(6 * mm, height - 15.5 * mm, rif_str)
+    c.setFont("Helvetica-Bold", 12)
+    c.drawString(15.5 * mm, height - 10 * mm, (tenant.name if tenant else 'UrbiKargo')[:26])
+    c.setFont("Helvetica", 7.2)
+    rif_str = f"RIF: {tenant.rif}" if (tenant and tenant.rif) else "UrbiKargo • Logística Urbana"
+    c.drawString(15.5 * mm, height - 15.2 * mm, rif_str)
 
     # Service badge
     badge_text = shipment.get_service_level_display().upper()

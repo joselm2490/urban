@@ -165,21 +165,22 @@ CSRF_TRUSTED_ORIGINS = DEFAULT_CSRF_ORIGINS + [
 ]
 
 UNFOLD = {
-    "SITE_TITLE": "Urban Logistics SaaS",
-    "SITE_HEADER": "Urban SaaS Admin",
+    "SITE_TITLE": "UrbiKargo — Logística Urbana",
+    "SITE_HEADER": "UrbiKargo Admin",
+    "SITE_ICON": "/static/favicon.svg",
     "SITE_URL": "/",
     "COLORS": {
         "primary": {
-            "50": "#eff6ff",
-            "100": "#dce1ff",
-            "200": "#b6c4ff",
-            "300": "#90a8ff",
-            "400": "#6084ff",
-            "500": "#0f3d91",
-            "600": "#0b2e70",
-            "700": "#082254",
-            "800": "#05173b",
-            "900": "#030e24",
+            "50": "#FFF5F0",
+            "100": "#FFE5D9",
+            "200": "#FFC7AD",
+            "300": "#FFA17A",
+            "400": "#FF7438",
+            "500": "#FF4D00",
+            "600": "#E04400",
+            "700": "#B83700",
+            "800": "#8F2B00",
+            "900": "#661F00",
         },
     },
 }
