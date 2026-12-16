@@ -3,7 +3,7 @@ from datetime import timedelta
 from decimal import Decimal
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.contrib.gis.geos import Point
+from logistics.utils.geo import GeoPoint as Point
 from django.db import transaction
 from django.db.models import Q
 from django.http import HttpResponse, JsonResponse

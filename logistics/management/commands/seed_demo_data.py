@@ -1,6 +1,6 @@
 from datetime import timedelta
 from decimal import Decimal
-from django.contrib.gis.geos import Point
+from logistics.utils.geo import GeoPoint as Point
 from django.core.management.base import BaseCommand
 from django.utils import timezone
 from logistics.middleware import tenant_context

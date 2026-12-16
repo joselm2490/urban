@@ -1,6 +1,7 @@
 from decimal import Decimal
 from django.conf import settings
-from django.contrib.gis.db import models
+from django.db import models
+from logistics.utils.geo import GeoLineStringField
 from logistics.utils.decimal_utils import q2
 from .base import TenantScopedModel
 from .sequence import Sequence
@@ -55,7 +56,7 @@ class DeliveryRoute(TenantScopedModel):
     total_distance_km = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal('0.00'), verbose_name="Distancia Total (km)")
     estimated_duration_min = models.PositiveIntegerField(default=0, verbose_name="Duración Estimada (min)")
     distance_saved_km = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal('0.00'), verbose_name="Ahorro Estimado (km)")
-    route_geometry = models.LineStringField(srid=4326, null=True, blank=True, verbose_name="Polilínea Completa (OSRM)")
+    route_geometry = GeoLineStringField(null=True, blank=True, verbose_name="Polilínea Completa (OSRM)")
 
     class Meta(TenantScopedModel.Meta):
         verbose_name = "Ruta de Reparto"

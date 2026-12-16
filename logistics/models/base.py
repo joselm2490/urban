@@ -1,5 +1,5 @@
 from django.conf import settings
-from django.contrib.gis.db import models
+from django.db import models
 from logistics.middleware import get_current_tenant
 
 

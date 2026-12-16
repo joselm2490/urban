@@ -1,6 +1,6 @@
 from django import forms
 from django.contrib.auth.forms import AuthenticationForm
-from django.contrib.gis.geos import Point
+from logistics.utils.geo import GeoPoint as Point
 from logistics.models import Organization, Branch, TariffRule, Vehicle, User
 
 

@@ -1,6 +1,6 @@
 from decimal import Decimal
-from django.contrib.gis.db import models
-from django.contrib.gis.geos import Point
+from django.db import models
+from logistics.utils.geo import GeoPoint as Point, GeoPointField, haversine_km
 from logistics.utils.decimal_utils import q2
 from .base import TenantScopedModel
 
@@ -114,10 +114,8 @@ class Branch(TenantScopedModel):
         default='Lun a Vie 8:00 am - 5:00 pm | Sáb 8:30 am - 1:00 pm',
         verbose_name="Horario de Atención",
     )
-    location = models.PointField(
-        srid=4326,
-        geography=True,
-        verbose_name="Ubicación Geográfica (PostGIS)",
+    location = GeoPointField(
+        verbose_name="Ubicación Geográfica",
         help_text="Coordenadas (longitud, latitud) en WGS84",
     )
     is_hub = models.BooleanField(default=False, verbose_name="Centro de Distribución Principal")
@@ -211,33 +209,17 @@ class Branch(TenantScopedModel):
     DEST_HUB_NEARBY_MAX_KM = Decimal('50.00')
 
     def distance_to_branch_km(self, other_branch):
-        """Compute geodesic distance in km between two branches using PostGIS geography."""
+        """Compute geodesic distance in km between two branches using Haversine."""
         if not other_branch or not self.location or not other_branch.location:
             return None
         if self.id and other_branch.id and self.id == other_branch.id:
             return Decimal('0.00')
-        from django.contrib.gis.db.models.functions import Distance
-        if other_branch.pk:
-            row = (
-                Branch.all_objects.filter(pk=other_branch.pk)
-                .annotate(dist=Distance('location', self.location))
-                .first()
-            )
-            if row and getattr(row, 'dist', None) is not None:
-                return q2(Decimal(str(row.dist.km)))
-        # Fallback: Haversine in km
-        import math
-        lat1, lon1 = math.radians(self.latitude), math.radians(self.longitude)
-        lat2, lon2 = math.radians(other_branch.latitude), math.radians(other_branch.longitude)
-        dlat, dlon = lat2 - lat1, lon2 - lon1
-        a = math.sin(dlat / 2) ** 2 + math.cos(lat1) * math.cos(lat2) * math.sin(dlon / 2) ** 2
-        return q2(Decimal(str(6371.0 * 2 * math.asin(math.sqrt(a)))))
+        return haversine_km(self.latitude, self.longitude, other_branch.latitude, other_branch.longitude)
 
     def find_nearest_distribution_center(self, max_km=None, exclude_ids=None):
-        """Find nearest active Centro de Acopio y Distribución (Principal or Primaria) via PostGIS."""
+        """Find nearest active Centro de Acopio y Distribución (Principal or Primaria)."""
         if not self.location:
             return None, None
-        from django.contrib.gis.db.models.functions import Distance
         qs = Branch.all_objects.filter(
             tenant_id=self.tenant_id,
             active=True,
@@ -245,13 +227,20 @@ class Branch(TenantScopedModel):
         )
         if exclude_ids:
             qs = qs.exclude(pk__in=exclude_ids)
-        nearest = qs.annotate(dist=Distance('location', self.location)).order_by('dist').first()
-        if not nearest or getattr(nearest, 'dist', None) is None:
+        nearest = None
+        best_dist = None
+        for b in qs:
+            if not b.location:
+                continue
+            d_km = haversine_km(self.latitude, self.longitude, b.latitude, b.longitude)
+            if best_dist is None or d_km < best_dist:
+                best_dist = d_km
+                nearest = b
+        if not nearest or best_dist is None:
             return None, None
-        dist_km = q2(Decimal(str(nearest.dist.km)))
-        if max_km is not None and dist_km > Decimal(str(max_km)):
-            return None, dist_km
-        return nearest, dist_km
+        if max_km is not None and best_dist > Decimal(str(max_km)):
+            return None, best_dist
+        return nearest, best_dist
 
     def evaluate_hub_and_spoke_route(self, destination_branch):
         """

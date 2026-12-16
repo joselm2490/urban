@@ -1,6 +1,6 @@
 import json
 from decimal import Decimal
-from django.contrib.gis.geos import Point
+from logistics.utils.geo import GeoPoint as Point
 from django.test import Client, TestCase
 from django.urls import reverse
 

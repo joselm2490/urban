@@ -2,7 +2,7 @@
 
 import django.contrib.auth.models
 import django.contrib.auth.validators
-import django.contrib.gis.db.models.fields
+import logistics.utils.geo
 import django.contrib.postgres.indexes
 from django.contrib.postgres.operations import TrigramExtension
 import django.db.models.deletion
@@ -135,7 +135,7 @@ class Migration(migrations.Migration):
                 ('city', models.CharField(default='Caracas', max_length=100, verbose_name='Ciudad')),
                 ('address', models.TextField(verbose_name='Dirección')),
                 ('phone', models.CharField(blank=True, default='', max_length=50, verbose_name='Teléfono')),
-                ('location', django.contrib.gis.db.models.fields.PointField(geography=True, help_text='Coordenadas (longitud, latitud) en WGS84', srid=4326, verbose_name='Ubicación Geográfica (PostGIS)')),
+                ('location', logistics.utils.geo.GeoPointField(help_text='Coordenadas (longitud, latitud) en WGS84', verbose_name='Ubicación Geográfica')),
                 ('is_hub', models.BooleanField(default=False, verbose_name='Centro de Distribución Principal')),
                 ('active', models.BooleanField(default=True, verbose_name='Activa')),
                 ('create_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='%(class)s_created', to=settings.AUTH_USER_MODEL, verbose_name='Creado por')),
@@ -184,7 +184,7 @@ class Migration(migrations.Migration):
                 ('total_distance_km', models.DecimalField(decimal_places=2, default=Decimal('0.00'), max_digits=10, verbose_name='Distancia Total (km)')),
                 ('estimated_duration_min', models.PositiveIntegerField(default=0, verbose_name='Duración Estimada (min)')),
                 ('distance_saved_km', models.DecimalField(decimal_places=2, default=Decimal('0.00'), max_digits=10, verbose_name='Ahorro Estimado (km)')),
-                ('route_geometry', django.contrib.gis.db.models.fields.LineStringField(blank=True, null=True, srid=4326, verbose_name='Polilínea Completa (OSRM)')),
+                ('route_geometry', logistics.utils.geo.GeoLineStringField(blank=True, null=True, verbose_name='Polilínea Completa (OSRM)')),
                 ('create_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='%(class)s_created', to=settings.AUTH_USER_MODEL, verbose_name='Creado por')),
                 ('driver', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='delivery_routes', to=settings.AUTH_USER_MODEL, verbose_name='Conductor / Repartidor')),
                 ('origin_branch', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='delivery_routes', to='logistics.branch', verbose_name='Sucursal de Salida')),
@@ -242,9 +242,9 @@ class Migration(migrations.Migration):
                 ('recipient_phone', models.CharField(max_length=50, verbose_name='Teléfono Destinatario')),
                 ('recipient_email', models.EmailField(blank=True, default='', max_length=254, verbose_name='Correo Destinatario')),
                 ('origin_address', models.CharField(max_length=300, verbose_name='Dirección de Origen')),
-                ('origin_location', django.contrib.gis.db.models.fields.PointField(geography=True, srid=4326, verbose_name='Coordenadas Origen')),
+                ('origin_location', logistics.utils.geo.GeoPointField(verbose_name='Coordenadas Origen')),
                 ('destination_address', models.CharField(max_length=300, verbose_name='Dirección de Destino')),
-                ('destination_location', django.contrib.gis.db.models.fields.PointField(geography=True, srid=4326, verbose_name='Coordenadas Destino')),
+                ('destination_location', logistics.utils.geo.GeoPointField(verbose_name='Coordenadas Destino')),
                 ('description', models.CharField(max_length=255, verbose_name='Contenido / Descripción')),
                 ('weight_kg', models.DecimalField(decimal_places=2, default=Decimal('1.00'), max_digits=10, verbose_name='Peso (kg)')),
                 ('declared_value', models.DecimalField(decimal_places=2, default=Decimal('0.00'), max_digits=12, verbose_name='Valor Declarado')),
@@ -254,8 +254,8 @@ class Migration(migrations.Migration):
                 ('remaining_distance_km', models.DecimalField(decimal_places=2, default=Decimal('0.00'), max_digits=10, verbose_name='Distancia Restante (km)')),
                 ('remaining_eta_min', models.PositiveIntegerField(default=0, verbose_name='ETA Restante (min)')),
                 ('eta_timestamp', models.DateTimeField(blank=True, null=True, verbose_name='Hora Estimada de Llegada (ETA)')),
-                ('route_geometry', django.contrib.gis.db.models.fields.LineStringField(blank=True, null=True, srid=4326, verbose_name='Geometría de Ruta (OSRM)')),
-                ('current_location', django.contrib.gis.db.models.fields.PointField(blank=True, geography=True, null=True, srid=4326, verbose_name='Ubicación Actual del Paquete')),
+                ('route_geometry', logistics.utils.geo.GeoLineStringField(blank=True, null=True, verbose_name='Geometría de Ruta (OSRM)')),
+                ('current_location', logistics.utils.geo.GeoPointField(blank=True, null=True, verbose_name='Ubicación Actual del Paquete')),
                 ('delivered_at', models.DateTimeField(blank=True, null=True, verbose_name='Fecha y Hora de Entrega')),
                 ('received_by_name', models.CharField(blank=True, default='', max_length=150, verbose_name='Recibido por')),
                 ('delivery_notes', models.TextField(blank=True, default='', verbose_name='Observaciones de Entrega')),
@@ -321,7 +321,7 @@ class Migration(migrations.Migration):
                 ('status', models.CharField(max_length=25, verbose_name='Estado')),
                 ('title', models.CharField(max_length=150, verbose_name='Evento')),
                 ('description', models.TextField(blank=True, default='', verbose_name='Detalle')),
-                ('location', django.contrib.gis.db.models.fields.PointField(blank=True, geography=True, null=True, srid=4326, verbose_name='Coordenadas')),
+                ('location', logistics.utils.geo.GeoPointField(blank=True, null=True, verbose_name='Coordenadas')),
                 ('location_label', models.CharField(blank=True, default='', max_length=200, verbose_name='Ubicación')),
                 ('create_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='%(class)s_created', to=settings.AUTH_USER_MODEL, verbose_name='Creado por')),
                 ('shipment', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='events', to='logistics.shipment', verbose_name='Envío')),
@@ -394,7 +394,7 @@ class Migration(migrations.Migration):
                 ('vehicle_type', models.CharField(choices=[('motorcycle', 'Motocicleta'), ('van', 'Camioneta / Van'), ('truck', 'Camión Ligero'), ('heavy_truck', 'Camión de Carga')], default='van', max_length=20, verbose_name='Tipo de Vehículo')),
                 ('max_capacity_kg', models.DecimalField(decimal_places=2, default=Decimal('500.00'), max_digits=10, verbose_name='Capacidad Máxima (kg)')),
                 ('status', models.CharField(choices=[('available', 'Disponible'), ('on_route', 'En Ruta'), ('maintenance', 'En Mantenimiento')], default='available', max_length=20, verbose_name='Estado')),
-                ('current_location', django.contrib.gis.db.models.fields.PointField(blank=True, geography=True, null=True, srid=4326, verbose_name='Ubicación Actual')),
+                ('current_location', logistics.utils.geo.GeoPointField(blank=True, null=True, verbose_name='Ubicación Actual')),
                 ('active', models.BooleanField(default=True, verbose_name='Activo')),
                 ('assigned_driver', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='assigned_vehicles', to=settings.AUTH_USER_MODEL, verbose_name='Conductor Habitual')),
                 ('create_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='%(class)s_created', to=settings.AUTH_USER_MODEL, verbose_name='Creado por')),

@@ -5,6 +5,7 @@ Built on Django 5.2+ with PostGIS, Django Unfold, Tailwind CSS, OSRM, and SSE.
 import os
 import time
 from pathlib import Path
+from urllib.parse import parse_qs, unquote, urlparse
 from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -13,8 +14,13 @@ load_dotenv(BASE_DIR / '.env')
 SECRET_KEY = os.environ.get('SECRET_KEY', 'urban-dev-secret-key-change-me')
 DEBUG = os.environ.get('DEBUG', 'True').lower() in ('true', '1', 'yes', 't')
 
-raw_hosts = os.environ.get('ALLOWED_HOSTS', 'localhost,127.0.0.1,0.0.0.0')
+raw_hosts = os.environ.get('ALLOWED_HOSTS', 'localhost,127.0.0.1,0.0.0.0,.vercel.app')
 ALLOWED_HOSTS = [h.strip() for h in raw_hosts.split(',') if h.strip()]
+if '.vercel.app' not in ALLOWED_HOSTS:
+    ALLOWED_HOSTS.append('.vercel.app')
+vercel_url = os.environ.get('VERCEL_URL', '').strip()
+if vercel_url and vercel_url not in ALLOWED_HOSTS:
+    ALLOWED_HOSTS.append(vercel_url)
 
 OSRM_BASE_URL = os.environ.get('OSRM_BASE_URL', 'https://router.project-osrm.org').rstrip('/')
 USD_RATE_API_URL = os.environ.get('USD_RATE_API_URL', 'https://ve.dolarapi.com/v1/dolares/oficial')
@@ -30,7 +36,6 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'django.contrib.postgres',
-    'django.contrib.gis',
     'logistics',
 ]
 
@@ -69,15 +74,40 @@ TEMPLATES = [
 WSGI_APPLICATION = 'urban_saas.wsgi.application'
 ASGI_APPLICATION = 'urban_saas.asgi.application'
 
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.contrib.gis.db.backends.postgis',
+def _build_database_config():
+    database_url = (os.environ.get('DATABASE_URL') or '').strip()
+    if database_url:
+        parsed = urlparse(database_url)
+        qs = parse_qs(parsed.query)
+        options = {}
+        if 'sslmode' in qs and qs['sslmode']:
+            options['sslmode'] = qs['sslmode'][0]
+        elif parsed.hostname and parsed.hostname not in ('localhost', '127.0.0.1', 'db'):
+            options['sslmode'] = 'require'
+        cfg = {
+            'ENGINE': 'django.db.backends.postgresql',
+            'NAME': unquote(parsed.path.lstrip('/')) or 'postgres',
+            'USER': unquote(parsed.username or ''),
+            'PASSWORD': unquote(parsed.password or ''),
+            'HOST': parsed.hostname or 'localhost',
+            'PORT': str(parsed.port or 5432),
+            'CONN_MAX_AGE': 0,
+        }
+        if options:
+            cfg['OPTIONS'] = options
+        return cfg
+    return {
+        'ENGINE': 'django.db.backends.postgresql',
         'NAME': os.environ.get('DB_NAME', 'urban_logistics_db'),
         'USER': os.environ.get('DB_USER', 'postgres'),
         'PASSWORD': os.environ.get('DB_PASSWORD', 'postgres'),
         'HOST': os.environ.get('DB_HOST', 'db'),
         'PORT': os.environ.get('DB_PORT', '5432'),
     }
+
+
+DATABASES = {
+    'default': _build_database_config()
 }
 
 AUTH_PASSWORD_VALIDATORS = [
@@ -95,6 +125,16 @@ USE_TZ = True
 STATIC_URL = '/static/'
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 STATIC_BUILD_VERSION = str(int(time.time()))
+STORAGES = {
+    'default': {
+        'BACKEND': 'django.core.files.storage.FileSystemStorage',
+    },
+    'staticfiles': {
+        'BACKEND': 'whitenoise.storage.CompressedStaticFilesStorage',
+    },
+}
+
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
@@ -115,7 +155,10 @@ DEFAULT_CSRF_ORIGINS = [
     'http://127.0.0.1:8000',
     'http://localhost:8001',
     'http://127.0.0.1:8001',
+    'https://*.vercel.app',
 ]
+if vercel_url:
+    DEFAULT_CSRF_ORIGINS.append(f'https://{vercel_url}')
 env_csrf = os.environ.get('CSRF_TRUSTED_ORIGINS', '')
 CSRF_TRUSTED_ORIGINS = DEFAULT_CSRF_ORIGINS + [
     o.strip() for o in env_csrf.split(',') if o.strip() and o.strip() not in DEFAULT_CSRF_ORIGINS

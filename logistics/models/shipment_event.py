@@ -1,4 +1,5 @@
-from django.contrib.gis.db import models
+from django.db import models
+from logistics.utils.geo import GeoPointField
 from .base import TenantScopedModel
 
 
@@ -14,7 +15,7 @@ class ShipmentEvent(TenantScopedModel):
     status = models.CharField(max_length=25, verbose_name="Estado")
     title = models.CharField(max_length=150, verbose_name="Evento")
     description = models.TextField(blank=True, default='', verbose_name="Detalle")
-    location = models.PointField(srid=4326, geography=True, null=True, blank=True, verbose_name="Coordenadas")
+    location = GeoPointField(null=True, blank=True, verbose_name="Coordenadas")
     location_label = models.CharField(max_length=200, blank=True, default='', verbose_name="Ubicación")
     vehicle = models.ForeignKey(
         'logistics.Vehicle',

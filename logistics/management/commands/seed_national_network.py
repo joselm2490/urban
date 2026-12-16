@@ -1,5 +1,5 @@
 from decimal import Decimal
-from django.contrib.gis.geos import Point
+from logistics.utils.geo import GeoPoint as Point
 from django.core.management.base import BaseCommand
 from django.db import transaction
 from logistics.models import Branch, Organization, User, Vehicle

@@ -1,8 +1,6 @@
 import math
 from decimal import Decimal
-from django.contrib.gis.db.models.functions import Distance
-from django.contrib.gis.geos import Point
-from django.contrib.gis.measure import D
+from logistics.utils.geo import GeoPoint as Point, haversine_km
 from django.db.models import Q
 from logistics.models import Branch, TariffRule
 from logistics.services.routing import calculate_multi_waypoint_route, calculate_route
@@ -323,15 +321,22 @@ def calculate_package_weights(
 
 
 def find_nearest_branch(tenant, lat, lng):
-    """PostGIS geospatial query: find the closest active office for `tenant`."""
-    ref_point = Point(float(lng), float(lat), srid=4326)
+    """Find the closest active office for `tenant` using Haversine."""
     qs = Branch.all_objects.filter(active=True)
     if tenant is not None:
         qs = qs.filter(tenant=tenant)
-    branch = qs.annotate(distance=Distance('location', ref_point)).order_by('distance').first()
+    branch = None
+    best_dist = None
+    for b in qs:
+        if not b.location:
+            continue
+        d_km = haversine_km(lat, lng, b.latitude, b.longitude)
+        if best_dist is None or d_km < best_dist:
+            best_dist = d_km
+            branch = b
     if not branch:
         return None
-    dist_km = q2(Decimal(str(branch.distance.km))) if getattr(branch, 'distance', None) else Decimal('0.00')
+    dist_km = best_dist if best_dist is not None else Decimal('0.00')
     return {
         'branch': branch,
         'id': branch.id,
@@ -389,10 +394,26 @@ def search_offices(
         qs = qs.filter(supports_international=True)
 
     if lat is not None and lng is not None:
-        ref_point = Point(float(lng), float(lat), srid=4326)
-        if radius_km and float(radius_km) > 0:
-            qs = qs.filter(location__distance_lte=(ref_point, D(km=float(radius_km))))
-        qs = qs.annotate(distance=Distance('location', ref_point)).order_by('distance')
+        from django.db.models import Case, IntegerField, Value, When
+        ref_lat, ref_lng = float(lat), float(lng)
+        max_km = float(radius_km) if radius_km and float(radius_km) > 0 else None
+        scored = []
+        for b in qs:
+            if not b.location:
+                continue
+            d_km = _haversine_km(ref_lat, ref_lng, b.latitude, b.longitude)
+            if max_km is not None and d_km > max_km:
+                continue
+            scored.append((d_km, b.pk))
+        scored.sort(key=lambda item: item[0])
+        ordered_pks = [pk for _, pk in scored]
+        if not ordered_pks:
+            return Branch.all_objects.none()
+        ordering = Case(
+            *[When(pk=pk, then=Value(idx)) for idx, pk in enumerate(ordered_pks)],
+            output_field=IntegerField(),
+        )
+        return qs.filter(pk__in=ordered_pks).order_by(ordering)
     else:
         qs = qs.order_by('-is_hub', 'state', 'city', 'name')
 

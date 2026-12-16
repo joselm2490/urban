@@ -3,7 +3,7 @@ import math
 from decimal import Decimal
 import requests
 from django.conf import settings
-from django.contrib.gis.geos import LineString
+from logistics.utils.geo import GeoLineString as LineString
 from django.core.cache import cache
 from logistics.utils.decimal_utils import q2
 

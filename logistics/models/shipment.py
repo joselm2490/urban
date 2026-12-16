@@ -1,7 +1,7 @@
 from decimal import Decimal
 from django.conf import settings
-from django.contrib.gis.db import models
-from django.contrib.gis.geos import Point
+from django.db import models
+from logistics.utils.geo import GeoLineStringField, GeoPoint as Point, GeoPointField
 from django.contrib.postgres.indexes import GinIndex
 from django.utils import timezone
 from logistics.utils.decimal_utils import q2
@@ -123,7 +123,7 @@ class Shipment(TenantScopedModel):
         verbose_name="Oficina de Origen",
     )
     origin_address = models.CharField(max_length=300, verbose_name="Dirección de Origen")
-    origin_location = models.PointField(srid=4326, geography=True, verbose_name="Coordenadas Origen")
+    origin_location = GeoPointField(verbose_name="Coordenadas Origen")
 
     destination_branch = models.ForeignKey(
         'logistics.Branch',
@@ -150,7 +150,7 @@ class Shipment(TenantScopedModel):
         verbose_name="Sucursal Destino del Tramo Actual",
     )
     destination_address = models.CharField(max_length=300, verbose_name="Dirección de Destino")
-    destination_location = models.PointField(srid=4326, geography=True, verbose_name="Coordenadas Destino")
+    destination_location = GeoPointField(verbose_name="Coordenadas Destino")
 
     # Package Dimensions & Zoom-Style Weight Logic (Real vs Volumetric -> Chargeable)
     description = models.CharField(max_length=255, verbose_name="Contenido / Descripción")
@@ -203,8 +203,8 @@ class Shipment(TenantScopedModel):
     remaining_distance_km = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal('0.00'), verbose_name="Distancia Restante (km)")
     remaining_eta_min = models.PositiveIntegerField(default=0, verbose_name="ETA Restante (min)")
     eta_timestamp = models.DateTimeField(null=True, blank=True, verbose_name="Hora Estimada de Llegada (ETA)")
-    route_geometry = models.LineStringField(srid=4326, null=True, blank=True, verbose_name="Geometría de Ruta (OSRM)")
-    current_location = models.PointField(srid=4326, geography=True, null=True, blank=True, verbose_name="Ubicación Actual del Paquete")
+    route_geometry = GeoLineStringField(null=True, blank=True, verbose_name="Geometría de Ruta (OSRM)")
+    current_location = GeoPointField(null=True, blank=True, verbose_name="Ubicación Actual del Paquete")
 
     # Operational Assignment
     assigned_driver = models.ForeignKey(

@@ -1,7 +1,7 @@
 from decimal import Decimal
 from django.conf import settings
-from django.contrib.gis.db import models
-from django.contrib.gis.geos import Point
+from django.db import models
+from logistics.utils.geo import GeoPoint as Point, GeoPointField
 from logistics.utils.decimal_utils import q2
 from .base import TenantScopedModel
 
@@ -66,9 +66,7 @@ class Vehicle(TenantScopedModel):
         default='available',
         verbose_name="Estado",
     )
-    current_location = models.PointField(
-        srid=4326,
-        geography=True,
+    current_location = GeoPointField(
         null=True,
         blank=True,
         verbose_name="Ubicación Actual",

@@ -1,7 +1,7 @@
 import json
 from decimal import Decimal
 from unittest.mock import patch
-from django.contrib.gis.geos import Point
+from logistics.utils.geo import GeoPoint as Point
 from django.core.exceptions import PermissionDenied
 from django.test import TestCase, Client
 from django.urls import reverse
