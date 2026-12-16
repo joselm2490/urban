@@ -48,6 +48,9 @@
   font-family: 'Inter', system-ui, sans-serif !important;
   position: relative;
   background-color: #f4f6f9 !important;
+  user-select: none;
+  -webkit-user-select: none;
+  caret-color: transparent;
 }
 
 /* Never let custom pin classes override MapLibre's absolute marker positioning */
@@ -212,6 +215,10 @@
   color: #1e293b;
   border: none;
   cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  caret-color: transparent;
+  outline: none;
   transition: background 0.12s ease, color 0.12s ease;
 }
 
@@ -239,6 +246,10 @@
   border: 1px solid rgba(15, 23, 42, 0.08);
   box-shadow: 0 6px 20px rgba(15, 23, 42, 0.2);
   cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  caret-color: transparent;
+  outline: none;
   transition: transform 0.12s ease, background 0.15s ease, color 0.15s ease;
 }
 
