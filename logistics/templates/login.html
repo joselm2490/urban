@@ -7,7 +7,7 @@
 <style>
   .urban-dark-scroll {
     scrollbar-width: thin;
-    scrollbar-color: rgba(186, 230, 253, 0.35) rgba(255, 255, 255, 0.06);
+    scrollbar-color: rgba(255, 77, 0, 0.45) rgba(255, 255, 255, 0.06);
   }
   .urban-dark-scroll::-webkit-scrollbar {
     width: 5px;
@@ -18,94 +18,40 @@
     border-radius: 9999px;
   }
   .urban-dark-scroll::-webkit-scrollbar-thumb {
-    background: rgba(186, 230, 253, 0.35);
+    background: rgba(255, 77, 0, 0.45);
     border-radius: 9999px;
   }
   .urban-dark-scroll::-webkit-scrollbar-thumb:hover {
-    background: rgba(186, 230, 253, 0.6);
+    background: rgba(255, 77, 0, 0.75);
   }
 </style>
-<main class="max-w-5xl mx-auto px-4 sm:px-6 py-10 sm:py-14">
-  <div class="grid grid-cols-1 lg:grid-cols-12 rounded-3xl overflow-hidden shadow-xl border border-slate-200 bg-white">
-    <!-- Left Friendly Welcome Panel -->
-    <div class="lg:col-span-6 p-8 sm:p-10 text-white flex flex-col justify-between gap-8"
-      style="background:#141517;">
-      <div class="space-y-4">
-        <div class="inline-flex items-center gap-3">
-          <div class="w-12 h-12 rounded-xl flex items-center justify-center border" style="background:#1A1B1E; border-color:#26282C;">
-            <svg viewBox="0 0 40 32" class="w-8 h-6">
-              <path d="M18.5 4H24.8L21.5 18.5L29.5 27H22.8L16 19.2Z" fill="#FFFFFF"/>
-              <path d="M4.5 4H12.2L10 17.5C9.5 20.5 11.2 22 14 20.8L30.8 4H37.8L18.6 24.5C15 28.2 6.8 27.6 5.8 20.4L7.8 9.2L4.5 4Z" fill="#FF4D00"/>
-            </svg>
-          </div>
-          <div>
-            <div class="font-display font-bold text-xl tracking-tight text-white leading-none">Urbi<span style="color:#FF4D00;">Kargo</span></div>
-            <div class="font-mono text-[10px] tracking-widest text-slate-400 uppercase mt-1">Logística Urbana</div>
-          </div>
-        </div>
-        <h1 class="text-3xl font-black tracking-tight leading-tight text-white">
-          Tus envíos nacionales, simples y seguros
-        </h1>
-        <p class="text-sm text-slate-300 leading-relaxed">
-          Accede a tu cuenta para consultar tus guías, despachar paquetes o hacer seguimiento a tus encomiendas en toda
-          nuestra red de oficinas.
-        </p>
 
-        <div class="pt-2 space-y-2.5 text-xs font-semibold text-slate-300">
-          <a href="{% url 'logistics:public_tracking_search' %}"
-            class="flex items-center gap-2.5 hover:text-white transition">
-            <span class="material-symbols-outlined text-lg text-emerald-300">radar</span>
-            <span>Rastrear un paquete sin iniciar sesión →</span>
-          </a>
-          <a href="{% url 'logistics:public_price_calculator' %}"
-            class="flex items-center gap-2.5 hover:text-white transition">
-            <span class="material-symbols-outlined text-lg text-emerald-300">calculate</span>
-            <span>Calcular el precio de un envío →</span>
-          </a>
-          <a href="{% url 'logistics:public_office_locator' %}"
-            class="flex items-center gap-2.5 hover:text-white transition">
-            <span class="material-symbols-outlined text-lg text-emerald-300">storefront</span>
-            <span>Ver nuestras oficinas disponibles →</span>
-          </a>
+<section class="bg-architectural-grid min-h-[calc(100vh-4rem)] py-6 sm:py-12 px-4 sm:px-6 flex items-center">
+  <div class="max-w-5xl w-full mx-auto grid grid-cols-1 lg:grid-cols-12 rounded-2xl overflow-hidden shadow-xl border bg-white" style="border-color:#E2E0D8;">
+
+    <!-- Login Form (First on mobile, Right on desktop) -->
+    <div class="order-1 lg:order-2 lg:col-span-6 p-6 sm:p-10 bg-white flex flex-col justify-center" style="color:#141517;">
+      <!-- Mobile Compact Brand Badge -->
+      <div class="lg:hidden flex items-center gap-2.5 mb-5 pb-4 border-b" style="border-color:#EAE8E0;">
+        <div class="w-9 h-9 rounded-lg flex items-center justify-center border" style="background:#141517; border-color:#26282C;">
+          <svg viewBox="0 0 40 32" class="w-6 h-5">
+            <path d="M18.5 4H24.8L21.5 18.5L29.5 27H22.8L16 19.2Z" fill="#FFFFFF"/>
+            <path d="M4.5 4H12.2L10 17.5C9.5 20.5 11.2 22 14 20.8L30.8 4H37.8L18.6 24.5C15 28.2 6.8 27.6 5.8 20.4L7.8 9.2L4.5 4Z" fill="#FF4D00"/>
+          </svg>
+        </div>
+        <div>
+          <div class="font-display font-bold text-base leading-none" style="color:#141517;">Urbi<span style="color:#FF4D00;">Kargo</span></div>
+          <div class="font-mono text-[9px] uppercase tracking-widest text-slate-500 mt-0.5">Portal Operativo</div>
         </div>
       </div>
 
-      {% if demo_mode and demo_branch_slides %}
-      <div class="pt-5 border-t border-white/15 space-y-3">
-        <div class="space-y-0.5">
-          <div class="text-[10px] font-bold uppercase tracking-wider text-sky-200/80">Accesos rápidos de prueba
-            (autollenar)</div>
-          <div class="flex items-center gap-2">
-            <span id="demo-branch-title" class="text-xs font-black uppercase tracking-wide text-white truncate"></span>
-            <span id="demo-branch-badge"
-              class="px-2 py-0.5 rounded-full text-[9px] font-extrabold uppercase tracking-wider"></span>
-          </div>
+      <div class="mb-6">
+        <div class="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-widest px-2.5 py-1 rounded-md border mb-3" style="background:#F6F5F0; border-color:#E2E0D8; color:#141517;">
+          <span class="w-1.5 h-1.5 rounded-full" style="background:#FF4D00;"></span>
+          Acceso Seguro • Red Nacional
         </div>
-
-        <!-- Filter Toggle: Hubs vs All Branches -->
-        <div class="flex items-center gap-1.5 text-[10px]">
-          <button type="button" id="btn-filter-hubs"
-            class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-sky-100 font-semibold border border-white/15 cursor-pointer transition">Principales
-            / Centros de Acopio</button>
-          <button type="button" id="btn-filter-all"
-            class="px-2.5 py-1 rounded-lg bg-white/25 text-white font-extrabold border border-white/25 cursor-pointer transition">Todas
-            las Oficinas</button>
-        </div>
-
-        <!-- Quick Branch / Affiliate Pills -->
-        <div id="demo-branch-pills" class="urban-dark-scroll flex flex-wrap gap-1.5 max-h-28 overflow-y-auto pr-2"></div>
-
-        <!-- Dynamic Role Buttons Container (Admin only on Principal; Gerente 1-2, Taquilla 1-2, Repartidor 1-2 on all) -->
-        <div id="demo-role-buttons" class="space-y-2 text-xs"></div>
-      </div>
-      {% endif %}
-    </div>
-
-    <!-- Right Clean Login Form -->
-    <div class="lg:col-span-6 p-8 sm:p-10 bg-white text-slate-900 flex flex-col justify-center">
-      <div class="mb-7">
-        <h2 class="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">¡Bienvenido de vuelta!</h2>
-        <p class="text-sm text-slate-500 mt-1.5">Ingresa tu usuario y contraseña para continuar.</p>
+        <h2 class="font-display text-2xl sm:text-3xl font-bold tracking-tight" style="color:#141517;">¡Bienvenido de vuelta!</h2>
+        <p class="text-xs sm:text-sm text-slate-500 mt-1">Ingresa tus credenciales operativas para acceder a tu sucursal.</p>
       </div>
 
       {% if messages %}
@@ -119,44 +65,138 @@
       {% endif %}
 
       {% if form.errors %}
-      <div class="mb-4 px-4 py-3 rounded-xl text-xs font-medium bg-rose-50 text-rose-700 border border-rose-200">
-        Usuario o contraseña incorrectos. Verifica tus datos e intenta nuevamente.
+      <div class="mb-4 px-4 py-3 rounded-xl text-xs font-medium bg-rose-50 text-rose-700 border border-rose-200 flex items-center gap-2">
+        <span class="material-symbols-outlined text-base shrink-0">error</span>
+        <span>Usuario o contraseña incorrectos. Verifica tus datos e intenta nuevamente.</span>
       </div>
       {% endif %}
 
       <form method="post" class="space-y-4">
         {% csrf_token %}
         <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1.5">Usuario</label>
+          <label for="id_username" class="block font-mono text-[11px] font-bold uppercase text-slate-600 mb-1.5">Usuario</label>
           {{ form.username }}
         </div>
         <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1.5">Contraseña</label>
-          {{ form.password }}
+          <label for="id_password" class="block font-mono text-[11px] font-bold uppercase text-slate-600 mb-1.5">Contraseña</label>
+          <div class="relative">
+            {{ form.password }}
+            <button type="button" id="toggle-login-pass" class="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-700 transition cursor-pointer" title="Mostrar/ocultar contraseña">
+              <span class="material-symbols-outlined text-lg" id="toggle-login-pass-icon">visibility</span>
+            </button>
+          </div>
         </div>
+
         <div id="autofill-feedback"
-          class="hidden px-3.5 py-2 rounded-xl bg-sky-50 border border-sky-200 text-sky-800 text-xs font-semibold">
+          class="hidden px-3.5 py-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs font-semibold flex items-center gap-2">
+          <span class="material-symbols-outlined text-base text-emerald-600 shrink-0">check_circle</span>
+          <span id="autofill-feedback-text"></span>
         </div>
+
         <button type="submit" id="btn-login-submit"
-          class="w-full py-3.5 rounded-full text-white font-extrabold text-sm tracking-wide transition shadow-lg hover:opacity-95 mt-2"
+          class="w-full py-3.5 rounded-xl text-white font-extrabold text-sm uppercase tracking-wider transition shadow-lg hover:opacity-95 mt-2 flex items-center justify-center gap-2 cursor-pointer"
           style="background:#FF4D00;">
+          <span class="material-symbols-outlined text-lg">login</span>
           Iniciar Sesión
         </button>
       </form>
 
-      <p class="mt-6 text-center text-xs text-slate-500">
+      <div class="mt-6 pt-5 border-t text-center text-xs text-slate-500" style="border-color:#EAE8E0;">
         ¿Solo quieres ver dónde va tu paquete?
-        <a href="{% url 'logistics:public_tracking_detail' demo_tracking_code %}" class="font-bold hover:underline"
-          style="color:#FF4D00;">
-          Ver ejemplo de rastreo
+        <a href="{% url 'logistics:public_tracking_detail' demo_tracking_code %}" class="font-bold hover:underline ml-1" style="color:#FF4D00;">
+          Ver ejemplo de rastreo →
         </a>
-      </p>
+      </div>
+    </div>
+
+    <!-- Brand & Quick Demo Panel (Second on mobile, Left on desktop) -->
+    <div class="order-2 lg:order-1 lg:col-span-6 p-6 sm:p-10 text-white flex flex-col justify-between gap-6 border-t lg:border-t-0 lg:border-r"
+      style="background:#141517; border-color:#26282C;">
+      <div class="space-y-4">
+        <div class="hidden lg:inline-flex items-center gap-3">
+          <div class="w-11 h-11 rounded-xl flex items-center justify-center border" style="background:#1A1B1E; border-color:#26282C;">
+            <svg viewBox="0 0 40 32" class="w-7 h-6">
+              <path d="M18.5 4H24.8L21.5 18.5L29.5 27H22.8L16 19.2Z" fill="#FFFFFF"/>
+              <path d="M4.5 4H12.2L10 17.5C9.5 20.5 11.2 22 14 20.8L30.8 4H37.8L18.6 24.5C15 28.2 6.8 27.6 5.8 20.4L7.8 9.2L4.5 4Z" fill="#FF4D00"/>
+            </svg>
+          </div>
+          <div>
+            <div class="font-display font-bold text-xl tracking-tight text-white leading-none">Urbi<span style="color:#FF4D00;">Kargo</span></div>
+            <div class="font-mono text-[10px] tracking-widest text-slate-400 uppercase mt-1">Logística Urbana</div>
+          </div>
+        </div>
+
+        <h1 class="font-display text-2xl sm:text-3xl font-bold tracking-tight leading-tight text-white">
+          Tus envíos nacionales, simples y seguros
+        </h1>
+        <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+          Consulta tus guías, gestiona rutas y realiza seguimiento en vivo a tus encomiendas en toda nuestra red de oficinas.
+        </p>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-1 gap-2 pt-1 text-xs font-semibold text-slate-300">
+          <a href="{% url 'logistics:public_tracking_search' %}"
+            class="flex items-center gap-2 px-3 py-2 rounded-lg border transition hover:text-white" style="background:#1A1B1E; border-color:#26282C;">
+            <span class="material-symbols-outlined text-base shrink-0" style="color:#FF4D00;">radar</span>
+            <span class="truncate">Rastrear paquete</span>
+          </a>
+          <a href="{% url 'logistics:public_price_calculator' %}"
+            class="flex items-center gap-2 px-3 py-2 rounded-lg border transition hover:text-white" style="background:#1A1B1E; border-color:#26282C;">
+            <span class="material-symbols-outlined text-base shrink-0" style="color:#FF4D00;">calculate</span>
+            <span class="truncate">Calcular un envío</span>
+          </a>
+          <a href="{% url 'logistics:public_office_locator' %}"
+            class="flex items-center gap-2 px-3 py-2 rounded-lg border transition hover:text-white" style="background:#1A1B1E; border-color:#26282C;">
+            <span class="material-symbols-outlined text-base shrink-0" style="color:#FF4D00;">storefront</span>
+            <span class="truncate">Ver oficinas</span>
+          </a>
+        </div>
+      </div>
+
+      {% if demo_mode and demo_branch_slides %}
+      <div class="pt-5 border-t space-y-3" style="border-color:#26282C;">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <div class="font-mono text-[10px] font-bold uppercase tracking-wider" style="color:#FF4D00;">Accesos rápidos de prueba</div>
+            <div class="flex items-center gap-2 mt-0.5">
+              <span id="demo-branch-title" class="text-xs font-bold uppercase tracking-wide text-white truncate"></span>
+              <span id="demo-branch-badge" class="px-2 py-0.5 rounded-md text-[9px] font-mono font-bold uppercase tracking-wider"></span>
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5 text-[10px]">
+            <button type="button" id="btn-filter-hubs"
+              class="px-2.5 py-1 rounded-lg font-semibold border cursor-pointer transition" style="background:#1A1B1E; border-color:#26282C; color:#E2E0D8;">Principales</button>
+            <button type="button" id="btn-filter-all"
+              class="px-2.5 py-1 rounded-lg font-bold border cursor-pointer transition" style="background:#FF4D00; border-color:#FF4D00; color:#FFFFFF;">Todas</button>
+          </div>
+        </div>
+
+        <!-- Quick Branch Pills -->
+        <div id="demo-branch-pills" class="urban-dark-scroll flex flex-wrap gap-1.5 max-h-24 overflow-y-auto pr-1"></div>
+
+        <!-- Dynamic Role Buttons Container -->
+        <div id="demo-role-buttons" class="space-y-2 text-xs"></div>
+      </div>
+      {% endif %}
     </div>
   </div>
-</main>
+</section>
 {% endblock %}
 
 {% block extra_js %}
+<script>
+  (function () {
+    const passInput = document.getElementById('id_password');
+    const toggleBtn = document.getElementById('toggle-login-pass');
+    const toggleIcon = document.getElementById('toggle-login-pass-icon');
+    if (toggleBtn && passInput) {
+      toggleBtn.addEventListener('click', () => {
+        const isPass = passInput.type === 'password';
+        passInput.type = isPass ? 'text' : 'password';
+        if (toggleIcon) toggleIcon.textContent = isPass ? 'visibility_off' : 'visibility';
+      });
+    }
+  })();
+</script>
 {{ demo_branch_slides|json_script:"demo-branch-slides-data" }}
 <script>
   (function () {
@@ -166,6 +206,7 @@
     const userInput = document.getElementById('id_username');
     const passInput = document.getElementById('id_password');
     const feedback = document.getElementById('autofill-feedback');
+    const feedbackText = document.getElementById('autofill-feedback-text');
     const submitBtn = document.getElementById('btn-login-submit');
     const titleEl = document.getElementById('demo-branch-title');
     const badgeEl = document.getElementById('demo-branch-badge');
@@ -179,50 +220,68 @@
 
     if (btnFilterHubs && btnFilterAll) {
       const hubsCount = slides.filter((s) => s.branch_level === 'principal' || s.branch_level === 'primary').length;
-      btnFilterHubs.textContent = `Principales / Acopio (${hubsCount})`;
+      btnFilterHubs.textContent = `Acopio (${hubsCount})`;
       btnFilterAll.textContent = `Todas (${slides.length})`;
+
+      const updateFilterStyles = () => {
+        if (showAllBranches) {
+          btnFilterAll.style.background = '#FF4D00';
+          btnFilterAll.style.borderColor = '#FF4D00';
+          btnFilterAll.style.color = '#FFFFFF';
+          btnFilterHubs.style.background = '#1A1B1E';
+          btnFilterHubs.style.borderColor = '#26282C';
+          btnFilterHubs.style.color = '#E2E0D8';
+        } else {
+          btnFilterHubs.style.background = '#FF4D00';
+          btnFilterHubs.style.borderColor = '#FF4D00';
+          btnFilterHubs.style.color = '#FFFFFF';
+          btnFilterAll.style.background = '#1A1B1E';
+          btnFilterAll.style.borderColor = '#26282C';
+          btnFilterAll.style.color = '#E2E0D8';
+        }
+      };
 
       btnFilterHubs.addEventListener('click', () => {
         showAllBranches = false;
-        btnFilterHubs.className = 'px-2.5 py-1 rounded-lg bg-white/25 text-white font-extrabold border border-white/25 cursor-pointer transition';
-        btnFilterAll.className = 'px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-sky-100 font-semibold border border-white/15 cursor-pointer transition';
+        updateFilterStyles();
         renderSlide();
       });
       btnFilterAll.addEventListener('click', () => {
         showAllBranches = true;
-        btnFilterAll.className = 'px-2.5 py-1 rounded-lg bg-white/25 text-white font-extrabold border border-white/25 cursor-pointer transition';
-        btnFilterHubs.className = 'px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-sky-100 font-semibold border border-white/15 cursor-pointer transition';
+        updateFilterStyles();
         renderSlide();
       });
     }
 
     function fillCredentials(username, roleLabel, branchTitle, clickedBtn) {
-      if (userInput) {
-        userInput.value = '';
-        userInput.value = username;
-      }
-      if (passInput) {
-        passInput.value = '';
-        passInput.value = 'Demo1234!';
-      }
+      if (userInput) userInput.value = username;
+      if (passInput) passInput.value = 'Demo1234!';
+
       containerEl.querySelectorAll('.btn-autofill-role').forEach((b) => {
-        b.classList.remove('ring-2', 'ring-emerald-300', 'bg-white/25');
+        b.style.borderColor = '#26282C';
+        b.style.background = '#1A1B1E';
       });
       if (clickedBtn) {
-        clickedBtn.classList.add('ring-2', 'ring-emerald-300', 'bg-white/25');
+        clickedBtn.style.borderColor = '#FF4D00';
+        clickedBtn.style.background = '#26282C';
       }
-      if (feedback) {
-        feedback.textContent = `Credenciales de ${roleLabel} (${branchTitle}) cargadas. Pulsa Iniciar Sesión para entrar.`;
+      if (feedback && feedbackText) {
+        feedbackText.textContent = `Credenciales de ${roleLabel} (${branchTitle}) cargadas. Pulsa Iniciar Sesión.`;
         feedback.classList.remove('hidden');
+      }
+      if (window.innerWidth < 1024 && submitBtn) {
+        submitBtn.scrollIntoView({ behavior: 'smooth', block: 'center' });
       }
       submitBtn?.focus();
     }
 
-    function makeRoleBtn(label, username, branchTitle, fullWidth = false) {
+    function makeRoleBtn(label, username, branchTitle) {
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = `btn-autofill-role ${fullWidth ? 'w-full' : ''} px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 font-bold text-white transition text-center cursor-pointer flex flex-col items-center justify-center leading-tight`;
-      btn.innerHTML = `<span>${label}</span><span class="text-[10px] font-mono text-sky-200/80 font-normal mt-0.5">${username}</span>`;
+      btn.className = 'btn-autofill-role w-full px-3 py-2 rounded-lg border font-bold text-white transition text-center cursor-pointer flex flex-col items-center justify-center leading-tight hover:border-[#FF4D00]';
+      btn.style.background = '#1A1B1E';
+      btn.style.borderColor = '#26282C';
+      btn.innerHTML = `<span class="text-[11px]">${label}</span><span class="text-[10px] font-mono text-slate-400 font-normal mt-0.5">${username}</span>`;
       btn.addEventListener('click', () => fillCredentials(username, label, branchTitle, btn));
       return btn;
     }
@@ -235,10 +294,10 @@
       if (badgeEl) {
         badgeEl.textContent = slide.badge;
         badgeEl.className = slide.is_franchise
-          ? 'px-2 py-0.5 rounded-full text-[9px] font-extrabold uppercase tracking-wider bg-purple-400/25 text-purple-100 border border-purple-300/40'
+          ? 'px-2 py-0.5 rounded-md text-[9px] font-mono font-bold uppercase tracking-wider bg-amber-500/20 text-amber-200 border border-amber-500/30'
           : (slide.is_principal
-            ? 'px-2 py-0.5 rounded-full text-[9px] font-extrabold uppercase tracking-wider bg-amber-400/25 text-amber-100 border border-amber-300/40'
-            : 'px-2 py-0.5 rounded-full text-[9px] font-extrabold uppercase tracking-wider bg-sky-400/25 text-sky-100 border border-sky-300/40');
+            ? 'px-2 py-0.5 rounded-md text-[9px] font-mono font-bold uppercase tracking-wider bg-orange-500/20 text-orange-200 border border-orange-500/30'
+            : 'px-2 py-0.5 rounded-md text-[9px] font-mono font-bold uppercase tracking-wider bg-emerald-500/20 text-emerald-200 border border-emerald-500/30');
       }
 
       if (pillsEl) {
@@ -248,9 +307,16 @@
           const pill = document.createElement('button');
           pill.type = 'button';
           const active = idx === currentIdx;
-          pill.className = active
-            ? 'px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-white text-sky-900 shadow-sm cursor-pointer transition'
-            : 'px-2.5 py-1 rounded-full text-[10px] font-semibold bg-white/10 hover:bg-white/20 text-sky-100 border border-white/15 cursor-pointer transition';
+          pill.className = 'px-2.5 py-1 rounded-md text-[10px] font-bold border cursor-pointer transition';
+          if (active) {
+            pill.style.background = '#FF4D00';
+            pill.style.borderColor = '#FF4D00';
+            pill.style.color = '#FFFFFF';
+          } else {
+            pill.style.background = '#1A1B1E';
+            pill.style.borderColor = '#26282C';
+            pill.style.color = '#E2E0D8';
+          }
           pill.textContent = s.is_principal
             ? `${s.name} ★`
             : (s.is_franchise ? `${s.name} (Afil.)` : s.name);
@@ -263,8 +329,6 @@
       }
 
       containerEl.innerHTML = '';
-
-      // 2-column grid: Row 1 Gerente 1 & 2, Row 2 Taquilla 1 & 2, Row 3 Repartidor 1 & 2
       const grid = document.createElement('div');
       grid.className = 'grid grid-cols-2 gap-2';
 
@@ -275,7 +339,7 @@
         ...(slide.drivers || []),
       ];
       rows.forEach((u) => {
-        grid.appendChild(makeRoleBtn(u.label, u.username, slide.title, false));
+        grid.appendChild(makeRoleBtn(u.label, u.username, slide.title));
       });
       containerEl.appendChild(grid);
     }
