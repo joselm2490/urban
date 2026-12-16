@@ -34,7 +34,7 @@
 <body class="min-h-screen">
   <div class="min-h-screen flex flex-col lg:flex-row">
     <!-- Sidebar Navigation (30% Obsidian #141517 + 10% Signal #FF4D00) -->
-    <aside class="w-full lg:w-64 lg:sticky lg:top-0 lg:h-screen text-slate-100 flex-shrink-0 flex flex-col border-r" style="background:var(--color-secondary); border-color:#26282C;">
+    <aside id="app-sidebar" class="fixed inset-y-0 left-0 z-50 w-64 -translate-x-full lg:translate-x-0 lg:sticky lg:top-0 lg:h-screen text-slate-100 flex-shrink-0 flex flex-col border-r transition-transform duration-200" style="background:var(--color-secondary); border-color:#26282C;">
       <div class="px-5 py-4 border-b flex items-center justify-between" style="border-color:#26282C;">
         <a href="{% url 'logistics:dashboard' %}" class="flex items-center gap-3">
           <div class="w-9 h-9 rounded-lg flex items-center justify-center border shadow" style="background:#1A1B1E; border-color:#26282C;">
@@ -50,12 +50,12 @@
             </div>
           </div>
         </a>
-        <button type="button" id="mobile-sidebar-toggle" class="lg:hidden p-2 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 transition" aria-label="Menú">
-          <span class="material-symbols-outlined text-2xl">menu</span>
+        <button type="button" id="mobile-sidebar-close" class="lg:hidden p-2 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 transition" aria-label="Cerrar menú">
+          <span class="material-symbols-outlined text-2xl">close</span>
         </button>
       </div>
 
-      <div id="sidebar-collapsible" class="hidden lg:flex lg:flex-col lg:flex-1 lg:overflow-hidden">
+      <div id="sidebar-collapsible" class="flex flex-col flex-1 overflow-hidden">
       {% if request.user.branch %}
       <div class="px-4 py-2.5 border-b border-white/10 bg-black/15 flex items-center gap-2.5">
         <span class="material-symbols-outlined text-lg text-emerald-300 shrink-0">storefront</span>
@@ -237,13 +237,19 @@
       </div>
       </div>
     </aside>
+    <div id="sidebar-backdrop" class="hidden fixed inset-0 z-40 bg-slate-900/50 backdrop-blur-xs lg:hidden"></div>
 
     <!-- Main Workspace -->
     <main class="flex-1 flex flex-col min-w-0 bg-architectural-grid">
       <header class="bg-white border-b px-4 sm:px-6 py-3 sm:py-4 flex flex-wrap items-center justify-between gap-3 sm:gap-4" style="border-color:#E2E0D8;">
-        <div>
-          <h1 class="font-display text-xl font-bold" style="color:var(--color-secondary);">{% block page_title %}Panel de Control{% endblock %}</h1>
-          <p class="text-xs text-slate-500">{% block page_subtitle %}Infraestructura Logística &amp; Telemetría SaaS{% endblock %}</p>
+        <div class="flex items-center gap-3 min-w-0 flex-1">
+          <button type="button" id="sidebar-toggle" class="p-2 rounded-xl border bg-[#FAF9F6] hover:bg-slate-100 transition-colors flex items-center justify-center shrink-0" style="border-color:#E2E0D8; color:var(--color-secondary);" aria-label="Abrir o cerrar menú" title="Abrir o cerrar menú">
+            <span class="material-symbols-outlined text-xl">menu</span>
+          </button>
+          <div class="min-w-0">
+            <h1 class="font-display text-lg sm:text-xl font-bold truncate" style="color:var(--color-secondary);">{% block page_title %}Panel de Control{% endblock %}</h1>
+            <p class="text-xs text-slate-500 truncate">{% block page_subtitle %}Infraestructura Logística &amp; Telemetría SaaS{% endblock %}</p>
+          </div>
         </div>
         <div class="flex flex-wrap items-center gap-2.5">
           <!-- Tasa del Día (BCV) -->
@@ -280,15 +286,39 @@
   </div>
   <script>
     (function(){
-      const btn = document.getElementById('mobile-sidebar-toggle');
-      const panel = document.getElementById('sidebar-collapsible');
-      if (btn && panel) {
-        btn.addEventListener('click', () => {
-          panel.classList.toggle('hidden');
-          panel.classList.toggle('flex');
-          panel.classList.toggle('flex-col');
-        });
+      const sidebar = document.getElementById('app-sidebar');
+      const toggleBtn = document.getElementById('sidebar-toggle');
+      const closeBtn = document.getElementById('mobile-sidebar-close');
+      const backdrop = document.getElementById('sidebar-backdrop');
+      if (!sidebar || !toggleBtn) return;
+
+      const STORAGE_KEY = 'urban_sidebar_collapsed';
+      if (window.innerWidth >= 1024 && localStorage.getItem(STORAGE_KEY) === '1') {
+        sidebar.classList.add('lg:hidden');
       }
+
+      function closeMobileDrawer() {
+        sidebar.classList.add('-translate-x-full');
+        if (backdrop) backdrop.classList.add('hidden');
+      }
+
+      toggleBtn.addEventListener('click', () => {
+        if (window.innerWidth >= 1024) {
+          const collapsed = sidebar.classList.toggle('lg:hidden');
+          localStorage.setItem(STORAGE_KEY, collapsed ? '1' : '0');
+        } else {
+          const isClosed = sidebar.classList.contains('-translate-x-full');
+          if (isClosed) {
+            sidebar.classList.remove('-translate-x-full');
+            if (backdrop) backdrop.classList.remove('hidden');
+          } else {
+            closeMobileDrawer();
+          }
+        }
+      });
+
+      if (closeBtn) closeBtn.addEventListener('click', closeMobileDrawer);
+      if (backdrop) backdrop.addEventListener('click', closeMobileDrawer);
     })();
   </script>
 
