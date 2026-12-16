@@ -6,8 +6,8 @@
 
 {% block header_actions %}
 {% if request.user|has_functionality:'create_shipment' %}
-<a href="{% url 'logistics:shipment_create' %}" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-white text-sm font-semibold shadow transition hover:opacity-95" style="background:var(--color-primary);">
-  <span class="material-symbols-outlined text-lg">add_box</span>Nuevo Envío y Factura
+<a href="{% url 'logistics:shipment_create' %}" title="Nuevo Envío y Factura" aria-label="Nuevo Envío y Factura" class="w-10 h-10 rounded-xl text-white shadow inline-flex items-center justify-center transition hover:opacity-90" style="background:var(--color-primary);">
+  <span class="material-symbols-outlined text-xl">add_box</span>
 </a>
 {% endif %}
 {% endblock %}
