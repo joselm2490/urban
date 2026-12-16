@@ -76,7 +76,7 @@ class Command(BaseCommand):
             },
         )
         if created:
-            superadmin.set_password('Demo1234!')
+            superadmin.set_password('superadmin')
             superadmin.save()
 
         # 4. Red Logística Principal URBAN (EXP)
