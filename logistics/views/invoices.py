@@ -60,7 +60,7 @@ def invoice_list_view(request):
         )
 
     # Filter options scoped to user visibility
-    branch_choices = Branch.objects.filter(is_active=True).order_by('city', 'name')
+    branch_choices = Branch.objects.filter(active=True).order_by('city', 'name')
     if not request.user.is_super_admin and request.user.branch_id:
         branch_choices = branch_choices.filter(id=request.user.branch_id)
     operator_ids = qs.exclude(create_by_id__isnull=True).values_list('create_by_id', flat=True).distinct()
