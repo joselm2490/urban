@@ -3,7 +3,7 @@
 
 {% block title %}Panel {{ active_tenant.name }}{% endblock %}
 {% block page_title %}Operación Logística — {{ active_tenant.name }}{% endblock %}
-{% block page_subtitle %}Espacio aislado multi-tenant ({{ active_tenant.code_prefix }}) • PostGIS + OSRM{% endblock %}
+{% block page_subtitle %}Operación de {{ active_tenant.name }} ({{ active_tenant.code_prefix }}).{% endblock %}
 
 {% block header_actions %}
 <a href="{% url 'logistics:shipment_create' %}" title="Nuevo Envío" aria-label="Nuevo Envío" class="w-10 h-10 rounded-xl text-white shadow inline-flex items-center justify-center transition hover:opacity-90" style="background: var(--color-primary);">

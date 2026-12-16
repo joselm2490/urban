@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}{% if is_edit %}Editar Tarifa{% else %}Nueva Tarifa{% endif %}{% endblock %}
 {% block page_title %}{% if is_edit %}Editar Regla Tarifaria — {{ tariff.name }}{% else %}Nueva Regla Tarifaria{% endif %}{% endblock %}
-{% block page_subtitle %}Parámetros de seguro, recargos y servicio para el motor de cotización nacional{% endblock %}
+{% block page_subtitle %}Parámetros de tarifa nacional.{% endblock %}
 
 {% block header_actions %}
 <a href="{% url 'logistics:tariff_list' %}" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition">

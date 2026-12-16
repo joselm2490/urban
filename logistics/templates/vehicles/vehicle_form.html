@@ -2,7 +2,7 @@
 {% load logistics_tags %}
 {% block title %}{% if is_edit %}Editar Vehículo{% else %}Nuevo Vehículo{% endif %}{% endblock %}
 {% block page_title %}{% if is_edit %}Editar Vehículo — {{ vehicle.plate }}{% else %}Agregar Vehículo a la Flota{% endif %}{% endblock %}
-{% block page_subtitle %}Registro de unidades operativas vinculadas a su sucursal base{% endblock %}
+{% block page_subtitle %}Datos de unidad y sucursal.{% endblock %}
 
 {% block header_actions %}
 <a href="{% url 'logistics:vehicle_list' %}" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition">

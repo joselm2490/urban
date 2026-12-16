@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}{% if is_edit %}Editar Empleado{% else %}Registrar Empleado{% endif %}{% endblock %}
 {% block page_title %}{% if is_edit %}Editar Empleado — {{ employee.display_name }}{% else %}Registrar Nuevo Empleado{% endif %}{% endblock %}
-{% block page_subtitle %}Gestión de personal operativo asociado a sucursal{% endblock %}
+{% block page_subtitle %}Datos del personal y sucursal.{% endblock %}
 
 {% block header_actions %}
 <a href="{% url 'logistics:user_list' %}" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition">

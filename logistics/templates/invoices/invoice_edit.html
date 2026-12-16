@@ -2,7 +2,7 @@
 {% load logistics_tags %}
 {% block title %}Editar Factura {{ invoice.invoice_number }}{% endblock %}
 {% block page_title %}Editar Factura {{ invoice.invoice_number }}{% endblock %}
-{% block page_subtitle %}Toda modificación requiere motivo obligatorio y queda registrada en la trazabilidad fiscal{% endblock %}
+{% block page_subtitle %}Edición fiscal auditada con motivo.{% endblock %}
 
 {% block header_actions %}
 <a href="{% url 'logistics:invoice_detail' invoice.pk %}" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold">

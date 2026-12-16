@@ -2,7 +2,7 @@
 {% load static logistics_tags functionality_tags %}
 {% block title %}Ruta {{ route.code }}{% endblock %}
 {% block page_title %}{{ route.code }} — {{ route.name }}{% endblock %}
-{% block page_subtitle %}Optimización de Mejor Ruta Multi-Parada (OSRM Trip / TSP){% endblock %}
+{% block page_subtitle %}Detalle y paradas de la ruta.{% endblock %}
 
 {% block header_actions %}
 {% if request.user|has_functionality:'optimize_routes' %}

@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}{% if is_edit %}Editar Sucursal{% else %}Nueva Sucursal{% endif %}{% endblock %}
 {% block page_title %}{% if is_edit %}Editar Sucursal — {{ branch.name }}{% else %}{% if is_franchise_flow %}Afiliar Nueva Sucursal (Franquicia){% else %}Registrar Nueva Sucursal{% endif %}{% endif %}{% endblock %}
-{% block page_subtitle %}Configura la modalidad (Propia o Afiliada), datos operativos y ubicación exacta en el mapa{% endblock %}
+{% block page_subtitle %}Datos operativos y ubicación.{% endblock %}
 
 {% block header_actions %}
 <a href="{% url 'logistics:branch_list' %}" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition">

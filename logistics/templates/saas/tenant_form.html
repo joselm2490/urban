@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}{% if is_edit %}Editar Cliente SaaS{% else %}Nuevo Cliente Alquiler SaaS{% endif %}{% endblock %}
 {% block page_title %}{% if is_edit %}Editar Cliente Alquiler SaaS — {{ org.name }}{% else %}Registrar Cliente de Alquiler del Sistema (SaaS){% endif %}{% endblock %}
-{% block page_subtitle %}Empresa independiente marca blanca con plan mensual (100% aislada de la red y trazabilidad de URBAN){% endblock %}
+{% block page_subtitle %}Configuración de empresa marca blanca.{% endblock %}
 
 {% block header_actions %}
 <a href="{% url 'logistics:saas_tenants' %}" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition">

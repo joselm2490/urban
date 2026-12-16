@@ -2,7 +2,7 @@
 {% load logistics_tags %}
 {% block title %}Editar Paquete {{ shipment.tracking_code }}{% endblock %}
 {% block page_title %}Modificar Paquete {{ shipment.tracking_code }}{% endblock %}
-{% block page_subtitle %}Permitido únicamente mientras el paquete permanece en su fase inicial (Registrado en Taquilla){% endblock %}
+{% block page_subtitle %}Edición de guía en taquilla.{% endblock %}
 
 {% block header_actions %}
 <a href="{% url 'logistics:shipment_detail' shipment.pk %}" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold">
