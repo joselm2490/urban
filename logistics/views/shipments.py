@@ -32,8 +32,48 @@ def shipment_list_view(request):
             | Q(destination_branch_id=request.user.branch_id)
             | Q(current_branch_id=request.user.branch_id)
         )
+
+    branch_choices = Branch.objects.filter(active=True).order_by('city', 'name')
+    if not request.user.is_super_admin and request.user.branch_id:
+        branch_choices = branch_choices.filter(id=request.user.branch_id)
+
+    date_from = request.GET.get('date_from', '').strip()
+    date_to = request.GET.get('date_to', '').strip()
+    payment_modality = request.GET.get('payment_modality', '').strip()
+    origin_branch_filter = request.GET.get('origin_branch_id', '').strip()
+    dest_branch_filter = request.GET.get('destination_branch_id', '').strip()
+    group_filter = request.GET.get('group', '').strip()
     status_filter = request.GET.get('status', '').strip()
     q = request.GET.get('q', '').strip()
+
+    if date_from:
+        qs = qs.filter(create_date__date__gte=date_from)
+    if date_to:
+        qs = qs.filter(create_date__date__lte=date_to)
+    if payment_modality in ('prepaid', 'cod'):
+        qs = qs.filter(payment_modality=payment_modality)
+    if origin_branch_filter.isdigit():
+        qs = qs.filter(origin_branch_id=int(origin_branch_filter))
+    if dest_branch_filter.isdigit():
+        qs = qs.filter(destination_branch_id=int(dest_branch_filter))
+
+    in_progress_statuses = [
+        'created', 'assigned', 'in_transit', 'at_relay_branch', 'at_destination_branch', 'out_for_delivery'
+    ]
+    issue_statuses = ['damaged_return', 'returned_to_origin', 'failed', 'cancelled']
+
+    kpi_base = qs
+    total_count = kpi_base.count()
+    delivered_count = kpi_base.filter(status='delivered').count()
+    in_progress_count = kpi_base.filter(status__in=in_progress_statuses).count()
+    issues_count = kpi_base.filter(status__in=issue_statuses).count()
+
+    if group_filter == 'delivered':
+        qs = qs.filter(status='delivered')
+    elif group_filter == 'in_progress':
+        qs = qs.filter(status__in=in_progress_statuses)
+    elif group_filter == 'issues':
+        qs = qs.filter(status__in=issue_statuses)
 
     if status_filter:
         qs = qs.filter(status=status_filter)
@@ -48,11 +88,26 @@ def shipment_list_view(request):
             | Q(destination_address__icontains=q)
         )
 
+    filtered_count = qs.count()
+
     return render(request, 'shipments/shipment_list.html', {
         'shipments': qs[:100],
+        'filtered_count': filtered_count,
         'status_filter': status_filter,
+        'group_filter': group_filter,
         'q': q,
+        'date_from': date_from,
+        'date_to': date_to,
+        'payment_modality': payment_modality,
+        'origin_branch_filter': origin_branch_filter,
+        'dest_branch_filter': dest_branch_filter,
         'status_choices': Shipment.STATUS_CHOICES,
+        'payment_modality_choices': Shipment.PAYMENT_MODALITY_CHOICES,
+        'branch_choices': branch_choices,
+        'total_count': total_count,
+        'delivered_count': delivered_count,
+        'in_progress_count': in_progress_count,
+        'issues_count': issues_count,
     })
 
 
