@@ -25,10 +25,10 @@ window.UrbanMap = {
   BASE_STYLE_URL: 'https://tiles.openfreemap.org/styles/bright',
 
   COLORS: {
-    destMagenta: '#FF4D00',
-    originMint: '#141517',
-    routeMint: '#FF4D00',
-    userBlue: '#FF4D00',
+    get destMagenta() { return (window.URBAN_PALETTE && window.URBAN_PALETTE.primary) || '#FF4D00'; },
+    get originMint() { return (window.URBAN_PALETTE && window.URBAN_PALETTE.secondary) || '#141517'; },
+    get routeMint() { return (window.URBAN_PALETTE && window.URBAN_PALETTE.primary) || '#FF4D00'; },
+    get userBlue() { return (window.URBAN_PALETTE && window.URBAN_PALETTE.primary) || '#FF4D00'; },
   },
 
   /**

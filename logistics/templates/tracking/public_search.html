@@ -5,10 +5,10 @@
 
 {% block content %}
   <!-- Urban Freight OS Hero -->
-  <section class="text-white" style="background: linear-gradient(135deg, #141517 0%, #26282C 100%);">
+  <section class="text-white" style="background: linear-gradient(135deg, var(--color-secondary) 0%, #26282C 100%);">
     <div class="max-w-4xl mx-auto px-4 sm:px-6 pt-7 pb-14 text-center space-y-2.5">
       <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/20 text-slate-200 text-[11px] font-bold">
-        <span class="w-2 h-2 rounded-full animate-pulse" style="background:#FF4D00;"></span>
+        <span class="w-2 h-2 rounded-full animate-pulse" style="background:var(--color-primary);"></span>
         Envíos Nacionales • Seguimiento en Tiempo Real
       </div>
       <h1 class="text-2xl sm:text-3xl font-black tracking-tight text-white">UrbiKargo Track — Rastrea tu envío</h1>
@@ -42,7 +42,7 @@
         </div>
       </div>
 
-      <button type="submit" class="w-full py-3.5 rounded-xl text-white font-extrabold text-sm uppercase tracking-wider shadow-lg transition hover:opacity-95 flex items-center justify-center gap-2" style="background:#FF4D00;">
+      <button type="submit" class="w-full py-3.5 rounded-xl text-white font-extrabold text-sm uppercase tracking-wider shadow-lg transition hover:opacity-95 flex items-center justify-center gap-2" style="background:var(--color-primary);">
         <span class="material-symbols-outlined text-xl">search</span>
         Consultar Rastreo en Vivo
       </button>
@@ -52,10 +52,10 @@
     <div class="space-y-3">
       <div class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Resultados encontrados ({{ matched_shipments|length }})</div>
       {% for s in matched_shipments %}
-      <a href="{% url 'logistics:public_tracking_detail' s.tracking_code %}" class="flex flex-wrap items-center justify-between gap-3 p-5 rounded-2xl bg-white hover:border-[#FF4D00] border border-slate-200 shadow-sm transition">
+      <a href="{% url 'logistics:public_tracking_detail' s.tracking_code %}" class="flex flex-wrap items-center justify-between gap-3 p-5 rounded-2xl bg-white hover:border-[var(--color-primary)] border border-slate-200 shadow-sm transition">
         <div>
           <div class="flex items-center gap-2">
-            <span class="font-black text-base" style="color:#FF4D00;">{{ s.tracking_code }}</span>
+            <span class="font-black text-base" style="color:var(--color-primary);">{{ s.tracking_code }}</span>
             {% if s.external_reference %}<span class="text-xs text-slate-500 font-semibold">Ref: {{ s.external_reference }}</span>{% endif %}
           </div>
           <div class="text-xs text-slate-600 mt-0.5">{{ s.sender_name }} → <strong>{{ s.recipient_name }}</strong> ({{ s.recipient_document|default:"—" }})</div>
@@ -74,7 +74,7 @@
       <div class="text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-3">Guías activas de ejemplo (1 clic para ver mapa en vivo)</div>
       <div class="flex flex-wrap gap-2.5">
         {% for s in sample_shipments %}
-        <a href="{% url 'logistics:public_tracking_detail' s.tracking_code %}" class="px-4 py-2 rounded-full bg-[#F6F5F0] hover:bg-orange-50 border border-[#E2E0D8] text-xs font-extrabold text-[#141517] transition inline-flex items-center gap-2">
+        <a href="{% url 'logistics:public_tracking_detail' s.tracking_code %}" class="px-4 py-2 rounded-full bg-[var(--color-background)] hover:bg-orange-50 border border-[#E2E0D8] text-xs font-extrabold text-[var(--color-secondary)] transition inline-flex items-center gap-2">
           <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
           <span>{{ s.tracking_code }}</span>
           <span class="text-slate-500 font-semibold">• {{ s.get_status_display }}</span>

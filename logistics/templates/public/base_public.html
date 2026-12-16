@@ -34,46 +34,46 @@
 <body class="min-h-screen flex flex-col antialiased">
 
   <!-- Global Navigation Bar (30% Obsidian #141517 + 10% Signal #FF4D00) -->
-  <header class="sticky top-0 z-40 text-white border-b" style="background:#141517; border-color:#26282C;">
+  <header class="sticky top-0 z-40 text-white border-b" style="background:var(--color-secondary); border-color:#26282C;">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
       <a href="{% url 'logistics:public_home' %}" class="flex items-center gap-3 group shrink-0">
         <div class="w-10 h-10 rounded-lg flex items-center justify-center border shadow-sm transition-colors" style="background:#1A1B1E; border-color:#26282C;">
           <svg viewBox="0 0 40 32" class="w-7 h-6">
             <path d="M18.5 4H24.8L21.5 18.5L29.5 27H22.8L16 19.2Z" fill="#FFFFFF"/>
-            <path d="M4.5 4H12.2L10 17.5C9.5 20.5 11.2 22 14 20.8L30.8 4H37.8L18.6 24.5C15 28.2 6.8 27.6 5.8 20.4L7.8 9.2L4.5 4Z" fill="#FF4D00"/>
+            <path d="M4.5 4H12.2L10 17.5C9.5 20.5 11.2 22 14 20.8L30.8 4H37.8L18.6 24.5C15 28.2 6.8 27.6 5.8 20.4L7.8 9.2L4.5 4Z" fill="var(--color-primary)"/>
           </svg>
         </div>
         <div>
           <div class="flex items-center gap-2">
             <span class="font-display font-bold text-white text-lg tracking-tight leading-none">
-              Urbi<span style="color:#FF4D00;">Kargo</span>
+              Urbi<span style="color:var(--color-primary);">Kargo</span>
             </span>
             <span class="hidden sm:inline-block px-1.5 py-0.5 text-[9px] font-mono font-bold uppercase tracking-widest rounded border" style="background:#26282C; color:#E2E0D8; border-color:#26282C;">
               LOGÍSTICA URBANA
             </span>
           </div>
           <div class="font-mono text-[10px] mt-0.5 truncate max-w-[130px] sm:max-w-none" style="color:#C5C2B6;">
-            urbikargo.ve<span style="color:#FF4D00;" class="font-bold">{{ request.path }}</span>
+            urbikargo.ve<span style="color:var(--color-primary);" class="font-bold">{{ request.path }}</span>
           </div>
         </div>
       </a>
 
       {% with cur=request.resolver_match.url_name %}
       <nav class="hidden lg:flex items-center gap-1 p-1 rounded-xl border" style="background:#1A1B1E; border-color:#26282C;">
-        <a href="{% url 'logistics:public_home' %}" class="px-3.5 py-1.5 rounded-lg text-xs transition flex items-center gap-1.5 {% if cur == 'public_home' %}font-bold{% else %}font-semibold text-slate-300 hover:text-white{% endif %}" {% if cur == 'public_home' %}style="background:#FFFFFF; color:#141517;"{% endif %}>
-          <span class="material-symbols-outlined text-sm" style="color:#FF4D00;">grid_view</span>
+        <a href="{% url 'logistics:public_home' %}" class="px-3.5 py-1.5 rounded-lg text-xs transition flex items-center gap-1.5 {% if cur == 'public_home' %}font-bold{% else %}font-semibold text-slate-300 hover:text-white{% endif %}" {% if cur == 'public_home' %}style="background:#FFFFFF; color:var(--color-secondary);"{% endif %}>
+          <span class="material-symbols-outlined text-sm" style="color:var(--color-primary);">grid_view</span>
           <span>Inicio</span>
         </a>
-        <a href="{% url 'logistics:public_tracking_search' %}" class="px-3.5 py-1.5 rounded-lg text-xs transition flex items-center gap-1.5 {% if cur == 'public_tracking_search' or cur == 'public_tracking_detail' %}font-bold{% else %}font-semibold text-slate-300 hover:text-white{% endif %}" {% if cur == 'public_tracking_search' or cur == 'public_tracking_detail' %}style="background:#FFFFFF; color:#141517;"{% endif %}>
-          <span class="material-symbols-outlined text-sm" style="color:#FF4D00;">radar</span>
+        <a href="{% url 'logistics:public_tracking_search' %}" class="px-3.5 py-1.5 rounded-lg text-xs transition flex items-center gap-1.5 {% if cur == 'public_tracking_search' or cur == 'public_tracking_detail' %}font-bold{% else %}font-semibold text-slate-300 hover:text-white{% endif %}" {% if cur == 'public_tracking_search' or cur == 'public_tracking_detail' %}style="background:#FFFFFF; color:var(--color-secondary);"{% endif %}>
+          <span class="material-symbols-outlined text-sm" style="color:var(--color-primary);">radar</span>
           <span>Rastreo GPS</span>
         </a>
-        <a href="{% url 'logistics:public_price_calculator' %}" class="px-3.5 py-1.5 rounded-lg text-xs transition flex items-center gap-1.5 {% if cur == 'public_price_calculator' %}font-bold{% else %}font-semibold text-slate-300 hover:text-white{% endif %}" {% if cur == 'public_price_calculator' %}style="background:#FFFFFF; color:#141517;"{% endif %}>
-          <span class="material-symbols-outlined text-sm" style="color:#FF4D00;">calculate</span>
+        <a href="{% url 'logistics:public_price_calculator' %}" class="px-3.5 py-1.5 rounded-lg text-xs transition flex items-center gap-1.5 {% if cur == 'public_price_calculator' %}font-bold{% else %}font-semibold text-slate-300 hover:text-white{% endif %}" {% if cur == 'public_price_calculator' %}style="background:#FFFFFF; color:var(--color-secondary);"{% endif %}>
+          <span class="material-symbols-outlined text-sm" style="color:var(--color-primary);">calculate</span>
           <span>Cotizador</span>
         </a>
-        <a href="{% url 'logistics:public_office_locator' %}" class="px-3.5 py-1.5 rounded-lg text-xs transition flex items-center gap-1.5 {% if cur == 'public_office_locator' %}font-bold{% else %}font-semibold text-slate-300 hover:text-white{% endif %}" {% if cur == 'public_office_locator' %}style="background:#FFFFFF; color:#141517;"{% endif %}>
-          <span class="material-symbols-outlined text-sm" style="color:#FF4D00;">location_on</span>
+        <a href="{% url 'logistics:public_office_locator' %}" class="px-3.5 py-1.5 rounded-lg text-xs transition flex items-center gap-1.5 {% if cur == 'public_office_locator' %}font-bold{% else %}font-semibold text-slate-300 hover:text-white{% endif %}" {% if cur == 'public_office_locator' %}style="background:#FFFFFF; color:var(--color-secondary);"{% endif %}>
+          <span class="material-symbols-outlined text-sm" style="color:var(--color-primary);">location_on</span>
           <span>Oficinas &amp; Hubs</span>
         </a>
       </nav>
@@ -82,12 +82,12 @@
       <div class="flex items-center gap-2 shrink-0">
         {% block header_right_extra %}{% endblock %}
         {% if user.is_authenticated %}
-        <a href="{% url 'logistics:dashboard' %}" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-lg text-white text-[11px] sm:text-xs font-bold whitespace-nowrap transition hover:opacity-90" style="background:#FF4D00;">
+        <a href="{% url 'logistics:dashboard' %}" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-lg text-white text-[11px] sm:text-xs font-bold whitespace-nowrap transition hover:opacity-90" style="background:var(--color-primary);">
           <span class="material-symbols-outlined text-sm sm:text-base">dashboard</span>
           Ir a mi Panel
         </a>
         {% else %}
-        <a href="{% url 'login' %}" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-lg text-white text-[11px] sm:text-xs font-bold whitespace-nowrap transition hover:opacity-90" style="background:#FF4D00;">
+        <a href="{% url 'login' %}" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-lg text-white text-[11px] sm:text-xs font-bold whitespace-nowrap transition hover:opacity-90" style="background:var(--color-primary);">
           <span class="material-symbols-outlined text-sm sm:text-base">person</span>
           Iniciar Sesión
         </a>
@@ -98,10 +98,10 @@
     <!-- Mobile Compact Sub-Nav -->
     {% with cur=request.resolver_match.url_name %}
     <div class="lg:hidden border-t px-4 py-2 flex items-center gap-2 overflow-x-auto text-[11px] font-bold" style="background:#1A1B1E; border-color:#26282C;">
-      <a href="{% url 'logistics:public_home' %}" class="whitespace-nowrap px-3 py-1 rounded-lg {% if cur == 'public_home' %}text-white{% else %}text-slate-300{% endif %}" {% if cur == 'public_home' %}style="background:#FF4D00;"{% endif %}>Inicio</a>
-      <a href="{% url 'logistics:public_tracking_search' %}" class="whitespace-nowrap px-3 py-1 rounded-lg {% if cur == 'public_tracking_search' or cur == 'public_tracking_detail' %}text-white{% else %}text-slate-300{% endif %}" {% if cur == 'public_tracking_search' or cur == 'public_tracking_detail' %}style="background:#FF4D00;"{% endif %}>Rastreo GPS</a>
-      <a href="{% url 'logistics:public_price_calculator' %}" class="whitespace-nowrap px-3 py-1 rounded-lg {% if cur == 'public_price_calculator' %}text-white{% else %}text-slate-300{% endif %}" {% if cur == 'public_price_calculator' %}style="background:#FF4D00;"{% endif %}>Cotizador</a>
-      <a href="{% url 'logistics:public_office_locator' %}" class="whitespace-nowrap px-3 py-1 rounded-lg {% if cur == 'public_office_locator' %}text-white{% else %}text-slate-300{% endif %}" {% if cur == 'public_office_locator' %}style="background:#FF4D00;"{% endif %}>Oficinas &amp; Hubs</a>
+      <a href="{% url 'logistics:public_home' %}" class="whitespace-nowrap px-3 py-1 rounded-lg {% if cur == 'public_home' %}text-white{% else %}text-slate-300{% endif %}" {% if cur == 'public_home' %}style="background:var(--color-primary);"{% endif %}>Inicio</a>
+      <a href="{% url 'logistics:public_tracking_search' %}" class="whitespace-nowrap px-3 py-1 rounded-lg {% if cur == 'public_tracking_search' or cur == 'public_tracking_detail' %}text-white{% else %}text-slate-300{% endif %}" {% if cur == 'public_tracking_search' or cur == 'public_tracking_detail' %}style="background:var(--color-primary);"{% endif %}>Rastreo GPS</a>
+      <a href="{% url 'logistics:public_price_calculator' %}" class="whitespace-nowrap px-3 py-1 rounded-lg {% if cur == 'public_price_calculator' %}text-white{% else %}text-slate-300{% endif %}" {% if cur == 'public_price_calculator' %}style="background:var(--color-primary);"{% endif %}>Cotizador</a>
+      <a href="{% url 'logistics:public_office_locator' %}" class="whitespace-nowrap px-3 py-1 rounded-lg {% if cur == 'public_office_locator' %}text-white{% else %}text-slate-300{% endif %}" {% if cur == 'public_office_locator' %}style="background:var(--color-primary);"{% endif %}>Oficinas &amp; Hubs</a>
     </div>
     {% endwith %}
   </header>
@@ -112,18 +112,18 @@
   </div>
 
   <!-- Corporate Footer -->
-  <footer id="ayuda" style="background:#141517; border-color:#26282C;" class="text-slate-200 mt-auto border-t">
+  <footer id="ayuda" style="background:var(--color-secondary); border-color:#26282C;" class="text-slate-200 mt-auto border-t">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 text-xs">
       <div class="space-y-3">
         <div class="flex items-center gap-2.5">
           <div class="w-9 h-9 rounded-lg flex items-center justify-center border" style="background:#1A1B1E; border-color:#26282C;">
             <svg viewBox="0 0 40 32" class="w-6 h-5">
               <path d="M18.5 4H24.8L21.5 18.5L29.5 27H22.8L16 19.2Z" fill="#FFFFFF"/>
-              <path d="M4.5 4H12.2L10 17.5C9.5 20.5 11.2 22 14 20.8L30.8 4H37.8L18.6 24.5C15 28.2 6.8 27.6 5.8 20.4L7.8 9.2L4.5 4Z" fill="#FF4D00"/>
+              <path d="M4.5 4H12.2L10 17.5C9.5 20.5 11.2 22 14 20.8L30.8 4H37.8L18.6 24.5C15 28.2 6.8 27.6 5.8 20.4L7.8 9.2L4.5 4Z" fill="var(--color-primary)"/>
             </svg>
           </div>
           <div>
-            <span class="font-display text-lg font-bold text-white tracking-tight block leading-none">Urbi<span style="color:#FF4D00;">Kargo</span></span>
+            <span class="font-display text-lg font-bold text-white tracking-tight block leading-none">Urbi<span style="color:var(--color-primary);">Kargo</span></span>
             <span class="font-mono text-[9px] tracking-widest text-slate-400 uppercase">Logística Urbana</span>
           </div>
         </div>
@@ -155,11 +155,11 @@
         <h4 class="font-mono font-bold text-white uppercase tracking-wider mb-3">Atención al Cliente</h4>
         <ul class="space-y-2 text-slate-400">
           <li class="flex items-center gap-2 font-bold text-white font-mono">
-            <span class="material-symbols-outlined text-base" style="color:#FF4D00;">call</span>
+            <span class="material-symbols-outlined text-base" style="color:var(--color-primary);">call</span>
             0501-KARGO-00
           </li>
           <li class="flex items-center gap-2">
-            <span class="material-symbols-outlined text-base" style="color:#FF4D00;">mail</span>
+            <span class="material-symbols-outlined text-base" style="color:var(--color-primary);">mail</span>
             atencionalcliente@urbikargo.ve
           </li>
           {% if request.user.is_authenticated or request.resolver_match.url_name == 'public_price_calculator' %}
@@ -179,6 +179,14 @@
     </div>
   </footer>
 
+  <script>
+    window.URBAN_PALETTE = {
+      primary: "{{ system_palette.primary_color|default:'#FF4D00' }}",
+      secondary: "{{ system_palette.secondary_color|default:'#141517' }}",
+      background: "{{ system_palette.background_color|default:'#F6F5F0' }}",
+      success: "{{ system_palette.success_color|default:'#059669' }}"
+    };
+  </script>
   {% block extra_js %}{% endblock %}
 </body>
 </html>

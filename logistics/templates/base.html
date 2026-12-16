@@ -34,17 +34,17 @@
 <body class="min-h-screen">
   <div class="min-h-screen flex flex-col lg:flex-row">
     <!-- Sidebar Navigation (30% Obsidian #141517 + 10% Signal #FF4D00) -->
-    <aside class="w-full lg:w-64 lg:sticky lg:top-0 lg:h-screen text-slate-100 flex-shrink-0 flex flex-col border-r" style="background:#141517; border-color:#26282C;">
+    <aside class="w-full lg:w-64 lg:sticky lg:top-0 lg:h-screen text-slate-100 flex-shrink-0 flex flex-col border-r" style="background:var(--color-secondary); border-color:#26282C;">
       <div class="px-5 py-4 border-b flex items-center justify-between" style="border-color:#26282C;">
         <a href="{% url 'logistics:dashboard' %}" class="flex items-center gap-3">
           <div class="w-9 h-9 rounded-lg flex items-center justify-center border shadow" style="background:#1A1B1E; border-color:#26282C;">
             <svg viewBox="0 0 40 32" class="w-6 h-5">
               <path d="M18.5 4H24.8L21.5 18.5L29.5 27H22.8L16 19.2Z" fill="#FFFFFF"/>
-              <path d="M4.5 4H12.2L10 17.5C9.5 20.5 11.2 22 14 20.8L30.8 4H37.8L18.6 24.5C15 28.2 6.8 27.6 5.8 20.4L7.8 9.2L4.5 4Z" fill="#FF4D00"/>
+              <path d="M4.5 4H12.2L10 17.5C9.5 20.5 11.2 22 14 20.8L30.8 4H37.8L18.6 24.5C15 28.2 6.8 27.6 5.8 20.4L7.8 9.2L4.5 4Z" fill="var(--color-primary)"/>
             </svg>
           </div>
           <div class="leading-tight">
-            <div class="font-display font-bold text-sm tracking-tight text-white">Urbi<span style="color:#FF4D00;">Kargo</span></div>
+            <div class="font-display font-bold text-sm tracking-tight text-white">Urbi<span style="color:var(--color-primary);">Kargo</span></div>
             <div class="text-[10px] font-mono text-slate-400">
               {% if active_tenant %}{{ active_tenant.name|truncatechars:20 }} ({{ active_tenant.code_prefix }}){% else %}LOGÍSTICA URBANA{% endif %}
             </div>
@@ -87,29 +87,29 @@
       {% with cur=request.resolver_match.url_name %}
       <nav class="flex-1 px-3 py-4 space-y-1 text-sm overflow-y-auto">
         {% if is_super_admin or request.user|has_functionality:'operate_branch' %}
-        <a href="{% url 'logistics:dashboard' %}" class="flex items-center gap-3 px-3 py-2 rounded-lg transition {% if cur == 'dashboard' %}font-semibold text-white{% else %}text-slate-200 hover:bg-white/10{% endif %}" {% if cur == 'dashboard' %}style="background:#FF4D00;"{% endif %}>
-          <span class="material-symbols-outlined text-[20px] {% if cur == 'dashboard' %}text-white{% else %}text-[#FF4D00]{% endif %}">dashboard</span>
+        <a href="{% url 'logistics:dashboard' %}" class="flex items-center gap-3 px-3 py-2 rounded-lg transition {% if cur == 'dashboard' %}font-semibold text-white{% else %}text-slate-200 hover:bg-white/10{% endif %}" {% if cur == 'dashboard' %}style="background:var(--color-primary);"{% endif %}>
+          <span class="material-symbols-outlined text-[20px] {% if cur == 'dashboard' %}text-white{% else %}text-[var(--color-primary)]{% endif %}">dashboard</span>
           <span>Panel Principal</span>
         </a>
         {% endif %}
 
         {% if is_super_admin %}
         <div class="pt-3 pb-1 px-3 text-[10px] font-semibold uppercase tracking-wider text-slate-400">Red UrbiKargo (Afiliados)</div>
-        <a href="{% url 'logistics:branch_affiliates' %}" class="flex items-center gap-3 px-3 py-2 rounded-lg transition {% if cur == 'branch_affiliates' %}font-semibold text-white{% else %}text-slate-200 hover:bg-white/10{% endif %}" {% if cur == 'branch_affiliates' %}style="background:#FF4D00;"{% endif %}>
+        <a href="{% url 'logistics:branch_affiliates' %}" class="flex items-center gap-3 px-3 py-2 rounded-lg transition {% if cur == 'branch_affiliates' %}font-semibold text-white{% else %}text-slate-200 hover:bg-white/10{% endif %}" {% if cur == 'branch_affiliates' %}style="background:var(--color-primary);"{% endif %}>
           <span class="material-symbols-outlined text-[20px] {% if cur == 'branch_affiliates' %}text-white{% else %}text-emerald-400{% endif %}">handshake</span>
           <span>Sucursales Afiliadas</span>
         </a>
         <div class="pt-3 pb-1 px-3 text-[10px] font-semibold uppercase tracking-wider text-slate-400">Alquiler de Sistema (SaaS)</div>
-        <a href="{% url 'logistics:saas_tenants' %}" class="flex items-center gap-3 px-3 py-2 rounded-lg transition {% if cur == 'saas_tenants' or cur == 'saas_tenant_create' or cur == 'saas_tenant_edit' %}font-semibold text-white{% else %}text-slate-200 hover:bg-white/10{% endif %}" {% if cur == 'saas_tenants' or cur == 'saas_tenant_create' or cur == 'saas_tenant_edit' %}style="background:#FF4D00;"{% endif %}>
+        <a href="{% url 'logistics:saas_tenants' %}" class="flex items-center gap-3 px-3 py-2 rounded-lg transition {% if cur == 'saas_tenants' or cur == 'saas_tenant_create' or cur == 'saas_tenant_edit' %}font-semibold text-white{% else %}text-slate-200 hover:bg-white/10{% endif %}" {% if cur == 'saas_tenants' or cur == 'saas_tenant_create' or cur == 'saas_tenant_edit' %}style="background:var(--color-primary);"{% endif %}>
           <span class="material-symbols-outlined text-[20px] {% if cur == 'saas_tenants' or cur == 'saas_tenant_create' or cur == 'saas_tenant_edit' %}text-white{% else %}text-slate-300{% endif %}">domain</span>
           <span>Clientes Alquiler SaaS</span>
         </a>
-        <a href="{% url 'logistics:functionality_config_list' %}" class="flex items-center gap-3 px-3 py-2 rounded-lg transition {% if cur == 'functionality_config_list' %}font-semibold text-white{% else %}text-slate-200 hover:bg-white/10{% endif %}" {% if cur == 'functionality_config_list' %}style="background:#FF4D00;"{% endif %}>
+        <a href="{% url 'logistics:functionality_config_list' %}" class="flex items-center gap-3 px-3 py-2 rounded-lg transition {% if cur == 'functionality_config_list' %}font-semibold text-white{% else %}text-slate-200 hover:bg-white/10{% endif %}" {% if cur == 'functionality_config_list' %}style="background:var(--color-primary);"{% endif %}>
           <span class="material-symbols-outlined text-[20px] {% if cur == 'functionality_config_list' %}text-white{% else %}text-amber-300{% endif %}">settings_accessibility</span>
           <span>Config. Funcionalidades</span>
         </a>
-        <a href="{% url 'logistics:company_config' %}" class="flex items-center gap-3 px-3 py-2 rounded-lg transition {% if cur == 'company_config' %}font-semibold text-white{% else %}text-slate-200 hover:bg-white/10{% endif %}" {% if cur == 'company_config' %}style="background:#FF4D00;"{% endif %}>
-          <span class="material-symbols-outlined text-[20px] {% if cur == 'company_config' %}text-white{% else %}text-[#FF4D00]{% endif %}">palette</span>
+        <a href="{% url 'logistics:company_config' %}" class="flex items-center gap-3 px-3 py-2 rounded-lg transition {% if cur == 'company_config' %}font-semibold text-white{% else %}text-slate-200 hover:bg-white/10{% endif %}" {% if cur == 'company_config' %}style="background:var(--color-primary);"{% endif %}>
+          <span class="material-symbols-outlined text-[20px] {% if cur == 'company_config' %}text-white{% else %}text-[var(--color-primary)]{% endif %}">palette</span>
           <span>Configuración Compañía</span>
         </a>
         <a href="/admin/" class="flex items-center gap-3 px-3 py-2 rounded-lg text-slate-200 hover:bg-white/10 transition">
@@ -135,37 +135,37 @@
           <div class="pt-2 pb-1 px-3 text-[10px] font-semibold uppercase tracking-wider text-slate-400">{% if is_super_admin %}Operaciones Globales{% else %}Operaciones de Sucursal{% endif %}</div>
           {% endif %}
           {% if request.user|has_functionality:'create_shipment' %}
-          <a href="{% url 'logistics:shipment_create' %}" class="flex items-center gap-3 px-3 py-2 rounded-lg transition {% if cur == 'shipment_create' %}font-semibold text-white{% else %}text-slate-200 hover:bg-white/10{% endif %}" {% if cur == 'shipment_create' %}style="background:#FF4D00;"{% endif %}>
-            <span class="material-symbols-outlined text-[20px] {% if cur == 'shipment_create' %}text-white{% else %}text-[#FF4D00]{% endif %}">add_box</span>
+          <a href="{% url 'logistics:shipment_create' %}" class="flex items-center gap-3 px-3 py-2 rounded-lg transition {% if cur == 'shipment_create' %}font-semibold text-white{% else %}text-slate-200 hover:bg-white/10{% endif %}" {% if cur == 'shipment_create' %}style="background:var(--color-primary);"{% endif %}>
+            <span class="material-symbols-outlined text-[20px] {% if cur == 'shipment_create' %}text-white{% else %}text-[var(--color-primary)]{% endif %}">add_box</span>
             <span>Nuevo Envío / Cotizador</span>
           </a>
           {% endif %}
           {% if request.user|has_functionality:'view_shipments' %}
-          <a href="{% url 'logistics:shipment_list' %}" class="flex items-center gap-3 px-3 py-2 rounded-lg transition {% if cur == 'shipment_list' or cur == 'shipment_detail' or cur == 'shipment_edit' %}font-semibold text-white{% else %}text-slate-200 hover:bg-white/10{% endif %}" {% if cur == 'shipment_list' or cur == 'shipment_detail' or cur == 'shipment_edit' %}style="background:#FF4D00;"{% endif %}>
+          <a href="{% url 'logistics:shipment_list' %}" class="flex items-center gap-3 px-3 py-2 rounded-lg transition {% if cur == 'shipment_list' or cur == 'shipment_detail' or cur == 'shipment_edit' %}font-semibold text-white{% else %}text-slate-200 hover:bg-white/10{% endif %}" {% if cur == 'shipment_list' or cur == 'shipment_detail' or cur == 'shipment_edit' %}style="background:var(--color-primary);"{% endif %}>
             <span class="material-symbols-outlined text-[20px] {% if cur == 'shipment_list' or cur == 'shipment_detail' or cur == 'shipment_edit' %}text-white{% else %}text-slate-300{% endif %}">inventory_2</span>
             <span>Guías y Envíos</span>
           </a>
           {% endif %}
           {% if request.user|has_functionality:'view_invoices' %}
-          <a href="{% url 'logistics:invoice_list' %}" class="flex items-center gap-3 px-3 py-2 rounded-lg transition {% if cur == 'invoice_list' or cur == 'invoice_detail' or cur == 'invoice_edit' %}font-semibold text-white{% else %}text-slate-200 hover:bg-white/10{% endif %}" {% if cur == 'invoice_list' or cur == 'invoice_detail' or cur == 'invoice_edit' %}style="background:#FF4D00;"{% endif %}>
+          <a href="{% url 'logistics:invoice_list' %}" class="flex items-center gap-3 px-3 py-2 rounded-lg transition {% if cur == 'invoice_list' or cur == 'invoice_detail' or cur == 'invoice_edit' %}font-semibold text-white{% else %}text-slate-200 hover:bg-white/10{% endif %}" {% if cur == 'invoice_list' or cur == 'invoice_detail' or cur == 'invoice_edit' %}style="background:var(--color-primary);"{% endif %}>
             <span class="material-symbols-outlined text-[20px] {% if cur == 'invoice_list' or cur == 'invoice_detail' or cur == 'invoice_edit' %}text-white{% else %}text-amber-300{% endif %}">receipt_long</span>
             <span>Facturas Fiscales</span>
           </a>
           {% endif %}
           {% if request.user|has_functionality:'operate_warehouse' %}
-          <a href="{% url 'logistics:warehouse_portal' %}" class="flex items-center gap-3 px-3 py-2 rounded-lg transition {% if cur == 'warehouse_portal' %}font-semibold text-white{% else %}text-slate-200 hover:bg-white/10{% endif %}" {% if cur == 'warehouse_portal' %}style="background:#FF4D00;"{% endif %}>
+          <a href="{% url 'logistics:warehouse_portal' %}" class="flex items-center gap-3 px-3 py-2 rounded-lg transition {% if cur == 'warehouse_portal' %}font-semibold text-white{% else %}text-slate-200 hover:bg-white/10{% endif %}" {% if cur == 'warehouse_portal' %}style="background:var(--color-primary);"{% endif %}>
             <span class="material-symbols-outlined text-[20px] {% if cur == 'warehouse_portal' %}text-white{% else %}text-emerald-300{% endif %}">warehouse</span>
             <span>Depósito y Custodia</span>
           </a>
           {% endif %}
           {% if request.user|has_functionality:'view_routes,optimize_routes' %}
-          <a href="{% url 'logistics:route_list' %}" class="flex items-center gap-3 px-3 py-2 rounded-lg transition {% if cur == 'route_list' or cur == 'route_create' or cur == 'route_detail' %}font-semibold text-white{% else %}text-slate-200 hover:bg-white/10{% endif %}" {% if cur == 'route_list' or cur == 'route_create' or cur == 'route_detail' %}style="background:#FF4D00;"{% endif %}>
+          <a href="{% url 'logistics:route_list' %}" class="flex items-center gap-3 px-3 py-2 rounded-lg transition {% if cur == 'route_list' or cur == 'route_create' or cur == 'route_detail' %}font-semibold text-white{% else %}text-slate-200 hover:bg-white/10{% endif %}" {% if cur == 'route_list' or cur == 'route_create' or cur == 'route_detail' %}style="background:var(--color-primary);"{% endif %}>
             <span class="material-symbols-outlined text-[20px] {% if cur == 'route_list' or cur == 'route_create' or cur == 'route_detail' %}text-white{% else %}text-emerald-400{% endif %}">alt_route</span>
             <span>Rutas y Optimización TSP</span>
           </a>
           {% endif %}
           {% if request.user|has_functionality:'access_driver_app' and is_driver or is_super_admin %}
-          <a href="{% url 'logistics:driver_dashboard' %}" class="flex items-center gap-3 px-3 py-2 rounded-lg transition {% if cur == 'driver_dashboard' %}font-semibold text-white{% else %}text-slate-200 hover:bg-white/10{% endif %}" {% if cur == 'driver_dashboard' %}style="background:#FF4D00;"{% endif %}>
+          <a href="{% url 'logistics:driver_dashboard' %}" class="flex items-center gap-3 px-3 py-2 rounded-lg transition {% if cur == 'driver_dashboard' %}font-semibold text-white{% else %}text-slate-200 hover:bg-white/10{% endif %}" {% if cur == 'driver_dashboard' %}style="background:var(--color-primary);"{% endif %}>
             <span class="material-symbols-outlined text-[20px] {% if cur == 'driver_dashboard' %}text-white{% else %}text-amber-400{% endif %}">delivery_dining</span>
             <span>App Repartidor</span>
           </a>
@@ -174,43 +174,43 @@
           {% if request.user|has_functionality:'view_branch_hierarchies,manage_branches,manage_affiliates,manage_tariffs,manage_vehicles,manage_users,manage_functionalities' %}
           <div class="pt-3 pb-1 px-3 text-[10px] font-semibold uppercase tracking-wider text-slate-400">{% if is_super_admin %}Configuración Empresa{% else %}Gestión y Configuración{% endif %}</div>
           {% if request.user|has_functionality:'view_branch_hierarchies' %}
-          <a href="{% url 'logistics:branch_hierarchies' %}" class="flex items-center gap-3 px-3 py-2 rounded-lg transition {% if cur == 'branch_hierarchies' %}font-semibold text-white{% else %}text-slate-200 hover:bg-white/10{% endif %}" {% if cur == 'branch_hierarchies' %}style="background:#FF4D00;"{% endif %}>
+          <a href="{% url 'logistics:branch_hierarchies' %}" class="flex items-center gap-3 px-3 py-2 rounded-lg transition {% if cur == 'branch_hierarchies' %}font-semibold text-white{% else %}text-slate-200 hover:bg-white/10{% endif %}" {% if cur == 'branch_hierarchies' %}style="background:var(--color-primary);"{% endif %}>
             <span class="material-symbols-outlined text-[20px] {% if cur == 'branch_hierarchies' %}text-white{% else %}text-slate-300{% endif %}">account_tree</span>
             <span>Jerarquías</span>
           </a>
           {% endif %}
           {% if request.user|has_functionality:'manage_branches' %}
-          <a href="{% url 'logistics:branch_list' %}" class="flex items-center gap-3 px-3 py-2 rounded-lg transition {% if cur == 'branch_list' or cur == 'branch_create' or cur == 'branch_edit' or cur == 'branch_portal' %}font-semibold text-white{% else %}text-slate-200 hover:bg-white/10{% endif %}" {% if cur == 'branch_list' or cur == 'branch_create' or cur == 'branch_edit' or cur == 'branch_portal' %}style="background:#FF4D00;"{% endif %}>
+          <a href="{% url 'logistics:branch_list' %}" class="flex items-center gap-3 px-3 py-2 rounded-lg transition {% if cur == 'branch_list' or cur == 'branch_create' or cur == 'branch_edit' or cur == 'branch_portal' %}font-semibold text-white{% else %}text-slate-200 hover:bg-white/10{% endif %}" {% if cur == 'branch_list' or cur == 'branch_create' or cur == 'branch_edit' or cur == 'branch_portal' %}style="background:var(--color-primary);"{% endif %}>
             <span class="material-symbols-outlined text-[20px] {% if cur == 'branch_list' or cur == 'branch_create' or cur == 'branch_edit' or cur == 'branch_portal' %}text-white{% else %}text-slate-300{% endif %}">storefront</span>
             <span>Sucursales / Agencias</span>
           </a>
           {% endif %}
           {% if request.user|has_functionality:'manage_affiliates' %}
-          <a href="{% url 'logistics:branch_affiliates' %}" class="flex items-center gap-3 px-3 py-2 rounded-lg transition {% if cur == 'branch_affiliates' %}font-semibold text-white{% else %}text-slate-200 hover:bg-white/10{% endif %}" {% if cur == 'branch_affiliates' %}style="background:#FF4D00;"{% endif %}>
+          <a href="{% url 'logistics:branch_affiliates' %}" class="flex items-center gap-3 px-3 py-2 rounded-lg transition {% if cur == 'branch_affiliates' %}font-semibold text-white{% else %}text-slate-200 hover:bg-white/10{% endif %}" {% if cur == 'branch_affiliates' %}style="background:var(--color-primary);"{% endif %}>
             <span class="material-symbols-outlined text-[20px] {% if cur == 'branch_affiliates' %}text-white{% else %}text-emerald-400{% endif %}">handshake</span>
             <span>Afiliados / Franquicias</span>
           </a>
           {% endif %}
           {% if request.user|has_functionality:'manage_tariffs' %}
-          <a href="{% url 'logistics:tariff_list' %}" class="flex items-center gap-3 px-3 py-2 rounded-lg transition {% if cur == 'tariff_list' or cur == 'tariff_create' or cur == 'tariff_edit' %}font-semibold text-white{% else %}text-slate-200 hover:bg-white/10{% endif %}" {% if cur == 'tariff_list' or cur == 'tariff_create' or cur == 'tariff_edit' %}style="background:#FF4D00;"{% endif %}>
+          <a href="{% url 'logistics:tariff_list' %}" class="flex items-center gap-3 px-3 py-2 rounded-lg transition {% if cur == 'tariff_list' or cur == 'tariff_create' or cur == 'tariff_edit' %}font-semibold text-white{% else %}text-slate-200 hover:bg-white/10{% endif %}" {% if cur == 'tariff_list' or cur == 'tariff_create' or cur == 'tariff_edit' %}style="background:var(--color-primary);"{% endif %}>
             <span class="material-symbols-outlined text-[20px] {% if cur == 'tariff_list' or cur == 'tariff_create' or cur == 'tariff_edit' %}text-white{% else %}text-slate-300{% endif %}">payments</span>
             <span>Tarifas Peso/Km</span>
           </a>
           {% endif %}
           {% if request.user|has_functionality:'manage_vehicles' %}
-          <a href="{% url 'logistics:vehicle_list' %}" class="flex items-center gap-3 px-3 py-2 rounded-lg transition {% if cur == 'vehicle_list' or cur == 'vehicle_create' or cur == 'vehicle_edit' %}font-semibold text-white{% else %}text-slate-200 hover:bg-white/10{% endif %}" {% if cur == 'vehicle_list' or cur == 'vehicle_create' or cur == 'vehicle_edit' %}style="background:#FF4D00;"{% endif %}>
+          <a href="{% url 'logistics:vehicle_list' %}" class="flex items-center gap-3 px-3 py-2 rounded-lg transition {% if cur == 'vehicle_list' or cur == 'vehicle_create' or cur == 'vehicle_edit' %}font-semibold text-white{% else %}text-slate-200 hover:bg-white/10{% endif %}" {% if cur == 'vehicle_list' or cur == 'vehicle_create' or cur == 'vehicle_edit' %}style="background:var(--color-primary);"{% endif %}>
             <span class="material-symbols-outlined text-[20px] {% if cur == 'vehicle_list' or cur == 'vehicle_create' or cur == 'vehicle_edit' %}text-white{% else %}text-slate-300{% endif %}">directions_car</span>
             <span>{% if is_super_admin %}Flota de Vehículos{% else %}Vehículos de Mi Sucursal{% endif %}</span>
           </a>
           {% endif %}
           {% if request.user|has_functionality:'manage_users' %}
-          <a href="{% url 'logistics:user_list' %}" class="flex items-center gap-3 px-3 py-2 rounded-lg transition {% if cur == 'user_list' or cur == 'user_create' or cur == 'user_edit' %}font-semibold text-white{% else %}text-slate-200 hover:bg-white/10{% endif %}" {% if cur == 'user_list' or cur == 'user_create' or cur == 'user_edit' %}style="background:#FF4D00;"{% endif %}>
+          <a href="{% url 'logistics:user_list' %}" class="flex items-center gap-3 px-3 py-2 rounded-lg transition {% if cur == 'user_list' or cur == 'user_create' or cur == 'user_edit' %}font-semibold text-white{% else %}text-slate-200 hover:bg-white/10{% endif %}" {% if cur == 'user_list' or cur == 'user_create' or cur == 'user_edit' %}style="background:var(--color-primary);"{% endif %}>
             <span class="material-symbols-outlined text-[20px] {% if cur == 'user_list' or cur == 'user_create' or cur == 'user_edit' %}text-white{% else %}text-slate-300{% endif %}">group</span>
             <span>{% if is_super_admin %}Equipo y Usuarios{% else %}Personal de Mi Sucursal{% endif %}</span>
           </a>
           {% endif %}
           {% if not is_super_admin and request.user|has_functionality:'manage_functionalities' %}
-          <a href="{% url 'logistics:functionality_config_list' %}" class="flex items-center gap-3 px-3 py-2 rounded-lg transition {% if cur == 'functionality_config_list' %}font-semibold text-white{% else %}text-slate-200 hover:bg-white/10{% endif %}" {% if cur == 'functionality_config_list' %}style="background:#FF4D00;"{% endif %}>
+          <a href="{% url 'logistics:functionality_config_list' %}" class="flex items-center gap-3 px-3 py-2 rounded-lg transition {% if cur == 'functionality_config_list' %}font-semibold text-white{% else %}text-slate-200 hover:bg-white/10{% endif %}" {% if cur == 'functionality_config_list' %}style="background:var(--color-primary);"{% endif %}>
             <span class="material-symbols-outlined text-[20px] {% if cur == 'functionality_config_list' %}text-white{% else %}text-amber-300{% endif %}">settings_accessibility</span>
             <span>Config. Funcionalidades</span>
           </a>
@@ -242,7 +242,7 @@
     <main class="flex-1 flex flex-col min-w-0 bg-architectural-grid">
       <header class="bg-white border-b px-4 sm:px-6 py-3 sm:py-4 flex flex-wrap items-center justify-between gap-3 sm:gap-4" style="border-color:#E2E0D8;">
         <div>
-          <h1 class="font-display text-xl font-bold" style="color:#141517;">{% block page_title %}Panel de Control{% endblock %}</h1>
+          <h1 class="font-display text-xl font-bold" style="color:var(--color-secondary);">{% block page_title %}Panel de Control{% endblock %}</h1>
           <p class="text-xs text-slate-500">{% block page_subtitle %}Infraestructura Logística &amp; Telemetría SaaS{% endblock %}</p>
         </div>
         <div class="flex flex-wrap items-center gap-2.5">
@@ -304,6 +304,14 @@
     </div>
   </div>
 
+  <script>
+    window.URBAN_PALETTE = {
+      primary: "{{ system_palette.primary_color|default:'#FF4D00' }}",
+      secondary: "{{ system_palette.secondary_color|default:'#141517' }}",
+      background: "{{ system_palette.background_color|default:'#F6F5F0' }}",
+      success: "{{ system_palette.success_color|default:'#059669' }}"
+    };
+  </script>
   <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
   <script src="{% static 'js/taxpayer_input.js' %}?v={{ static_build_version }}"></script>
   <script src="{% static 'js/base.js' %}?v={{ static_build_version }}"></script>

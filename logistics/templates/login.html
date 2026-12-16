@@ -30,27 +30,27 @@
   <div class="max-w-5xl w-full mx-auto grid grid-cols-1 lg:grid-cols-12 rounded-2xl overflow-hidden shadow-xl border bg-white" style="border-color:#E2E0D8;">
 
     <!-- Login Form (First on mobile, Right on desktop) -->
-    <div class="order-1 lg:order-2 lg:col-span-6 p-6 sm:p-10 bg-white flex flex-col justify-center" style="color:#141517;">
+    <div class="order-1 lg:order-2 lg:col-span-6 p-6 sm:p-10 bg-white flex flex-col justify-center" style="color:var(--color-secondary);">
       <!-- Mobile Compact Brand Badge -->
       <div class="lg:hidden flex items-center gap-2.5 mb-5 pb-4 border-b" style="border-color:#EAE8E0;">
-        <div class="w-9 h-9 rounded-lg flex items-center justify-center border" style="background:#141517; border-color:#26282C;">
+        <div class="w-9 h-9 rounded-lg flex items-center justify-center border" style="background:var(--color-secondary); border-color:#26282C;">
           <svg viewBox="0 0 40 32" class="w-6 h-5">
             <path d="M18.5 4H24.8L21.5 18.5L29.5 27H22.8L16 19.2Z" fill="#FFFFFF"/>
-            <path d="M4.5 4H12.2L10 17.5C9.5 20.5 11.2 22 14 20.8L30.8 4H37.8L18.6 24.5C15 28.2 6.8 27.6 5.8 20.4L7.8 9.2L4.5 4Z" fill="#FF4D00"/>
+            <path d="M4.5 4H12.2L10 17.5C9.5 20.5 11.2 22 14 20.8L30.8 4H37.8L18.6 24.5C15 28.2 6.8 27.6 5.8 20.4L7.8 9.2L4.5 4Z" fill="var(--color-primary)"/>
           </svg>
         </div>
         <div>
-          <div class="font-display font-bold text-base leading-none" style="color:#141517;">Urbi<span style="color:#FF4D00;">Kargo</span></div>
+          <div class="font-display font-bold text-base leading-none" style="color:var(--color-secondary);">Urbi<span style="color:var(--color-primary);">Kargo</span></div>
           <div class="font-mono text-[9px] uppercase tracking-widest text-slate-500 mt-0.5">Portal Operativo</div>
         </div>
       </div>
 
       <div class="mb-6">
-        <div class="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-widest px-2.5 py-1 rounded-md border mb-3" style="background:#F6F5F0; border-color:#E2E0D8; color:#141517;">
-          <span class="w-1.5 h-1.5 rounded-full" style="background:#FF4D00;"></span>
+        <div class="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-widest px-2.5 py-1 rounded-md border mb-3" style="background:#F6F5F0; border-color:#E2E0D8; color:var(--color-secondary);">
+          <span class="w-1.5 h-1.5 rounded-full" style="background:var(--color-primary);"></span>
           Acceso Seguro • Red Nacional
         </div>
-        <h2 class="font-display text-2xl sm:text-3xl font-bold tracking-tight" style="color:#141517;">¡Bienvenido de vuelta!</h2>
+        <h2 class="font-display text-2xl sm:text-3xl font-bold tracking-tight" style="color:var(--color-secondary);">¡Bienvenido de vuelta!</h2>
         <p class="text-xs sm:text-sm text-slate-500 mt-1">Ingresa tus credenciales operativas para acceder a tu sucursal.</p>
       </div>
 
@@ -95,7 +95,7 @@
 
         <button type="submit" id="btn-login-submit"
           class="w-full py-3.5 rounded-xl text-white font-extrabold text-sm uppercase tracking-wider transition shadow-lg hover:opacity-95 mt-2 flex items-center justify-center gap-2 cursor-pointer"
-          style="background:#FF4D00;">
+          style="background:var(--color-primary);">
           <span class="material-symbols-outlined text-lg">login</span>
           Iniciar Sesión
         </button>
@@ -103,7 +103,7 @@
 
       <div class="mt-6 pt-5 border-t text-center text-xs text-slate-500" style="border-color:#EAE8E0;">
         ¿Solo quieres ver dónde va tu paquete?
-        <a href="{% url 'logistics:public_tracking_detail' demo_tracking_code %}" class="font-bold hover:underline ml-1" style="color:#FF4D00;">
+        <a href="{% url 'logistics:public_tracking_detail' demo_tracking_code %}" class="font-bold hover:underline ml-1" style="color:var(--color-primary);">
           Ver ejemplo de rastreo →
         </a>
       </div>
@@ -111,17 +111,17 @@
 
     <!-- Brand & Quick Demo Panel (Second on mobile, Left on desktop) -->
     <div class="order-2 lg:order-1 lg:col-span-6 p-6 sm:p-10 text-white flex flex-col justify-between gap-6 border-t lg:border-t-0 lg:border-r"
-      style="background:#141517; border-color:#26282C;">
+      style="background:var(--color-secondary); border-color:#26282C;">
       <div class="space-y-4">
         <div class="hidden lg:inline-flex items-center gap-3">
           <div class="w-11 h-11 rounded-xl flex items-center justify-center border" style="background:#1A1B1E; border-color:#26282C;">
             <svg viewBox="0 0 40 32" class="w-7 h-6">
               <path d="M18.5 4H24.8L21.5 18.5L29.5 27H22.8L16 19.2Z" fill="#FFFFFF"/>
-              <path d="M4.5 4H12.2L10 17.5C9.5 20.5 11.2 22 14 20.8L30.8 4H37.8L18.6 24.5C15 28.2 6.8 27.6 5.8 20.4L7.8 9.2L4.5 4Z" fill="#FF4D00"/>
+              <path d="M4.5 4H12.2L10 17.5C9.5 20.5 11.2 22 14 20.8L30.8 4H37.8L18.6 24.5C15 28.2 6.8 27.6 5.8 20.4L7.8 9.2L4.5 4Z" fill="var(--color-primary)"/>
             </svg>
           </div>
           <div>
-            <div class="font-display font-bold text-xl tracking-tight text-white leading-none">Urbi<span style="color:#FF4D00;">Kargo</span></div>
+            <div class="font-display font-bold text-xl tracking-tight text-white leading-none">Urbi<span style="color:var(--color-primary);">Kargo</span></div>
             <div class="font-mono text-[10px] tracking-widest text-slate-400 uppercase mt-1">Logística Urbana</div>
           </div>
         </div>
@@ -138,7 +138,7 @@
       <div class="pt-5 border-t space-y-3" style="border-color:#26282C;">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <div class="font-mono text-[10px] font-bold uppercase tracking-wider" style="color:#FF4D00;">Accesos rápidos de prueba</div>
+            <div class="font-mono text-[10px] font-bold uppercase tracking-wider" style="color:var(--color-primary);">Accesos rápidos de prueba</div>
             <div class="flex items-center gap-2 mt-0.5">
               <span id="demo-branch-title" class="text-xs font-bold uppercase tracking-wide text-white truncate"></span>
               <span id="demo-branch-badge" class="px-2 py-0.5 rounded-md text-[9px] font-mono font-bold uppercase tracking-wider"></span>
@@ -148,7 +148,7 @@
             <button type="button" id="btn-filter-hubs"
               class="px-2.5 py-1 rounded-lg font-semibold border cursor-pointer transition" style="background:#1A1B1E; border-color:#26282C; color:#E2E0D8;">Principales</button>
             <button type="button" id="btn-filter-all"
-              class="px-2.5 py-1 rounded-lg font-bold border cursor-pointer transition" style="background:#FF4D00; border-color:#FF4D00; color:#FFFFFF;">Todas</button>
+              class="px-2.5 py-1 rounded-lg font-bold border cursor-pointer transition" style="background:var(--color-primary); border-color:var(--color-primary); color:#FFFFFF;">Todas</button>
           </div>
         </div>
 
@@ -260,7 +260,7 @@
     function makeRoleBtn(label, username, branchTitle) {
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = 'btn-autofill-role w-full px-3 py-2 rounded-lg border font-bold text-white transition text-center cursor-pointer flex flex-col items-center justify-center leading-tight hover:border-[#FF4D00]';
+      btn.className = 'btn-autofill-role w-full px-3 py-2 rounded-lg border font-bold text-white transition text-center cursor-pointer flex flex-col items-center justify-center leading-tight hover:border-[var(--color-primary)]';
       btn.style.background = '#1A1B1E';
       btn.style.borderColor = '#26282C';
       btn.innerHTML = `<span class="text-[11px]">${label}</span><span class="text-[10px] font-mono text-slate-400 font-normal mt-0.5">${username}</span>`;

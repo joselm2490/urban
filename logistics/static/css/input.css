@@ -14,7 +14,7 @@
   input[type="date"],
   select,
   textarea {
-    @apply w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2 text-sm text-on-surface focus:border-[#FF4D00] focus:ring-2 focus:ring-[#FF4D00]/25 outline-none transition-all;
+    @apply w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2 text-sm text-on-surface focus:border-primary focus:ring-2 focus:ring-slate-900/15 outline-none transition-all;
   }
 
   select {
@@ -103,13 +103,13 @@
   box-shadow: 0 0 0 2px rgba(0, 107, 177, 0.25) !important;
 }
 
-/* Exact Donut Pin + Floating Pill (60-30-10 UrbiKargo Palette) */
+/* Exact Donut Pin + Floating Pill (Theme-Reactive Palette) */
 .ridery-donut-pin {
   width: 28px;
   height: 28px;
   border-radius: 9999px;
   background: #ffffff;
-  border: 7px solid #FF4D00;
+  border: 7px solid var(--color-primary, #FF4D00);
   box-shadow: 0 4px 14px rgba(20, 21, 23, 0.34);
   cursor: pointer;
   user-select: none;
@@ -120,7 +120,7 @@
   bottom: 33px;
   left: 50%;
   transform: translateX(-50%);
-  background: #FF4D00;
+  background: var(--color-primary, #FF4D00);
   color: #ffffff;
   font-weight: 700;
   font-size: 12.5px;
@@ -133,12 +133,12 @@
   pointer-events: auto;
 }
 
-/* Signal Orange GPS User Dot */
+/* Signal GPS User Dot */
 .ridery-user-dot {
   width: 16px;
   height: 16px;
   border-radius: 9999px;
-  background: #FF4D00;
+  background: var(--color-primary, #FF4D00);
   border: 3px solid #ffffff;
   box-shadow: 0 0 0 7px rgba(255, 77, 0, 0.28), 0 3px 10px rgba(0, 0, 0, 0.3);
   cursor: pointer;
@@ -224,7 +224,7 @@
 
 .urban-map-zoom-btn:hover {
   background: #f1f5f9;
-  color: #FF4D00;
+  color: var(--color-primary, #FF4D00);
 }
 
 .urban-map-zoom-divider {

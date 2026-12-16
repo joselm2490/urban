@@ -9,11 +9,11 @@
 
 {% block content %}
   <!-- Freight OS Obsidian Compact Sub-Hero -->
-  <section class="text-white border-b" style="background: linear-gradient(135deg, #141517 0%, #26282C 100%); border-color:#26282C;">
+  <section class="text-white border-b" style="background: linear-gradient(135deg, var(--color-secondary) 0%, #26282C 100%); border-color:#26282C;">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
       <div class="min-w-0">
         <div class="flex flex-wrap items-center gap-2">
-          <span class="font-mono text-[10px] font-bold uppercase tracking-wider" style="color:#FF4D00;">Cotizador Oficial Nacional</span>
+          <span class="font-mono text-[10px] font-bold uppercase tracking-wider" style="color:var(--color-primary);">Cotizador Oficial Nacional</span>
           <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/10 border border-white/20 text-[11px] font-semibold text-white" title="{{ current_usd_rate_source }} ({{ current_usd_rate_date }})">
             <span class="material-symbols-outlined text-xs text-emerald-300">currency_exchange</span>
             BCV: <strong class="text-emerald-300">Bs. {{ current_usd_rate_display }}</strong> / $
@@ -31,7 +31,7 @@
       <!-- Left: Calculator Form -->
       <div class="lg:col-span-6 bg-white rounded-2xl border shadow-xs p-4 sm:p-6 space-y-4" style="border-color:#E2E0D8;">
         <div class="flex items-center justify-between border-b pb-3" style="border-color:#EAE8E0;">
-          <h2 class="font-display font-bold text-base uppercase tracking-tight" style="color:#141517;">Parámetros del Envío</h2>
+          <h2 class="font-display font-bold text-base uppercase tracking-tight" style="color:var(--color-secondary);">Parámetros del Envío</h2>
           <span class="font-mono text-[10px] font-bold text-orange-800 bg-orange-50 border border-orange-200 px-2.5 py-0.5 rounded-full">Envío Nacional</span>
         </div>
 
@@ -55,14 +55,14 @@
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label class="flex items-center gap-1.5 text-xs font-bold text-slate-700 mb-1">
-                <span class="w-2.5 h-2.5 rounded-full inline-block shrink-0" style="background:#141517;"></span>
+                <span class="w-2.5 h-2.5 rounded-full inline-block shrink-0" style="background:var(--color-secondary);"></span>
                 Oficina de Origen
               </label>
               <select id="pub-origin-branch" class="!rounded-lg !py-2 font-semibold text-xs sm:text-sm text-slate-800"></select>
             </div>
             <div id="pub-dest-branch-wrapper">
               <label class="flex items-center gap-1.5 text-xs font-bold text-slate-700 mb-1">
-                <span class="w-2.5 h-2.5 rounded-full inline-block shrink-0" style="background:#FF4D00;"></span>
+                <span class="w-2.5 h-2.5 rounded-full inline-block shrink-0" style="background:var(--color-primary);"></span>
                 Oficina de Destino
               </label>
               <select id="pub-dest-branch" class="!rounded-lg !py-2 font-semibold text-xs sm:text-sm text-slate-800"></select>
@@ -74,7 +74,7 @@
               Dirección de Destino (Oficina Seleccionada)
             </label>
             <div class="flex items-start gap-2 rounded-lg border bg-white px-3 py-2 text-xs text-slate-800" style="border-color:#E2E0D8;">
-              <span class="material-symbols-outlined text-base mt-0.5 shrink-0" style="color:#FF4D00;">location_on</span>
+              <span class="material-symbols-outlined text-base mt-0.5 shrink-0" style="color:var(--color-primary);">location_on</span>
               <span id="pub-dest-address-display" class="font-medium leading-snug text-slate-700">—</span>
             </div>
           </div>
@@ -127,14 +127,14 @@
               <div class="font-mono text-[10px] text-slate-500 uppercase font-semibold">Zona Tarifaria</div>
               <div id="res-zone-badge" class="text-xs sm:text-sm font-extrabold text-slate-900 mt-0.5">—</div>
             </div>
-            <div class="p-2.5 rounded-xl text-white" style="background:#FF4D00;">
+            <div class="p-2.5 rounded-xl text-white" style="background:var(--color-primary);">
               <div class="font-mono text-[10px] text-orange-100 uppercase font-semibold">Peso Cotizado</div>
               <div id="res-charge-weight" class="text-sm sm:text-base font-extrabold">2.00 kg</div>
             </div>
           </div>
         </div>
 
-        <button type="button" id="btn-calc-quote" class="w-full py-3.5 rounded-xl text-white font-extrabold text-sm uppercase tracking-wider shadow-lg transition hover:opacity-95 flex items-center justify-center gap-2 cursor-pointer" style="background:#FF4D00;">
+        <button type="button" id="btn-calc-quote" class="w-full py-3.5 rounded-xl text-white font-extrabold text-sm uppercase tracking-wider shadow-lg transition hover:opacity-95 flex items-center justify-center gap-2 cursor-pointer" style="background:var(--color-primary);">
           <span class="material-symbols-outlined">calculate</span>
           Calcular Tarifa y Ruta
         </button>
@@ -143,10 +143,10 @@
       <!-- Right: Price Breakdown (first on mobile/tablet) + Route Map -->
       <div class="lg:col-span-6 flex flex-col gap-4 sm:gap-5">
         <!-- Official Venezuelan Courier Tariff Breakdown Card -->
-        <div id="pub-quote-result-card" class="order-1 lg:order-2 rounded-2xl p-4 sm:p-6 text-white shadow-xl space-y-4 border" style="background: linear-gradient(135deg, #141517 0%, #26282C 100%); border-color:#26282C;">
+        <div id="pub-quote-result-card" class="order-1 lg:order-2 rounded-2xl p-4 sm:p-6 text-white shadow-xl space-y-4 border" style="background: linear-gradient(135deg, var(--color-secondary) 0%, #26282C 100%); border-color:#26282C;">
           <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 border-b border-white/15 pb-4">
             <div class="min-w-0">
-              <div class="font-mono text-[11px] uppercase tracking-wider font-extrabold" style="color:#FF4D00;">Precio Estimado del Envío</div>
+              <div class="font-mono text-[11px] uppercase tracking-wider font-extrabold" style="color:var(--color-primary);">Precio Estimado del Envío</div>
               <div id="res-tariff-label" class="text-sm text-white font-bold mt-0.5">—</div>
               <div class="text-xs text-slate-300 mt-1">
                 Oficina a Retirar:
@@ -205,18 +205,18 @@
         <!-- Route Map -->
         <div class="order-2 lg:order-1 bg-white rounded-2xl border shadow-xs overflow-hidden" style="border-color:#E2E0D8;">
           <div class="px-4 py-3 border-b flex flex-wrap items-center justify-between gap-2 text-xs" style="background:#FAF9F6; border-color:#EAE8E0;">
-            <span class="font-display font-bold text-sm" style="color:#141517;">Mapa de Ruta (toca una oficina como destino)</span>
+            <span class="font-display font-bold text-sm" style="color:var(--color-secondary);">Mapa de Ruta (toca una oficina como destino)</span>
             <span id="pub-route-badge" class="font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">Ruta Vial</span>
           </div>
           <div id="pub-calc-map" class="w-full h-[200px] sm:h-[300px] lg:h-[340px]"></div>
           <div class="px-4 py-2.5 border-t flex flex-wrap items-center gap-3 sm:gap-4 text-xs font-bold text-slate-700" style="background:#FAF9F6; border-color:#EAE8E0;">
             <span class="inline-flex items-center gap-1.5">
-              <span class="w-2.5 h-2.5 rounded-full inline-block" style="background:#141517;"></span>
-              <span class="px-2 py-0.5 rounded-full text-white text-[10px] font-extrabold" style="background:#141517;">Origen</span>
+              <span class="w-2.5 h-2.5 rounded-full inline-block" style="background:var(--color-secondary);"></span>
+              <span class="px-2 py-0.5 rounded-full text-white text-[10px] font-extrabold" style="background:var(--color-secondary);">Origen</span>
             </span>
             <span class="inline-flex items-center gap-1.5">
-              <span class="w-2.5 h-2.5 rounded-full inline-block" style="background:#FF4D00;"></span>
-              <span class="px-2 py-0.5 rounded-full text-white text-[10px] font-extrabold" style="background:#FF4D00;">Destino</span>
+              <span class="w-2.5 h-2.5 rounded-full inline-block" style="background:var(--color-primary);"></span>
+              <span class="px-2 py-0.5 rounded-full text-white text-[10px] font-extrabold" style="background:var(--color-primary);">Destino</span>
             </span>
             <span class="inline-flex items-center gap-1.5 text-slate-500 font-semibold text-[11px]">
               <span class="w-2.5 h-2.5 rounded-full inline-block" style="background:#52525B;"></span>
