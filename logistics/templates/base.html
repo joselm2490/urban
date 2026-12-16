@@ -244,7 +244,7 @@
       <header class="bg-white border-b px-4 sm:px-6 py-3 sm:py-4 flex flex-wrap items-center justify-between gap-3 sm:gap-4" style="border-color:#E2E0D8;">
         <div class="flex items-center gap-3 min-w-0 flex-1">
           <button type="button" id="sidebar-toggle" class="p-2 rounded-full hover:bg-slate-100 transition-colors flex items-center justify-center shrink-0" style="color:var(--color-secondary);" aria-label="Abrir o cerrar menú" title="Abrir o cerrar menú">
-            <span class="material-symbols-outlined text-xl">menu_open</span>
+            <span id="sidebar-toggle-icon" class="material-symbols-outlined text-xl">menu_open</span>
           </button>
           <div class="min-w-0">
             <h1 class="font-display text-lg sm:text-xl font-bold truncate" style="color:var(--color-secondary);">{% block page_title %}Panel de Control{% endblock %}</h1>
@@ -288,6 +288,7 @@
     (function(){
       const sidebar = document.getElementById('app-sidebar');
       const toggleBtn = document.getElementById('sidebar-toggle');
+      const toggleIcon = document.getElementById('sidebar-toggle-icon');
       const closeBtn = document.getElementById('mobile-sidebar-close');
       const backdrop = document.getElementById('sidebar-backdrop');
       if (!sidebar || !toggleBtn) return;
@@ -297,20 +298,35 @@
         sidebar.classList.add('lg:hidden');
       }
 
+      function syncToggleIcon() {
+        const isOpen = window.innerWidth >= 1024
+          ? !sidebar.classList.contains('lg:hidden')
+          : !sidebar.classList.contains('-translate-x-full');
+        if (toggleIcon) toggleIcon.textContent = isOpen ? 'menu_open' : 'menu';
+        const label = isOpen ? 'Cerrar menú' : 'Abrir menú';
+        toggleBtn.setAttribute('aria-label', label);
+        toggleBtn.setAttribute('title', label);
+      }
+
       function closeMobileDrawer() {
         sidebar.classList.add('-translate-x-full');
         if (backdrop) backdrop.classList.add('hidden');
+        syncToggleIcon();
       }
+
+      syncToggleIcon();
 
       toggleBtn.addEventListener('click', () => {
         if (window.innerWidth >= 1024) {
           const collapsed = sidebar.classList.toggle('lg:hidden');
           localStorage.setItem(STORAGE_KEY, collapsed ? '1' : '0');
+          syncToggleIcon();
         } else {
           const isClosed = sidebar.classList.contains('-translate-x-full');
           if (isClosed) {
             sidebar.classList.remove('-translate-x-full');
             if (backdrop) backdrop.classList.remove('hidden');
+            syncToggleIcon();
           } else {
             closeMobileDrawer();
           }
@@ -319,6 +335,7 @@
 
       if (closeBtn) closeBtn.addEventListener('click', closeMobileDrawer);
       if (backdrop) backdrop.addEventListener('click', closeMobileDrawer);
+      window.addEventListener('resize', syncToggleIcon);
     })();
   </script>
 
