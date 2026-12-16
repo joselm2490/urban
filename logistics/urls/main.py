@@ -15,6 +15,7 @@ urlpatterns = [
     path('saas/tenants/new/', views.tenant_create_view, name='saas_tenant_create'),
     path('saas/tenants/<int:pk>/edit/', views.tenant_update_view, name='saas_tenant_edit'),
     path('saas/switch-tenant/', views.tenant_switch_view, name='saas_switch_tenant'),
+    path('saas/company-config/', views.company_config_view, name='company_config'),
 
     # Company Admin & Per-Branch Operational System
     path('mi-sucursal/', views.my_branch_redirect_view, name='my_branch'),

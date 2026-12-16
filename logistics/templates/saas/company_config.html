@@ -1,0 +1,191 @@
+{% extends "base.html" %}
+{% block title %}Configuración Compañía{% endblock %}
+{% block page_title %}Configuración Compañía{% endblock %}
+{% block page_subtitle %}Paleta cromática oficial del sistema UrbiKargo — Exclusivo SuperAdmin{% endblock %}
+
+{% block content %}
+<div class="max-w-5xl mx-auto space-y-6">
+  <!-- Header Card -->
+  <div class="bg-white rounded-2xl border p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4" style="border-color:#E2E0D8;">
+    <div class="flex items-center gap-3.5">
+      <div class="w-11 h-11 rounded-xl flex items-center justify-center shrink-0" style="background:#141517; color:#FF4D00;">
+        <span class="material-symbols-outlined text-2xl">palette</span>
+      </div>
+      <div>
+        <div class="font-mono text-[10px] font-bold uppercase tracking-wider" style="color:#FF4D00;">UrbiKargo Brand Identity System</div>
+        <h2 class="font-display text-lg font-bold" style="color:#141517;">Paleta de Colores del Sistema (60-30-10)</h2>
+        <p class="text-xs text-slate-500">Define los colores maestros del portal público, panel interno, botones y estados de confirmación.</p>
+      </div>
+    </div>
+    <form method="post" class="shrink-0">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="reset" />
+      <button type="submit" class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl border text-xs font-bold text-slate-700 bg-[#FAF9F6] hover:bg-slate-100 transition cursor-pointer" style="border-color:#E2E0D8;">
+        <span class="material-symbols-outlined text-base text-slate-500">restart_alt</span>
+        Restaurar Predeterminado UrbiKargo
+      </button>
+    </form>
+  </div>
+
+  <!-- Palette Form + Live Preview -->
+  <form method="post" class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="save" />
+
+    <!-- Left: 4 Official Color Pickers -->
+    <div class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <!-- 1. Signal Orange -->
+      <div class="bg-white rounded-2xl border p-4 sm:p-5 space-y-3 shadow-xs" style="border-color:#E2E0D8;">
+        <div class="flex items-center justify-between">
+          <span class="font-mono text-[10px] font-bold uppercase tracking-wider text-slate-500">10% • Acento Principal</span>
+          <span class="text-[10px] font-mono text-slate-400">Default: {{ defaults.primary_color }}</span>
+        </div>
+        <div>
+          <h3 class="font-display font-bold text-sm" style="color:#141517;">Signal Orange</h3>
+          <p class="text-[11px] text-slate-500">Botones, módulo activo, marcadores de destino y acentos.</p>
+        </div>
+        <div class="flex items-center gap-2.5">
+          <input type="color" id="picker-primary" value="{{ palette.primary_color }}" class="w-11 h-10 p-0.5 rounded-lg border cursor-pointer shrink-0" style="border-color:#E2E0D8;" />
+          <input type="text" id="hex-primary" name="primary_color" value="{{ palette.primary_color }}" maxlength="7" pattern="^#[0-9A-Fa-f]{6}$" required class="font-mono text-sm font-bold uppercase !rounded-xl !py-2" />
+        </div>
+      </div>
+
+      <!-- 2. Asphalt Carbon -->
+      <div class="bg-white rounded-2xl border p-4 sm:p-5 space-y-3 shadow-xs" style="border-color:#E2E0D8;">
+        <div class="flex items-center justify-between">
+          <span class="font-mono text-[10px] font-bold uppercase tracking-wider text-slate-500">30% • Secundario / Oscuro</span>
+          <span class="text-[10px] font-mono text-slate-400">Default: {{ defaults.secondary_color }}</span>
+        </div>
+        <div>
+          <h3 class="font-display font-bold text-sm" style="color:#141517;">Asphalt Carbon</h3>
+          <p class="text-[11px] text-slate-500">Barra lateral, cabeceras, tipografía principal y tarjetas oscuras.</p>
+        </div>
+        <div class="flex items-center gap-2.5">
+          <input type="color" id="picker-secondary" value="{{ palette.secondary_color }}" class="w-11 h-10 p-0.5 rounded-lg border cursor-pointer shrink-0" style="border-color:#E2E0D8;" />
+          <input type="text" id="hex-secondary" name="secondary_color" value="{{ palette.secondary_color }}" maxlength="7" pattern="^#[0-9A-Fa-f]{6}$" required class="font-mono text-sm font-bold uppercase !rounded-xl !py-2" />
+        </div>
+      </div>
+
+      <!-- 3. Alabaster Stone -->
+      <div class="bg-white rounded-2xl border p-4 sm:p-5 space-y-3 shadow-xs" style="border-color:#E2E0D8;">
+        <div class="flex items-center justify-between">
+          <span class="font-mono text-[10px] font-bold uppercase tracking-wider text-slate-500">60% • Fondo Dominante</span>
+          <span class="text-[10px] font-mono text-slate-400">Default: {{ defaults.background_color }}</span>
+        </div>
+        <div>
+          <h3 class="font-display font-bold text-sm" style="color:#141517;">Alabaster Stone</h3>
+          <p class="text-[11px] text-slate-500">Lienzo general del sistema y fondo arquitectónico de cuadrícula.</p>
+        </div>
+        <div class="flex items-center gap-2.5">
+          <input type="color" id="picker-background" value="{{ palette.background_color }}" class="w-11 h-10 p-0.5 rounded-lg border cursor-pointer shrink-0" style="border-color:#E2E0D8;" />
+          <input type="text" id="hex-background" name="background_color" value="{{ palette.background_color }}" maxlength="7" pattern="^#[0-9A-Fa-f]{6}$" required class="font-mono text-sm font-bold uppercase !rounded-xl !py-2" />
+        </div>
+      </div>
+
+      <!-- 4. Emerald Check -->
+      <div class="bg-white rounded-2xl border p-4 sm:p-5 space-y-3 shadow-xs" style="border-color:#E2E0D8;">
+        <div class="flex items-center justify-between">
+          <span class="font-mono text-[10px] font-bold uppercase tracking-wider text-slate-500">Estado • Confirmación</span>
+          <span class="text-[10px] font-mono text-slate-400">Default: {{ defaults.success_color }}</span>
+        </div>
+        <div>
+          <h3 class="font-display font-bold text-sm" style="color:#141517;">Emerald Check</h3>
+          <p class="text-[11px] text-slate-500">Facturas pagadas, entregas conformes y validaciones positivas.</p>
+        </div>
+        <div class="flex items-center gap-2.5">
+          <input type="color" id="picker-success" value="{{ palette.success_color }}" class="w-11 h-10 p-0.5 rounded-lg border cursor-pointer shrink-0" style="border-color:#E2E0D8;" />
+          <input type="text" id="hex-success" name="success_color" value="{{ palette.success_color }}" maxlength="7" pattern="^#[0-9A-Fa-f]{6}$" required class="font-mono text-sm font-bold uppercase !rounded-xl !py-2" />
+        </div>
+      </div>
+
+      <div class="sm:col-span-2">
+        <button type="submit" class="w-full py-3.5 rounded-xl text-white font-extrabold text-sm uppercase tracking-wider shadow-lg transition hover:opacity-95 flex items-center justify-center gap-2 cursor-pointer" style="background:#FF4D00;">
+          <span class="material-symbols-outlined text-lg">save</span>
+          Guardar Paleta del Sistema
+        </button>
+      </div>
+    </div>
+
+    <!-- Right: Live System Preview -->
+    <div class="lg:col-span-5 bg-white rounded-2xl border p-5 space-y-4 shadow-xs" style="border-color:#E2E0D8;">
+      <div class="flex items-center justify-between">
+        <span class="font-mono text-[11px] font-bold uppercase tracking-wider" style="color:#141517;">Vista Previa en Vivo</span>
+        <span class="text-[11px] text-slate-400">UrbiKargo 60-30-10</span>
+      </div>
+
+      <div id="preview-canvas" class="rounded-xl border p-4 space-y-3 transition-colors" style="background:{{ palette.background_color }}; border-color:#E2E0D8;">
+        <div id="preview-header" class="rounded-lg px-3.5 py-2.5 flex items-center justify-between text-white" style="background:{{ palette.secondary_color }};">
+          <div class="flex items-center gap-2">
+            <span class="font-display font-bold text-sm">Urbi<span id="preview-brand-accent" style="color:{{ palette.primary_color }};">Kargo</span></span>
+          </div>
+          <span id="preview-badge-success" class="px-2 py-0.5 rounded-full text-[10px] font-bold text-white" style="background:{{ palette.success_color }};">Pagada</span>
+        </div>
+
+        <div class="bg-white rounded-lg border p-3.5 space-y-2.5" style="border-color:#E2E0D8;">
+          <div class="text-xs font-bold" style="color:#141517;">Resumen de Operación</div>
+          <div class="flex items-center justify-between text-xs text-slate-500">
+            <span>Estado de guía</span>
+            <span id="preview-text-success" class="font-bold" style="color:{{ palette.success_color }};">Entregado Conforme</span>
+          </div>
+          <button type="button" id="preview-cta" class="w-full py-2 rounded-lg text-white text-xs font-bold" style="background:{{ palette.primary_color }};">
+            Acción Principal
+          </button>
+        </div>
+      </div>
+
+      <div class="text-[11px] text-slate-500 leading-relaxed">
+        Los valores predeterminados corresponden a la identidad oficial <strong>UrbiKargo — Logística Urbana</strong> (<code class="font-mono">#FF4D00</code>, <code class="font-mono">#141517</code>, <code class="font-mono">#F6F5F0</code>, <code class="font-mono">#059669</code>).
+      </div>
+    </div>
+  </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  (function () {
+    const pairs = [
+      ['picker-primary', 'hex-primary'],
+      ['picker-secondary', 'hex-secondary'],
+      ['picker-background', 'hex-background'],
+      ['picker-success', 'hex-success'],
+    ];
+    const hexRegex = /^#[0-9A-Fa-f]{6}$/;
+
+    function updatePreview() {
+      const primary = document.getElementById('hex-primary').value;
+      const secondary = document.getElementById('hex-secondary').value;
+      const background = document.getElementById('hex-background').value;
+      const success = document.getElementById('hex-success').value;
+
+      if (hexRegex.test(background)) document.getElementById('preview-canvas').style.background = background;
+      if (hexRegex.test(secondary)) document.getElementById('preview-header').style.background = secondary;
+      if (hexRegex.test(primary)) {
+        document.getElementById('preview-brand-accent').style.color = primary;
+        document.getElementById('preview-cta').style.background = primary;
+      }
+      if (hexRegex.test(success)) {
+        document.getElementById('preview-badge-success').style.background = success;
+        document.getElementById('preview-text-success').style.color = success;
+      }
+    }
+
+    pairs.forEach(([pickerId, hexId]) => {
+      const picker = document.getElementById(pickerId);
+      const hex = document.getElementById(hexId);
+      if (!picker || !hex) return;
+      picker.addEventListener('input', () => {
+        hex.value = picker.value.toUpperCase();
+        updatePreview();
+      });
+      hex.addEventListener('input', () => {
+        const val = hex.value.trim();
+        if (hexRegex.test(val)) {
+          picker.value = val;
+          updatePreview();
+        }
+      });
+    });
+  })();
+</script>
+{% endblock %}

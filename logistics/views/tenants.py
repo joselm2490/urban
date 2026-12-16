@@ -1,10 +1,11 @@
+import re
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db.models import Count
 from django.shortcuts import get_object_or_404, redirect, render
 from logistics.decorators import requires_role
 from logistics.forms import OrganizationForm
-from logistics.models import Organization, SubscriptionPlan
+from logistics.models import Organization, SubscriptionPlan, SystemPaletteConfig
 
 
 @login_required
@@ -70,3 +71,49 @@ def tenant_switch_view(request):
     request.session['active_tenant_id'] = org.id
     messages.success(request, f"Operando en el espacio aislado de: {org.name}")
     return redirect('logistics:dashboard')
+
+
+_HEX_RE = re.compile(r'^#[0-9A-Fa-f]{6}$')
+
+
+@login_required
+@requires_role('super_admin')
+def company_config_view(request):
+    """SuperAdmin-only module: Configuración Compañía (System Palette & Brand Defaults)."""
+    palette = SystemPaletteConfig.get_active()
+    if request.method == 'POST':
+        action = request.POST.get('action', 'save')
+        if action == 'reset':
+            for field, val in SystemPaletteConfig.DEFAULT_PALETTE.items():
+                setattr(palette, field, val)
+            palette.save()
+            Organization.objects.all().update(
+                primary_color=palette.primary_color,
+                secondary_color=palette.secondary_color,
+            )
+            messages.success(request, 'Paleta predeterminada de UrbiKargo restaurada correctamente.')
+            return redirect('logistics:company_config')
+
+        primary = (request.POST.get('primary_color') or '').strip().upper()
+        secondary = (request.POST.get('secondary_color') or '').strip().upper()
+        background = (request.POST.get('background_color') or '').strip().upper()
+        success = (request.POST.get('success_color') or '').strip().upper()
+
+        if all(_HEX_RE.match(c) for c in (primary, secondary, background, success)):
+            palette.primary_color = primary
+            palette.secondary_color = secondary
+            palette.background_color = background
+            palette.success_color = success
+            palette.save()
+            Organization.objects.all().update(
+                primary_color=primary,
+                secondary_color=secondary,
+            )
+            messages.success(request, 'Configuración de paleta del sistema actualizada.')
+            return redirect('logistics:company_config')
+        messages.error(request, 'Verifica que todos los colores tengan formato HEX válido (#RRGGBB).')
+
+    return render(request, 'saas/company_config.html', {
+        'palette': palette,
+        'defaults': SystemPaletteConfig.DEFAULT_PALETTE,
+    })

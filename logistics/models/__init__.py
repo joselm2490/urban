@@ -1,4 +1,4 @@
-from .tenant import SubscriptionPlan, Organization
+from .tenant import SubscriptionPlan, Organization, SystemPaletteConfig
 from .functionality import FunctionalityGroup, Functionality
 from .user import User
 from .sequence import Sequence
@@ -17,6 +17,7 @@ from .invoice import Invoice, InvoiceAuditLog, InvoicePayment
 __all__ = [
     'SubscriptionPlan',
     'Organization',
+    'SystemPaletteConfig',
     'FunctionalityGroup',
     'Functionality',
     'User',

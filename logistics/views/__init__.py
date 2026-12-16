@@ -1,6 +1,6 @@
 from .auth import CustomLoginView, demo_quick_login_view
 from .dashboard import dashboard_view
-from .tenants import tenant_list_view, tenant_create_view, tenant_update_view, tenant_switch_view
+from .tenants import tenant_list_view, tenant_create_view, tenant_update_view, tenant_switch_view, company_config_view
 from .branches import (
     branch_list_view,
     branch_affiliates_view,
@@ -88,7 +88,7 @@ from .public_portal import (
 __all__ = [
     'CustomLoginView', 'demo_quick_login_view',
     'dashboard_view',
-    'tenant_list_view', 'tenant_create_view', 'tenant_update_view', 'tenant_switch_view',
+    'tenant_list_view', 'tenant_create_view', 'tenant_update_view', 'tenant_switch_view', 'company_config_view',
     'branch_list_view', 'branch_affiliates_view', 'branch_create_view', 'branch_update_view', 'api_nearest_branch',
     'my_branch_redirect_view', 'branch_portal_view',
     'branch_receive_shipment_view', 'branch_dispatch_shipment_view', 'branch_deliver_shipment_view',

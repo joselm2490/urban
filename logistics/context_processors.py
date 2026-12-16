@@ -40,13 +40,32 @@ def tenant_config(request):
         except Exception:
             available_branches = []
 
+    system_palette = {
+        'primary_color': '#FF4D00',
+        'secondary_color': '#141517',
+        'background_color': '#F6F5F0',
+        'success_color': '#059669',
+    }
+    try:
+        from logistics.models.tenant import SystemPaletteConfig
+        pal = SystemPaletteConfig.get_active()
+        system_palette = {
+            'primary_color': pal.primary_color or '#FF4D00',
+            'secondary_color': pal.secondary_color or '#141517',
+            'background_color': pal.background_color or '#F6F5F0',
+            'success_color': pal.success_color or '#059669',
+        }
+    except Exception:
+        pass
+
     return {
         'active_tenant': tenant,
         'available_tenants': available_tenants,
         'available_branches': available_branches,
-        'brand_name': tenant.name if tenant else 'UrbiKargo Freight OS',
-        'brand_primary_color': (tenant.primary_color if tenant and tenant.primary_color else '#FF4D00'),
-        'brand_secondary_color': (tenant.secondary_color if tenant and tenant.secondary_color else '#141517'),
+        'brand_name': tenant.name if tenant else 'UrbiKargo — Logística Urbana',
+        'brand_primary_color': system_palette['primary_color'],
+        'brand_secondary_color': system_palette['secondary_color'],
+        'system_palette': system_palette,
         'static_build_version': _compute_static_version(),
         'demo_mode': getattr(settings, 'DEMO_MODE', True),
     }

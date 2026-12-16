@@ -13,11 +13,17 @@
   {% block extra_head %}{% endblock %}
   <link rel="stylesheet" href="{% static 'css/output.css' %}?v={{ static_build_version }}" />
   <style>
-    body { background-color: #F6F5F0; color: #141517; font-family: 'Inter', sans-serif; }
+    :root {
+      --color-primary: {{ system_palette.primary_color|default:'#FF4D00' }};
+      --color-secondary: {{ system_palette.secondary_color|default:'#141517' }};
+      --color-background: {{ system_palette.background_color|default:'#F6F5F0' }};
+      --color-success: {{ system_palette.success_color|default:'#059669' }};
+    }
+    body { background-color: var(--color-background); color: #141517; font-family: 'Inter', sans-serif; }
     h1, h2, h3, .font-display { font-family: 'Space Grotesk', 'Inter', sans-serif; }
     .font-mono { font-family: 'JetBrains Mono', monospace; }
     .bg-architectural-grid {
-      background-color: #F6F5F0;
+      background-color: var(--color-background);
       background-image:
         linear-gradient(to right, rgba(226, 224, 216, 0.55) 1px, transparent 1px),
         linear-gradient(to bottom, rgba(226, 224, 216, 0.55) 1px, transparent 1px);

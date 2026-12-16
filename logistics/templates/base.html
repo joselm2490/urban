@@ -14,13 +14,15 @@
   <link rel="stylesheet" href="{% static 'css/output.css' %}?v={{ static_build_version }}" />
   <style>
     :root {
-      --color-primary: {{ brand_primary_color }};
-      --color-secondary: {{ brand_secondary_color }};
+      --color-primary: {{ system_palette.primary_color|default:'#FF4D00' }};
+      --color-secondary: {{ system_palette.secondary_color|default:'#141517' }};
+      --color-background: {{ system_palette.background_color|default:'#F6F5F0' }};
+      --color-success: {{ system_palette.success_color|default:'#059669' }};
     }
-    body { background-color: #F6F5F0; color: #141517; }
+    body { background-color: var(--color-background); color: #141517; }
     h1, h2, h3, .font-display { font-family: 'Space Grotesk', 'Inter', sans-serif; }
     .bg-architectural-grid {
-      background-color: #F6F5F0;
+      background-color: var(--color-background);
       background-image:
         linear-gradient(to right, rgba(226, 224, 216, 0.55) 1px, transparent 1px),
         linear-gradient(to bottom, rgba(226, 224, 216, 0.55) 1px, transparent 1px);
@@ -105,6 +107,10 @@
         <a href="{% url 'logistics:functionality_config_list' %}" class="flex items-center gap-3 px-3 py-2 rounded-lg transition {% if cur == 'functionality_config_list' %}font-semibold text-white{% else %}text-slate-200 hover:bg-white/10{% endif %}" {% if cur == 'functionality_config_list' %}style="background:#FF4D00;"{% endif %}>
           <span class="material-symbols-outlined text-[20px] {% if cur == 'functionality_config_list' %}text-white{% else %}text-amber-300{% endif %}">settings_accessibility</span>
           <span>Config. Funcionalidades</span>
+        </a>
+        <a href="{% url 'logistics:company_config' %}" class="flex items-center gap-3 px-3 py-2 rounded-lg transition {% if cur == 'company_config' %}font-semibold text-white{% else %}text-slate-200 hover:bg-white/10{% endif %}" {% if cur == 'company_config' %}style="background:#FF4D00;"{% endif %}>
+          <span class="material-symbols-outlined text-[20px] {% if cur == 'company_config' %}text-white{% else %}text-[#FF4D00]{% endif %}">palette</span>
+          <span>Configuración Compañía</span>
         </a>
         <a href="/admin/" class="flex items-center gap-3 px-3 py-2 rounded-lg text-slate-200 hover:bg-white/10 transition">
           <span class="material-symbols-outlined text-[20px] text-slate-400">admin_panel_settings</span>
