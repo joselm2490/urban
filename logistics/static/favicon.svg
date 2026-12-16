@@ -1,7 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="14" fill="#0f3d91"/>
-  <path d="M12 22h26v20H12z" fill="#ffffff" rx="2"/>
-  <path d="M38 28h10l6 7v7H38z" fill="#38bdf8"/>
-  <circle cx="22" cy="44" r="5" fill="#0f172a" stroke="#ffffff" stroke-width="2.5"/>
-  <circle cx="46" cy="44" r="5" fill="#0f172a" stroke="#ffffff" stroke-width="2.5"/>
+  <defs>
+    <linearGradient id="ukGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#4f46e5"/>
+      <stop offset="100%" stop-color="#4338ca"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="url(#ukGrad)"/>
+  <path d="M32 14L48 22.5V41.5L32 50L16 41.5V22.5L32 14Z" fill="none" stroke="#ffffff" stroke-width="3.2" stroke-linejoin="round"/>
+  <path d="M16 22.5L32 31L48 22.5M32 31V50" fill="none" stroke="#ffffff" stroke-width="3.2" stroke-linejoin="round"/>
+  <circle cx="46" cy="46" r="10" fill="#10b981" stroke="#ffffff" stroke-width="2.5"/>
+  <path d="M41.8 46.2L44.6 49L50.5 43" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

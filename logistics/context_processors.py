@@ -44,9 +44,9 @@ def tenant_config(request):
         'active_tenant': tenant,
         'available_tenants': available_tenants,
         'available_branches': available_branches,
-        'brand_name': tenant.name if tenant else 'Urban Logistics SaaS',
-        'brand_primary_color': (tenant.primary_color if tenant and tenant.primary_color else '#0f3d91'),
-        'brand_secondary_color': (tenant.secondary_color if tenant and tenant.secondary_color else '#0ea5e9'),
+        'brand_name': tenant.name if tenant else 'UrbiKargo SaaS',
+        'brand_primary_color': (tenant.primary_color if tenant and tenant.primary_color else '#4f46e5'),
+        'brand_secondary_color': (tenant.secondary_color if tenant and tenant.secondary_color else '#6366f1'),
         'static_build_version': _compute_static_version(),
         'demo_mode': getattr(settings, 'DEMO_MODE', True),
     }

@@ -1,91 +1,248 @@
 {% extends "public/base_public.html" %}
 {% load static logistics_tags %}
 
-{% block title %}Tracking {{ shipment.tracking_code }} — {{ tenant.name }}{% endblock %}
+{% block title %}Tracking {{ shipment.tracking_code }} — UrbiKargo{% endblock %}
 
 {% block extra_head %}
   <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" />
 {% endblock %}
 
 {% block content %}
-  <!-- Corporate Blue Sub-Hero Strip -->
-  <section class="text-white" style="background: linear-gradient(125deg, #006BB1 0%, #004b87 100%);">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-6 flex flex-wrap items-center justify-between gap-4">
-      <div class="flex items-center gap-3.5">
-        <div class="w-11 h-11 rounded-2xl bg-white/15 border border-white/25 flex items-center justify-center text-white font-bold">
-          <span class="material-symbols-outlined text-2xl">radar</span>
-        </div>
-        <div>
-          <div class="text-[11px] font-bold uppercase tracking-wider text-sky-200">URBAN • Rastreo Público en Tiempo Real</div>
-          <div class="flex flex-wrap items-center gap-2.5 mt-0.5">
-            <h1 class="text-2xl sm:text-3xl font-black tracking-tight text-white">Guía {{ shipment.tracking_code }}</h1>
-            <span id="trk-status-badge" class="text-xs font-extrabold px-3 py-1 rounded-full bg-white text-sky-900 shadow-sm">{{ shipment.get_status_display }}</span>
+  <!-- Toast Container -->
+  <div id="trk-toast-container" class="fixed top-20 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 pt-6 sm:pt-8 pb-10 space-y-6">
+    <!-- 1. MAIN TRACKING HERO CARD (UrbiKargo Style) -->
+    <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-7">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-5 pb-6 border-b border-slate-100">
+        <!-- Guide Info & Copy Action -->
+        <div class="space-y-2">
+          <div class="flex flex-wrap items-center gap-2 text-xs font-semibold text-slate-500">
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-indigo-50 text-indigo-700 font-bold border border-indigo-100">
+              <span class="material-symbols-outlined text-sm">radar</span>
+              UrbiKargo Tracking
+            </span>
+            <span>•</span>
+            <span>Servicio Nacional</span>
           </div>
+
+          <div class="flex flex-wrap items-center gap-3">
+            <h1 id="guide-number" class="font-display text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+              {{ shipment.tracking_code }}
+            </h1>
+            <button
+              type="button"
+              onclick="copyPublicGuideNumber()"
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200/70 text-slate-700 text-xs font-semibold transition active:scale-95 border border-slate-200/60 cursor-pointer"
+              title="Copiar número de guía"
+            >
+              <span class="material-symbols-outlined text-sm text-slate-500">content_copy</span>
+              <span>Copiar</span>
+            </button>
+            <a
+              href="{% url 'logistics:public_tracking_search' %}"
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white hover:bg-slate-50 text-slate-600 text-xs font-semibold border border-slate-200 transition"
+            >
+              <span class="material-symbols-outlined text-sm">search</span>
+              <span>Consultar otra guía</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- High-Contrast Status Badge & ETA -->
+        <div class="flex flex-col sm:flex-row lg:flex-col items-start sm:items-center lg:items-end justify-between gap-1.5 bg-emerald-50/80 border border-emerald-200/80 rounded-2xl px-4 py-3.5">
+          <div class="flex items-center gap-2">
+            <span class="relative flex h-2.5 w-2.5">
+              <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+              <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
+            </span>
+            <span id="trk-status-badge" class="text-sm font-bold text-emerald-950 tracking-tight">
+              {{ shipment.get_status_display }}
+            </span>
+          </div>
+          <p class="text-xs sm:text-sm font-medium text-emerald-700">
+            Tiempo estimado: <strong id="trk-rem-eta" class="font-bold">{{ initial_payload.estimated_days_label|default:"1 a 2 días hábiles" }}</strong>
+          </p>
         </div>
       </div>
 
-      <div class="flex flex-wrap items-center gap-2.5">
-        <span id="sse-indicator" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-500/20 border border-emerald-300/40 text-emerald-100 text-xs font-bold">
-          <span class="w-2 h-2 rounded-full bg-emerald-300 animate-pulse"></span>
-          En vivo
-        </span>
-        <a href="{% url 'logistics:public_tracking_search' %}" class="px-4 py-1.5 rounded-full bg-white/15 hover:bg-white/25 text-white text-xs font-bold border border-white/25 transition">
-          Consultar otra guía
-        </a>
-      </div>
-    </div>
-  </section>
-
-  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
-    <!-- Left Map & Live Simulator Controls -->
-    <div class="lg:col-span-8 space-y-5">
-      <div class="bg-white rounded-3xl overflow-hidden border border-slate-200 shadow-lg">
-        <div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3 bg-slate-50/70">
-          <div>
-            <div class="text-xs font-extrabold uppercase tracking-wide" style="color:#006BB1;">Mapa de Recorrido en Vivo</div>
-            <div class="text-[11px] text-slate-500">Recorrido por carretera en tiempo real</div>
+      <!-- Visual Horizontal Stepper / Progress Bar -->
+      {% with st=shipment.status %}
+      <div class="pt-6">
+        <div class="relative">
+          <div class="hidden sm:block absolute top-5 left-10 right-10 h-1 bg-slate-100 rounded-full overflow-hidden">
+            <div
+              class="h-full transition-all duration-500 ease-out rounded-full"
+              style="background:#4f46e5; width:{% if st == 'delivered' %}100%{% elif st == 'at_destination_branch' %}75%{% elif st in 'assigned,in_transit,at_relay_branch,out_for_delivery' %}45%{% else %}12%{% endif %};"
+            ></div>
           </div>
-        </div>
 
-        <div id="public-tracking-map" class="w-full" style="height: 460px; min-height: 460px;"></div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 sm:gap-2 relative z-10">
+            <!-- Step 1: Recibido -->
+            <div class="flex sm:flex-col items-center sm:text-center gap-2.5 sm:gap-2">
+              <div class="w-10 h-10 rounded-full border-2 flex items-center justify-center shrink-0 text-white shadow-xs" style="background:#4f46e5; border-color:#4f46e5;">
+                <span class="material-symbols-outlined text-lg">inventory_2</span>
+              </div>
+              <div>
+                <p class="text-xs sm:text-sm font-semibold text-slate-800 leading-tight">Recibido en agencia</p>
+                <p class="text-[11px] text-slate-400 mt-0.5">{{ shipment.create_date|date:"d/m H:i" }}</p>
+              </div>
+            </div>
 
-        <!-- Estimated Arrival Strip -->
-        <div class="p-6 bg-white border-t border-slate-100">
-          <div class="text-center">
-            <div class="p-3.5 rounded-2xl bg-sky-50 border border-sky-100">
-              <div class="text-[10px] uppercase text-sky-700 font-bold tracking-wider">Tiempo Estimado de Llegada</div>
-              <div id="trk-rem-eta" class="text-xl font-black mt-0.5" style="color:#006BB1;">{{ initial_payload.estimated_days_label|default:"1 a 2 días hábiles" }}</div>
+            <!-- Step 2: En tránsito -->
+            <div class="flex sm:flex-col items-center sm:text-center gap-2.5 sm:gap-2">
+              {% if st in 'at_destination_branch,delivered' %}
+              <div class="w-10 h-10 rounded-full border-2 flex items-center justify-center shrink-0 text-white shadow-xs" style="background:#4f46e5; border-color:#4f46e5;">
+                <span class="material-symbols-outlined text-lg">local_shipping</span>
+              </div>
+              <div>
+                <p class="text-xs sm:text-sm font-semibold text-slate-800 leading-tight">En tránsito</p>
+                <p class="text-[11px] text-slate-400 mt-0.5">Completado</p>
+              </div>
+              {% elif st in 'assigned,in_transit,at_relay_branch,out_for_delivery' %}
+              <div class="w-10 h-10 rounded-full border-2 bg-white flex items-center justify-center shrink-0 ring-4 ring-indigo-100" style="color:#4f46e5; border-color:#4f46e5;">
+                <span class="material-symbols-outlined text-lg">local_shipping</span>
+              </div>
+              <div>
+                <p class="text-xs sm:text-sm font-bold leading-tight" style="color:#4f46e5;">En tránsito</p>
+                <p class="text-[11px] text-indigo-500 font-medium mt-0.5">En curso</p>
+              </div>
+              {% else %}
+              <div class="w-10 h-10 rounded-full border-2 bg-slate-100 border-slate-200 text-slate-400 flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-lg">local_shipping</span>
+              </div>
+              <div>
+                <p class="text-xs sm:text-sm font-medium text-slate-400 leading-tight">En tránsito</p>
+                <p class="text-[11px] text-slate-400 mt-0.5">Pendiente</p>
+              </div>
+              {% endif %}
+            </div>
+
+            <!-- Step 3: En oficina destino -->
+            <div class="flex sm:flex-col items-center sm:text-center gap-2.5 sm:gap-2">
+              {% if st == 'delivered' %}
+              <div class="w-10 h-10 rounded-full border-2 flex items-center justify-center shrink-0 text-white shadow-xs" style="background:#4f46e5; border-color:#4f46e5;">
+                <span class="material-symbols-outlined text-lg">storefront</span>
+              </div>
+              <div>
+                <p class="text-xs sm:text-sm font-semibold text-slate-800 leading-tight">En oficina destino</p>
+                <p class="text-[11px] text-slate-400 mt-0.5">Verificado</p>
+              </div>
+              {% elif st == 'at_destination_branch' %}
+              <div class="w-10 h-10 rounded-full border-2 bg-white flex items-center justify-center shrink-0 ring-4 ring-indigo-100" style="color:#4f46e5; border-color:#4f46e5;">
+                <span class="material-symbols-outlined text-lg">storefront</span>
+              </div>
+              <div>
+                <p class="text-xs sm:text-sm font-bold leading-tight" style="color:#4f46e5;">Disponible para retiro</p>
+                <p class="text-[11px] text-emerald-600 font-semibold mt-0.5">En taquilla</p>
+              </div>
+              {% else %}
+              <div class="w-10 h-10 rounded-full border-2 bg-slate-100 border-slate-200 text-slate-400 flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-lg">storefront</span>
+              </div>
+              <div>
+                <p class="text-xs sm:text-sm font-medium text-slate-400 leading-tight">En oficina destino</p>
+                <p class="text-[11px] text-slate-400 mt-0.5">Pendiente</p>
+              </div>
+              {% endif %}
+            </div>
+
+            <!-- Step 4: Entregado -->
+            <div class="flex sm:flex-col items-center sm:text-center gap-2.5 sm:gap-2">
+              {% if st == 'delivered' %}
+              <div class="w-10 h-10 rounded-full border-2 bg-emerald-600 border-emerald-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+                <span class="material-symbols-outlined text-lg">check_circle</span>
+              </div>
+              <div>
+                <p class="text-xs sm:text-sm font-bold text-emerald-700 leading-tight">Entregado</p>
+                <p class="text-[11px] text-emerald-600 font-medium mt-0.5">{{ shipment.delivered_at|date:"d/m H:i"|default:"Completado" }}</p>
+              </div>
+              {% else %}
+              <div class="w-10 h-10 rounded-full border-2 bg-slate-100 border-slate-200 text-slate-400 flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-lg">check_circle</span>
+              </div>
+              <div>
+                <p class="text-xs sm:text-sm font-medium text-slate-400 leading-tight">Entregado</p>
+                <p class="text-[11px] text-slate-400 mt-0.5">Pendiente</p>
+              </div>
+              {% endif %}
             </div>
           </div>
         </div>
       </div>
-    </div>
+      {% endwith %}
+    </section>
 
-    <!-- Right Shipment Details & Live Timeline -->
-    <div class="lg:col-span-4 space-y-5">
-      <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 space-y-3">
-        <div class="flex items-center gap-2 border-b border-slate-100 pb-3">
-          <span class="material-symbols-outlined text-lg" style="color:#006BB1;">inventory_2</span>
-          <h2 class="font-extrabold text-slate-900 text-sm uppercase tracking-wide">Detalles del Paquete</h2>
-        </div>
-        <div class="text-xs space-y-2.5 text-slate-600">
-          <div>
-            <span class="text-[11px] font-bold uppercase text-emerald-700 block">Origen</span>
-            <span class="text-slate-700">{{ shipment.origin_address }}</span>
+    <!-- 2. TWO-COLUMN SPLIT LAYOUT (7 cols Map / 5 cols Timeline & Details) -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <!-- LEFT COLUMN (7 cols): Live Map -->
+      <div class="lg:col-span-7">
+        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+          <div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+              <div class="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                <span class="material-symbols-outlined text-lg">location_on</span>
+              </div>
+              <div>
+                <h2 class="font-display font-bold text-slate-900 text-sm sm:text-base">Ruta de Entrega en Vivo</h2>
+                <p class="text-xs text-slate-500">
+                  {{ shipment.origin_branch.city|default:"Origen" }} → {{ shipment.destination_branch.city|default:"Destino" }}
+                </p>
+              </div>
+            </div>
+
+            <span id="sse-indicator" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold">
+              <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+              En vivo
+            </span>
           </div>
-          <div class="pt-2 border-t border-slate-100">
-            <span class="text-[11px] font-bold uppercase block" style="color:#df1c67;">Destino</span>
-            <span class="text-slate-900 font-semibold">{{ shipment.destination_address }}</span>
-          </div>
+
+          <div id="public-tracking-map" class="w-full" style="height: 440px; min-height: 440px;"></div>
         </div>
       </div>
 
-      <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-6">
-        <div class="flex items-center gap-2 border-b border-slate-100 pb-3 mb-4">
-          <span class="material-symbols-outlined text-lg" style="color:#006BB1;">timeline</span>
-          <h2 class="font-extrabold text-slate-900 text-sm uppercase tracking-wide">Historial en Tiempo Real</h2>
+      <!-- RIGHT COLUMN (5 cols): Timeline & Collapsible Details -->
+      <div class="lg:col-span-5 space-y-6">
+        <!-- Chronological Timeline Card -->
+        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-6">
+          <div class="flex items-center justify-between mb-4">
+            <div class="flex items-center gap-2">
+              <span class="material-symbols-outlined text-lg text-indigo-600">history</span>
+              <h2 class="font-display font-bold text-slate-900 text-base">Historial de movimientos</h2>
+            </div>
+            <span class="text-[11px] font-semibold text-slate-500 bg-slate-100 px-2.5 py-0.5 rounded-full">
+              En tiempo real
+            </span>
+          </div>
+          <div id="trk-events-list" class="space-y-4 border-l-2 border-indigo-200 pl-4 max-h-[340px] overflow-y-auto"></div>
         </div>
-        <div id="trk-events-list" class="space-y-4 border-l-2 border-sky-200 pl-4 max-h-[360px] overflow-y-auto"></div>
+
+        <!-- Collapsible Detalles del Paquete (Strict Privacy: Origin & Destination only) -->
+        <details open class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden group">
+          <summary class="px-5 sm:px-6 py-4 flex items-center justify-between cursor-pointer list-none hover:bg-slate-50/80 transition">
+            <div class="flex items-center gap-2.5">
+              <div class="w-8 h-8 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center">
+                <span class="material-symbols-outlined text-lg">inventory_2</span>
+              </div>
+              <div>
+                <h3 class="font-display font-bold text-slate-900 text-sm sm:text-base">Detalles del paquete</h3>
+                <p class="text-xs text-slate-500">Origen y destino del envío</p>
+              </div>
+            </div>
+            <span class="material-symbols-outlined text-slate-400 group-open:rotate-180 transition-transform">expand_more</span>
+          </summary>
+
+          <div class="px-5 sm:px-6 pb-5 pt-3 border-t border-slate-100 text-xs space-y-3 text-slate-600">
+            <div>
+              <span class="text-[11px] font-bold uppercase text-emerald-700 block">Origen</span>
+              <span class="text-slate-800 font-medium">{{ shipment.origin_address }}</span>
+            </div>
+            <div class="pt-2 border-t border-slate-100">
+              <span class="text-[11px] font-bold uppercase block" style="color:#df1c67;">Destino</span>
+              <span class="text-slate-900 font-semibold">{{ shipment.destination_address }}</span>
+            </div>
+          </div>
+        </details>
       </div>
     </div>
   </main>
@@ -100,6 +257,28 @@
       sse: "{% url 'logistics:api_tracking_sse' shipment.tracking_code %}",
       simStep: "{% url 'logistics:api_tracking_simulate_step' shipment.tracking_code %}",
     };
+    function copyPublicGuideNumber() {
+      const code = document.getElementById('guide-number')?.textContent?.trim() || '';
+      if (!code) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(code);
+      } else {
+        const tmp = document.createElement('input');
+        tmp.value = code;
+        document.body.appendChild(tmp);
+        tmp.select();
+        document.execCommand('copy');
+        document.body.removeChild(tmp);
+      }
+      const box = document.getElementById('trk-toast-container');
+      if (box) {
+        const t = document.createElement('div');
+        t.className = 'pointer-events-auto flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-semibold shadow-lg';
+        t.textContent = `Guía ${code} copiada al portapapeles`;
+        box.appendChild(t);
+        setTimeout(() => t.remove(), 2500);
+      }
+    }
   </script>
   <script src="{% static 'js/public_tracking.js' %}?v={{ static_build_version }}"></script>
 {% endblock %}
