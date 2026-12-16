@@ -26,15 +26,10 @@
   <section class="space-y-4">
     <!-- Top 4 Compact KPI Cards -->
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-      <div class="bg-white rounded-2xl border p-3.5 shadow-xs flex flex-col justify-between gap-2" style="border-color:#E2E0D8;">
-        <div class="flex items-center gap-3 min-w-0">
-          <div class="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center shrink-0" style="color:var(--color-secondary);">
-            <span class="material-symbols-outlined text-xl">payments</span>
-          </div>
-          <div class="min-w-0 flex-1">
-            <div class="font-mono text-[10px] font-bold uppercase tracking-wider text-slate-500 truncate">Recaudación del Día</div>
-            <div class="text-lg sm:text-xl font-black font-mono truncate leading-tight" style="color:var(--color-secondary);">{{ today_paid_bs|money_bs }}</div>
-          </div>
+      <div class="bg-white rounded-2xl border p-4 shadow-xs flex flex-col justify-between gap-2.5" style="border-color:#E2E0D8;">
+        <div class="min-w-0">
+          <div class="font-mono text-xs sm:text-[13px] font-bold uppercase tracking-wider text-slate-500 truncate">Recaudación del Día</div>
+          <div class="text-xl sm:text-2xl font-black font-mono truncate leading-tight mt-1" style="color:var(--color-secondary);">{{ today_paid_bs|money_bs }}</div>
         </div>
         <div class="flex justify-end">
           <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#FAF9F6] border text-slate-700" style="border-color:#E2E0D8;">
@@ -43,15 +38,10 @@
         </div>
       </div>
 
-      <a href="{% url 'logistics:invoice_list' %}" class="bg-white rounded-2xl border p-3.5 shadow-xs flex flex-col justify-between gap-2 transition hover:-translate-y-0.5 hover:shadow-md" style="border-color:#E2E0D8;">
-        <div class="flex items-center gap-3 min-w-0">
-          <div class="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center shrink-0" style="color:var(--color-secondary);">
-            <span class="material-symbols-outlined text-xl">receipt_long</span>
-          </div>
-          <div class="min-w-0 flex-1">
-            <div class="font-mono text-[10px] font-bold uppercase tracking-wider text-slate-500 truncate">Facturas Emitidas</div>
-            <div class="text-xl font-black font-mono leading-tight" style="color:var(--color-secondary);">{{ total_invoices_count }}</div>
-          </div>
+      <a href="{% url 'logistics:invoice_list' %}" class="bg-white rounded-2xl border p-4 shadow-xs flex flex-col justify-between gap-2.5 transition hover:-translate-y-0.5 hover:shadow-md" style="border-color:#E2E0D8;">
+        <div class="min-w-0">
+          <div class="font-mono text-xs sm:text-[13px] font-bold uppercase tracking-wider text-slate-500 truncate">Facturas Emitidas</div>
+          <div class="text-xl sm:text-2xl font-black font-mono leading-tight mt-1" style="color:var(--color-secondary);">{{ total_invoices_count }}</div>
         </div>
         <div class="flex justify-end">
           <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 border border-amber-200 text-amber-800">
@@ -60,15 +50,10 @@
         </div>
       </a>
 
-      <a href="{% url 'logistics:shipment_list' %}?status=at_destination_branch" class="bg-white rounded-2xl border p-3.5 shadow-xs flex flex-col justify-between gap-2 transition hover:-translate-y-0.5 hover:shadow-md" style="border-color:#E2E0D8;">
-        <div class="flex items-center gap-3 min-w-0">
-          <div class="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center shrink-0" style="color:var(--color-secondary);">
-            <span class="material-symbols-outlined text-xl">move_to_inbox</span>
-          </div>
-          <div class="min-w-0 flex-1">
-            <div class="font-mono text-[10px] font-bold uppercase tracking-wider text-slate-500 truncate">Paquetes Recibidos</div>
-            <div class="text-xl font-black font-mono leading-tight" style="color:var(--color-secondary);">{{ received_shipments|length }}</div>
-          </div>
+      <a href="{% url 'logistics:shipment_list' %}?status=at_destination_branch" class="bg-white rounded-2xl border p-4 shadow-xs flex flex-col justify-between gap-2.5 transition hover:-translate-y-0.5 hover:shadow-md" style="border-color:#E2E0D8;">
+        <div class="min-w-0">
+          <div class="font-mono text-xs sm:text-[13px] font-bold uppercase tracking-wider text-slate-500 truncate">Paquetes Recibidos</div>
+          <div class="text-xl sm:text-2xl font-black font-mono leading-tight mt-1" style="color:var(--color-secondary);">{{ received_shipments|length }}</div>
         </div>
         <div class="flex justify-end">
           <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-teal-50 border border-teal-200 text-teal-800">
@@ -77,15 +62,10 @@
         </div>
       </a>
 
-      <a href="{% url 'logistics:shipment_list' %}?status=delivered" class="bg-white rounded-2xl border p-3.5 shadow-xs flex flex-col justify-between gap-2 transition hover:-translate-y-0.5 hover:shadow-md" style="border-color:#E2E0D8;">
-        <div class="flex items-center gap-3 min-w-0">
-          <div class="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center shrink-0" style="color:var(--color-secondary);">
-            <span class="material-symbols-outlined text-xl">task_alt</span>
-          </div>
-          <div class="min-w-0 flex-1">
-            <div class="font-mono text-[10px] font-bold uppercase tracking-wider text-slate-500 truncate">Paquetes Entregados</div>
-            <div class="text-xl font-black font-mono leading-tight" style="color:var(--color-secondary);">{{ delivered_dest_count }}</div>
-          </div>
+      <a href="{% url 'logistics:shipment_list' %}?status=delivered" class="bg-white rounded-2xl border p-4 shadow-xs flex flex-col justify-between gap-2.5 transition hover:-translate-y-0.5 hover:shadow-md" style="border-color:#E2E0D8;">
+        <div class="min-w-0">
+          <div class="font-mono text-xs sm:text-[13px] font-bold uppercase tracking-wider text-slate-500 truncate">Paquetes Entregados</div>
+          <div class="text-xl sm:text-2xl font-black font-mono leading-tight mt-1" style="color:var(--color-secondary);">{{ delivered_dest_count }}</div>
         </div>
         <div class="flex justify-end">
           <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 border border-emerald-200 text-emerald-800">
