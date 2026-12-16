@@ -1,7 +1,47 @@
+import json
 import math
+import struct
 from decimal import Decimal
 from django.db import models
 from logistics.utils.decimal_utils import q2
+
+
+def _parse_ewkb_hex(hex_str):
+    """Decode PostGIS EWKB hex string into GeoPoint or GeoLineString (pure Python, no GDAL)."""
+    if not isinstance(hex_str, str) or len(hex_str) < 18:
+        return None
+    try:
+        raw = bytes.fromhex(hex_str)
+    except ValueError:
+        return None
+    if len(raw) < 9:
+        return None
+    endian = '<' if raw[0] == 1 else '>'
+    geom_type = struct.unpack(endian + 'I', raw[1:5])[0]
+    has_srid = bool(geom_type & 0x20000000)
+    base_type = geom_type & 0xFF
+    offset = 5
+    srid = 4326
+    if has_srid:
+        if len(raw) < offset + 4:
+            return None
+        srid = struct.unpack(endian + 'I', raw[offset:offset + 4])[0]
+        offset += 4
+    if base_type == 1 and len(raw) >= offset + 16:  # Point
+        x, y = struct.unpack(endian + 'dd', raw[offset:offset + 16])
+        return GeoPoint(x, y, srid=srid)
+    if base_type == 2 and len(raw) >= offset + 4:  # LineString
+        n = struct.unpack(endian + 'I', raw[offset:offset + 4])[0]
+        offset += 4
+        pts = []
+        for _ in range(n):
+            if len(raw) < offset + 16:
+                break
+            x, y = struct.unpack(endian + 'dd', raw[offset:offset + 16])
+            pts.append((x, y))
+            offset += 16
+        return GeoLineString(pts, srid=srid)
+    return None
 
 
 class GeoPoint:
@@ -73,6 +113,16 @@ class GeoPointField(models.JSONField):
         return name, path, args, kwargs
 
     def from_db_value(self, value, expression, connection):
+        if isinstance(value, str):
+            s = value.strip()
+            if s.startswith('[') or s.startswith('{'):
+                try:
+                    return self.to_python(json.loads(s))
+                except Exception:
+                    pass
+            ewkb = _parse_ewkb_hex(s)
+            if isinstance(ewkb, GeoPoint):
+                return ewkb
         val = super().from_db_value(value, expression, connection)
         return self.to_python(val)
 
@@ -83,10 +133,28 @@ class GeoPointField(models.JSONField):
             return GeoPoint(value[0], value[1])
         if isinstance(value, dict) and 'lng' in value and 'lat' in value:
             return GeoPoint(value['lng'], value['lat'])
+        if isinstance(value, str):
+            s = value.strip()
+            if s.startswith('[') or s.startswith('{'):
+                try:
+                    return self.to_python(json.loads(s))
+                except Exception:
+                    pass
+            ewkb = _parse_ewkb_hex(s)
+            if isinstance(ewkb, GeoPoint):
+                return ewkb
         parsed = super().to_python(value)
         if isinstance(parsed, (list, tuple)) and len(parsed) >= 2:
             return GeoPoint(parsed[0], parsed[1])
         return None
+
+    def value_to_string(self, obj):
+        val = self.value_from_object(obj)
+        if val is None:
+            return None
+        if isinstance(val, GeoPoint):
+            return json.dumps([val.x, val.y])
+        return super().value_to_string(obj)
 
     def get_prep_value(self, value):
         if value is None:
@@ -111,6 +179,16 @@ class GeoLineStringField(models.JSONField):
         return name, path, args, kwargs
 
     def from_db_value(self, value, expression, connection):
+        if isinstance(value, str):
+            s = value.strip()
+            if s.startswith('['):
+                try:
+                    return self.to_python(json.loads(s))
+                except Exception:
+                    pass
+            ewkb = _parse_ewkb_hex(s)
+            if isinstance(ewkb, GeoLineString):
+                return ewkb
         val = super().from_db_value(value, expression, connection)
         return self.to_python(val)
 
@@ -119,10 +197,28 @@ class GeoLineStringField(models.JSONField):
             return value
         if isinstance(value, (list, tuple)):
             return GeoLineString(value)
+        if isinstance(value, str):
+            s = value.strip()
+            if s.startswith('['):
+                try:
+                    return self.to_python(json.loads(s))
+                except Exception:
+                    pass
+            ewkb = _parse_ewkb_hex(s)
+            if isinstance(ewkb, GeoLineString):
+                return ewkb
         parsed = super().to_python(value)
         if isinstance(parsed, (list, tuple)):
             return GeoLineString(parsed)
         return None
+
+    def value_to_string(self, obj):
+        val = self.value_from_object(obj)
+        if val is None:
+            return None
+        if isinstance(val, GeoLineString) or hasattr(val, 'coords'):
+            return json.dumps([[float(c[0]), float(c[1])] for c in val.coords])
+        return super().value_to_string(obj)
 
     def get_prep_value(self, value):
         if value is None:
