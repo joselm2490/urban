@@ -105,9 +105,9 @@
     <!-- Recaudación (Paid) -->
     <a href="?state=paid{% if q %}&q={{ q|urlencode }}{% endif %}{% if date_from %}&date_from={{ date_from }}{% endif %}{% if date_to %}&date_to={{ date_to }}{% endif %}{% if payment_modality %}&payment_modality={{ payment_modality }}{% endif %}{% if branch_filter %}&branch_id={{ branch_filter }}{% endif %}{% if operator_filter %}&operator_id={{ operator_filter }}{% endif %}"
       class="group rounded-2xl border-2 p-4 flex items-center gap-3.5 transition-all duration-150 cursor-pointer hover:-translate-y-1 hover:shadow-lg {% if state_filter == 'paid' %}text-white shadow-md{% else %}bg-white shadow-xs hover:bg-slate-50{% endif %}"
-      style="{% if state_filter == 'paid' %}background:var(--color-primary); border-color:var(--color-primary);{% else %}border-color:#E2E0D8;{% endif %}">
+      style="{% if state_filter == 'paid' %}background:var(--color-secondary); border-color:var(--color-primary);{% else %}border-color:#E2E0D8;{% endif %}">
       <div class="w-11 h-11 rounded-xl border flex items-center justify-center shrink-0 transition-colors {% if state_filter != 'paid' %}bg-emerald-50 border-emerald-200 text-emerald-700{% endif %}"
-        {% if state_filter == 'paid' %}style="background:#FFFFFF; border-color:#FFFFFF; color:var(--color-primary);"{% endif %}>
+        {% if state_filter == 'paid' %}style="background:var(--color-primary); border-color:var(--color-primary); color:#FFFFFF;"{% endif %}>
         <span class="material-symbols-outlined text-xl">account_balance_wallet</span>
       </div>
       <div class="min-w-0 flex-1">
@@ -122,9 +122,9 @@
     <!-- Por Cobrar (Draft / COD) -->
     <a href="?state=draft{% if q %}&q={{ q|urlencode }}{% endif %}{% if date_from %}&date_from={{ date_from }}{% endif %}{% if date_to %}&date_to={{ date_to }}{% endif %}{% if payment_modality %}&payment_modality={{ payment_modality }}{% endif %}{% if branch_filter %}&branch_id={{ branch_filter }}{% endif %}{% if operator_filter %}&operator_id={{ operator_filter }}{% endif %}"
       class="group rounded-2xl border-2 p-4 flex items-center gap-3.5 transition-all duration-150 cursor-pointer hover:-translate-y-1 hover:shadow-lg {% if state_filter == 'draft' %}text-white shadow-md{% else %}bg-white shadow-xs hover:bg-slate-50{% endif %}"
-      style="{% if state_filter == 'draft' %}background:var(--color-primary); border-color:var(--color-primary);{% else %}border-color:#E2E0D8;{% endif %}">
+      style="{% if state_filter == 'draft' %}background:var(--color-secondary); border-color:var(--color-primary);{% else %}border-color:#E2E0D8;{% endif %}">
       <div class="w-11 h-11 rounded-xl border flex items-center justify-center shrink-0 transition-colors {% if state_filter != 'draft' %}bg-amber-50 border-amber-200 text-amber-700{% endif %}"
-        {% if state_filter == 'draft' %}style="background:#FFFFFF; border-color:#FFFFFF; color:var(--color-primary);"{% endif %}>
+        {% if state_filter == 'draft' %}style="background:var(--color-primary); border-color:var(--color-primary); color:#FFFFFF;"{% endif %}>
         <span class="material-symbols-outlined text-xl">pending_actions</span>
       </div>
       <div class="min-w-0 flex-1">
@@ -139,9 +139,9 @@
     <!-- Anuladas (Cancel) -->
     <a href="?state=cancel{% if q %}&q={{ q|urlencode }}{% endif %}{% if date_from %}&date_from={{ date_from }}{% endif %}{% if date_to %}&date_to={{ date_to }}{% endif %}{% if payment_modality %}&payment_modality={{ payment_modality }}{% endif %}{% if branch_filter %}&branch_id={{ branch_filter }}{% endif %}{% if operator_filter %}&operator_id={{ operator_filter }}{% endif %}"
       class="group rounded-2xl border-2 p-4 flex items-center gap-3.5 transition-all duration-150 cursor-pointer hover:-translate-y-1 hover:shadow-lg {% if state_filter == 'cancel' %}text-white shadow-md{% else %}bg-white shadow-xs hover:bg-slate-50{% endif %}"
-      style="{% if state_filter == 'cancel' %}background:var(--color-primary); border-color:var(--color-primary);{% else %}border-color:#E2E0D8;{% endif %}">
+      style="{% if state_filter == 'cancel' %}background:var(--color-secondary); border-color:var(--color-primary);{% else %}border-color:#E2E0D8;{% endif %}">
       <div class="w-11 h-11 rounded-xl border flex items-center justify-center shrink-0 transition-colors {% if state_filter != 'cancel' %}bg-rose-50 border-rose-200 text-rose-700{% endif %}"
-        {% if state_filter == 'cancel' %}style="background:#FFFFFF; border-color:#FFFFFF; color:var(--color-primary);"{% endif %}>
+        {% if state_filter == 'cancel' %}style="background:var(--color-primary); border-color:var(--color-primary); color:#FFFFFF;"{% endif %}>
         <span class="material-symbols-outlined text-xl">cancel</span>
       </div>
       <div class="min-w-0 flex-1">
@@ -156,9 +156,9 @@
     <!-- Transacciones / Todas -->
     <a href="?{% if q %}q={{ q|urlencode }}{% endif %}{% if date_from %}&date_from={{ date_from }}{% endif %}{% if date_to %}&date_to={{ date_to }}{% endif %}{% if payment_modality %}&payment_modality={{ payment_modality }}{% endif %}{% if branch_filter %}&branch_id={{ branch_filter }}{% endif %}{% if operator_filter %}&operator_id={{ operator_filter }}{% endif %}"
       class="group rounded-2xl border-2 p-4 flex items-center gap-3.5 transition-all duration-150 cursor-pointer hover:-translate-y-1 hover:shadow-lg {% if not state_filter %}text-white shadow-md{% else %}bg-white shadow-xs hover:bg-slate-50{% endif %}"
-      style="{% if not state_filter %}background:var(--color-primary); border-color:var(--color-primary);{% else %}border-color:#E2E0D8;{% endif %}">
+      style="{% if not state_filter %}background:var(--color-secondary); border-color:var(--color-primary);{% else %}border-color:#E2E0D8;{% endif %}">
       <div class="w-11 h-11 rounded-xl border flex items-center justify-center shrink-0 transition-colors {% if state_filter %}bg-orange-50 border-orange-200{% endif %}"
-        style="{% if not state_filter %}background:#FFFFFF; border-color:#FFFFFF; color:var(--color-primary);{% else %}color:var(--color-primary);{% endif %}">
+        style="{% if not state_filter %}background:var(--color-primary); border-color:var(--color-primary); color:#FFFFFF;{% else %}color:var(--color-primary);{% endif %}">
         <span class="material-symbols-outlined text-xl">summarize</span>
       </div>
       <div class="min-w-0 flex-1">
