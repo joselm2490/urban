@@ -114,6 +114,11 @@
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-100">
+            <tr style="background:#FAF9F6;">
+              <td colspan="3" class="px-4 py-1.5 font-mono text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                1. Cargos del Servicio
+              </td>
+            </tr>
             <tr>
               <td class="px-4 py-3">
                 <div class="font-medium text-slate-900">Flete Nacional por Peso ({{ invoice.weight_kg }} kg)</div>
@@ -132,34 +137,59 @@
               <td class="px-4 py-3 text-right font-mono">{{ invoice.insurance_bs|money_bs }}</td>
             </tr>
             {% endif %}
-            <tr class="bg-slate-50 font-semibold">
-              <td class="px-4 py-2.5 text-slate-800">Subtotal / Base Imponible</td>
-              <td class="px-4 py-2.5 text-right font-mono">{{ invoice.subtotal_usd|money:active_tenant.currency_symbol }}</td>
-              <td class="px-4 py-2.5 text-right font-mono">{{ invoice.subtotal_bs|money_bs }}</td>
-            </tr>
-            <tr>
-              <td class="px-4 py-2.5 text-slate-700">IVA ({{ invoice.iva_rate_pct|floatformat:0 }}%)</td>
-              <td class="px-4 py-2.5 text-right font-mono">{{ invoice.iva_usd|money:active_tenant.currency_symbol }}</td>
-              <td class="px-4 py-2.5 text-right font-mono">{{ invoice.iva_bs|money_bs }}</td>
-            </tr>
-            <tr>
-              <td class="px-4 py-2.5 text-slate-700">
-                Franqueo Postal Obligatorio {% if invoice.postal_stamp_usd > 0 %}({{ invoice.postal_stamp_rate_pct|floatformat:0 }}%){% else %}(Exento ≥ 30 kg){% endif %}
+            <tr class="border-y-2" style="background:#F6F5F0; border-color:#D8D5CB;">
+              <td class="px-4 py-2.5">
+                <div class="font-bold text-slate-900 flex items-center gap-2">
+                  <span>Subtotal / Base Imponible</span>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-white border text-slate-600" style="border-color:#D8D5CB;">= Cargos</span>
+                </div>
+                <div class="text-[11px] text-slate-500">Suma de Flete{% if invoice.insurance_usd > 0 %} + Protección{% endif %} (base para impuestos)</div>
               </td>
-              <td class="px-4 py-2.5 text-right font-mono">{{ invoice.postal_stamp_usd|money:active_tenant.currency_symbol }}</td>
-              <td class="px-4 py-2.5 text-right font-mono">{{ invoice.postal_stamp_bs|money_bs }}</td>
+              <td class="px-4 py-2.5 text-right font-mono font-bold text-slate-900">{{ invoice.subtotal_usd|money:active_tenant.currency_symbol }}</td>
+              <td class="px-4 py-2.5 text-right font-mono font-bold text-slate-900">{{ invoice.subtotal_bs|money_bs }}</td>
+            </tr>
+            <tr style="background:#FAF9F6;">
+              <td colspan="3" class="px-4 py-1.5 font-mono text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                2. Impuestos y Tasas de Ley (se suman al Subtotal)
+              </td>
+            </tr>
+            <tr>
+              <td class="px-4 py-2.5">
+                <div class="font-medium text-slate-800">IVA ({{ invoice.iva_rate_pct|floatformat:0 }}%)</div>
+                <div class="text-[11px] text-slate-500">{{ invoice.iva_rate_pct|floatformat:0 }}% sobre Base Imponible ({{ invoice.subtotal_usd|money:active_tenant.currency_symbol }})</div>
+              </td>
+              <td class="px-4 py-2.5 text-right font-mono">+ {{ invoice.iva_usd|money:active_tenant.currency_symbol }}</td>
+              <td class="px-4 py-2.5 text-right font-mono">+ {{ invoice.iva_bs|money_bs }}</td>
+            </tr>
+            <tr>
+              <td class="px-4 py-2.5">
+                <div class="font-medium text-slate-800">
+                  Franqueo Postal Obligatorio {% if invoice.postal_stamp_usd > 0 %}({{ invoice.postal_stamp_rate_pct|floatformat:0 }}%){% else %}(Exento ≥ 30 kg){% endif %}
+                </div>
+                <div class="text-[11px] text-slate-500">
+                  {% if invoice.postal_stamp_usd > 0 %}{{ invoice.postal_stamp_rate_pct|floatformat:0 }}% sobre flete base (encomiendas &lt; 30 kg){% else %}Exonerado para envíos de 30 kg o más{% endif %}
+                </div>
+              </td>
+              <td class="px-4 py-2.5 text-right font-mono">+ {{ invoice.postal_stamp_usd|money:active_tenant.currency_symbol }}</td>
+              <td class="px-4 py-2.5 text-right font-mono">+ {{ invoice.postal_stamp_bs|money_bs }}</td>
             </tr>
             {% if invoice.igtf_usd > 0 or invoice.payment_method == 'usd_cash' %}
             <tr class="bg-amber-50/70">
-              <td class="px-4 py-2.5 text-amber-900 font-medium">IGTF (3% — Pago en Divisas en Efectivo)</td>
-              <td class="px-4 py-2.5 text-right font-mono text-amber-900">{{ invoice.igtf_usd|money:active_tenant.currency_symbol }}</td>
-              <td class="px-4 py-2.5 text-right font-mono text-amber-900">{{ invoice.igtf_bs|money_bs }}</td>
+              <td class="px-4 py-2.5">
+                <div class="font-medium text-amber-900">IGTF (3% — Pago en Divisas en Efectivo)</div>
+                <div class="text-[11px] text-amber-700">3% adicional sobre el monto cancelado en efectivo ($)</div>
+              </td>
+              <td class="px-4 py-2.5 text-right font-mono text-amber-900">+ {{ invoice.igtf_usd|money:active_tenant.currency_symbol }}</td>
+              <td class="px-4 py-2.5 text-right font-mono text-amber-900">+ {{ invoice.igtf_bs|money_bs }}</td>
             </tr>
             {% endif %}
           </tbody>
           <tfoot>
             <tr class="text-white font-bold text-base" style="background: var(--color-primary);">
-              <td class="px-4 py-3.5">TOTAL FACTURADO</td>
+              <td class="px-4 py-3.5">
+                <div>TOTAL FACTURADO</div>
+                <div class="text-[11px] font-normal text-white/85">Subtotal + Impuestos y Tasas</div>
+              </td>
               <td class="px-4 py-3.5 text-right font-mono">{{ invoice.total_usd|money:active_tenant.currency_symbol }}</td>
               <td class="px-4 py-3.5 text-right font-mono">{{ invoice.total_bs|money_bs }}</td>
             </tr>
