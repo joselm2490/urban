@@ -554,14 +554,11 @@
             <span class="text-slate-300">Subtotal (Base Imponible):</span> <strong class="font-mono">${sym}${q.subtotal.toFixed(2)}</strong>
           </div>
         </div>
-        <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 pt-1.5 border-t border-white/10">
-          <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-            <span class="text-[10px] font-mono uppercase tracking-wider text-slate-400">2. Impuestos (+ al Subtotal):</span>
-            <span>+ IVA (16%): <strong class="text-white">${sym}${q.iva_fee.toFixed(2)}</strong></span>
-            <span class="text-slate-500">•</span>
-            <span>+ ${fpoLabel}: <strong class="text-white">${sym}${q.postal_stamp_fee.toFixed(2)}</strong></span>
-          </div>
-          <span class="text-emerald-300">Tasa BCV: <strong>Bs. ${q.exchange_rate_display}/$</strong></span>
+        <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 pt-1.5 border-t border-white/10">
+          <span class="text-[10px] font-mono uppercase tracking-wider text-slate-400">2. Impuestos (+ al Subtotal):</span>
+          <span>+ IVA (16%): <strong class="text-white">${sym}${q.iva_fee.toFixed(2)}</strong></span>
+          <span class="text-slate-500">•</span>
+          <span>+ ${fpoLabel}: <strong class="text-white">${sym}${q.postal_stamp_fee.toFixed(2)}</strong></span>
         </div>
       `;
       if (q.nearest_branch) {
