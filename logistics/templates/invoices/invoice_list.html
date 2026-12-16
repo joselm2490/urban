@@ -13,40 +13,52 @@
 {% endblock %}
 
 {% block content %}
-<!-- KPI Strip -->
+<!-- KPI Strip (Clickable Quick Filters) -->
 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
-  <div class="card-elevation p-4 border-l-4 border-sky-600">
-    <div class="text-xs font-bold uppercase tracking-wider text-slate-400">Facturas Emitidas</div>
+  <a href="?{% if q %}q={{ q|urlencode }}{% endif %}" class="card-elevation p-4 border-l-4 border-[#141517] block transition hover:-translate-y-0.5 hover:shadow-md {% if not state_filter %}ring-2 ring-[#141517]{% endif %}">
+    <div class="flex items-center justify-between gap-2">
+      <div class="text-xs font-bold uppercase tracking-wider text-slate-400">Facturas Emitidas</div>
+      {% if not state_filter %}<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">Activo</span>{% endif %}
+    </div>
     <div class="text-2xl font-extrabold text-slate-900 mt-1">{{ total_count }}</div>
     <div class="text-xs text-slate-500 mt-0.5">{{ paid_count }} pagadas • {{ draft_count }} pendientes</div>
-  </div>
-  <div class="card-elevation p-4 border-l-4 border-emerald-600">
-    <div class="text-xs font-bold uppercase tracking-wider text-slate-400">Facturación Cobrada (USD)</div>
+  </a>
+  <a href="?state=paid{% if q %}&q={{ q|urlencode }}{% endif %}" class="card-elevation p-4 border-l-4 border-emerald-600 block transition hover:-translate-y-0.5 hover:shadow-md {% if state_filter == 'paid' %}ring-2 ring-emerald-600{% endif %}">
+    <div class="flex items-center justify-between gap-2">
+      <div class="text-xs font-bold uppercase tracking-wider text-slate-400">Facturación Cobrada (USD)</div>
+      {% if state_filter == 'paid' %}<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">Activo</span>{% endif %}
+    </div>
     <div class="text-2xl font-extrabold text-emerald-700 mt-1">{{ paid_usd|money:active_tenant.currency_symbol }}</div>
     <div class="text-xs text-emerald-700 font-semibold mt-0.5">{{ paid_bs|money_bs }}</div>
-  </div>
-  <div class="card-elevation p-4 border-l-4 border-amber-500">
-    <div class="text-xs font-bold uppercase tracking-wider text-slate-400">Pendientes de Pago (COD)</div>
+  </a>
+  <a href="?state=draft{% if q %}&q={{ q|urlencode }}{% endif %}" class="card-elevation p-4 border-l-4 border-amber-500 block transition hover:-translate-y-0.5 hover:shadow-md {% if state_filter == 'draft' %}ring-2 ring-amber-500{% endif %}">
+    <div class="flex items-center justify-between gap-2">
+      <div class="text-xs font-bold uppercase tracking-wider text-slate-400">Pendientes de Pago (COD)</div>
+      {% if state_filter == 'draft' %}<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700">Activo</span>{% endif %}
+    </div>
     <div class="text-2xl font-extrabold text-amber-700 mt-1">{{ draft_count }}</div>
     <div class="text-xs text-slate-500 mt-0.5">Cobro al retirar en sucursal</div>
-  </div>
-  <div class="card-elevation p-4 border-l-4 border-rose-500">
-    <div class="text-xs font-bold uppercase tracking-wider text-slate-400">Facturas Anuladas</div>
+  </a>
+  <a href="?state=cancel{% if q %}&q={{ q|urlencode }}{% endif %}" class="card-elevation p-4 border-l-4 border-rose-500 block transition hover:-translate-y-0.5 hover:shadow-md {% if state_filter == 'cancel' %}ring-2 ring-rose-500{% endif %}">
+    <div class="flex items-center justify-between gap-2">
+      <div class="text-xs font-bold uppercase tracking-wider text-slate-400">Facturas Anuladas</div>
+      {% if state_filter == 'cancel' %}<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-50 text-rose-700">Activo</span>{% endif %}
+    </div>
     <div class="text-2xl font-extrabold text-rose-700 mt-1">{{ cancel_count }}</div>
     <div class="text-xs text-slate-500 mt-0.5">Conservadas para auditoría fiscal</div>
-  </div>
+  </a>
 </div>
 
 <!-- Filter Bar -->
 <form method="get" class="card-elevation p-4 mb-5 flex flex-wrap items-center gap-3">
-  <input type="text" name="q" value="{{ q }}" placeholder="Buscar por N° Factura (FAC-...), N° Control, guía, cliente o cédula..." class="flex-1 min-w-[260px]" />
-  <select name="state" class="w-52">
+  <input type="text" name="q" value="{{ q }}" placeholder="Buscar por N° Factura (FAC-...), N° Control, guía, cliente o cédula..." class="w-full sm:flex-1 sm:min-w-[220px]" />
+  <select name="state" class="w-full sm:w-52">
     <option value="">Todos los estados</option>
     {% for code, label in state_choices %}
     <option value="{{ code }}" {% if state_filter == code %}selected{% endif %}>{{ label }}</option>
     {% endfor %}
   </select>
-  <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold">Filtrar</button>
+  <button type="submit" class="w-full sm:w-auto px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold">Filtrar</button>
 </form>
 
 <!-- Invoices Table -->
