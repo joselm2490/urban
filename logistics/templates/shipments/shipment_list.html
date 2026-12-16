@@ -105,8 +105,8 @@
     </div>
   </div>
 
-  <!-- 2. Taquilla Status Clickable KPI Cards (No Route/Transit States) -->
-  <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+  <!-- 2. Taquilla Core 4-Card KPI Strip -->
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
     {% for card in status_cards %}
     {% with is_active=status_filter|default:'' %}
     <a href="?{% if card.code %}status={{ card.code }}{% endif %}{% if q %}{% if card.code %}&{% endif %}q={{ q|urlencode }}{% endif %}{% if date_from %}{% if card.code or q %}&{% endif %}date_from={{ date_from }}{% endif %}{% if date_to %}{% if card.code or q or date_from %}&{% endif %}date_to={{ date_to }}{% endif %}{% if payment_modality %}{% if card.code or q or date_from or date_to %}&{% endif %}payment_modality={{ payment_modality }}{% endif %}{% if origin_branch_filter %}{% if card.code or q or date_from or date_to or payment_modality %}&{% endif %}origin_branch_id={{ origin_branch_filter }}{% endif %}{% if dest_branch_filter %}{% if card.code or q or date_from or date_to or payment_modality or origin_branch_filter %}&{% endif %}destination_branch_id={{ dest_branch_filter }}{% endif %}"

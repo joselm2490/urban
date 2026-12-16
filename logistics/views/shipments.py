@@ -64,15 +64,11 @@ def shipment_list_view(request):
         for row in kpi_base.values('status').annotate(c=Count('id'))
     }
 
-    # Taquilla-only status cards (exclude route/transit states: assigned, in_transit, at_relay_branch, out_for_delivery)
+    # Taquilla-only core cards: Total + Registrados + Por Retirar + Entregados
     taquilla_status_meta = [
-        ('created', 'Taquilla', 'Registrado en Taquilla', 'receipt_long', '#475569'),
+        ('created', 'En Taquilla', 'Registrado en Taquilla', 'receipt_long', '#475569'),
         ('at_destination_branch', 'Por Retirar', 'Disponible para Retiro en Oficina', 'storefront', '#0D9488'),
-        ('delivered', 'Entregado', 'Entregado', 'check_circle', 'var(--color-success)'),
-        ('damaged_return', 'Dev. Daño', 'En Devolución por Daño', 'report_problem', '#DC2626'),
-        ('returned_to_origin', 'Dev. Origen', 'Devuelto a Origen (Dañado)', 'keyboard_return', '#DC2626'),
-        ('failed', 'Fallida', 'Entrega Fallida', 'error', '#DC2626'),
-        ('cancelled', 'Cancelado', 'Cancelado', 'cancel', '#DC2626'),
+        ('delivered', 'Entregados', 'Entregado', 'check_circle', 'var(--color-success)'),
     ]
     status_cards = [{
         'code': '',
