@@ -2,6 +2,7 @@
   const cfg = window.ROUTE_OPT_CONFIG || {};
   const depot = JSON.parse(document.getElementById('route-depot-data')?.textContent || 'null');
   let stops = JSON.parse(document.getElementById('route-stops-data')?.textContent || '[]');
+  let relayPoints = JSON.parse(document.getElementById('route-relays-data')?.textContent || '[]');
   let routeCoords = JSON.parse(document.getElementById('route-coords-data')?.textContent || '[]');
 
   const centerLngLat = depot
@@ -28,7 +29,8 @@
     const lngLatPairs = [];
 
     if (depot && depot.lat != null && depot.lng != null) {
-      const m = new maplibregl.Marker({ element: UrbanMap.makePinEl('H', '#0f172a') })
+      const originColor = (UrbanMap.COLORS && UrbanMap.COLORS.originMint) || '#2ec99b';
+      const m = new maplibregl.Marker({ element: UrbanMap.makeRideryPin('Origen', originColor, false) })
         .setLngLat([Number(depot.lng), Number(depot.lat)])
         .setPopup(new maplibregl.Popup({ offset: 18 }).setHTML(`<strong>Centro de Salida</strong><br>${depot.name}`))
         .addTo(map);
@@ -46,13 +48,32 @@
 
     stops.forEach((st) => {
       if (st.lat == null || st.lng == null) return;
-      const color = st.completed ? '#2ec99b' : '#df1c67';
-      const m = new maplibregl.Marker({ element: UrbanMap.makePinEl(String(st.order), color) })
+      const isRelay = Boolean(st.is_relay);
+      const color = st.completed ? '#2ec99b' : (isRelay ? '#7c3aed' : '#df1c67');
+      const pinLabel = isRelay ? `Relevo #${st.order}` : `Destino #${st.order}`;
+      const popupHeader = isRelay
+        ? `<span style="display:inline-block;padding:1px 6px;border-radius:999px;background:#ede9fe;color:#5b21b6;font-size:10px;font-weight:700;margin-bottom:4px;">PUNTO DE RELEVO</span><br><strong>Relevo #${st.order} — ${st.tracking_code}</strong>`
+        : `<strong>Parada #${st.order} — ${st.tracking_code}</strong>`;
+      const m = new maplibregl.Marker({ element: UrbanMap.makeRideryPin(pinLabel, color, !st.completed && !isRelay) })
         .setLngLat([Number(st.lng), Number(st.lat)])
-        .setPopup(new maplibregl.Popup({ offset: 18 }).setHTML(`<strong>Parada #${st.order} — ${st.tracking_code}</strong><br>${st.recipient}<br>${st.address}`))
+        .setPopup(new maplibregl.Popup({ offset: 18 }).setHTML(`${popupHeader}<br>${st.recipient}<br>${st.address}`))
         .addTo(map);
       markers.push(m);
       lngLatPairs.push([Number(st.lng), Number(st.lat)]);
+    });
+
+    // Always mark any additional planned relay hubs along the corridor that are not already a current stop
+    relayPoints.forEach((rp) => {
+      if (rp.is_current_stop || rp.lat == null || rp.lng == null) return;
+      const pillLabel = `Relevo: ${rp.city || rp.name}`;
+      const m = new maplibregl.Marker({ element: UrbanMap.makeRideryPin(pillLabel, '#7c3aed', false) })
+        .setLngLat([Number(rp.lng), Number(rp.lat)])
+        .setPopup(new maplibregl.Popup({ offset: 18 }).setHTML(
+          `<span style="display:inline-block;padding:1px 6px;border-radius:999px;background:#ede9fe;color:#5b21b6;font-size:10px;font-weight:700;margin-bottom:4px;">PUNTO DE RELEVO PLANIFICADO</span><br><strong>${rp.name} (${rp.code})</strong><br>${rp.address || rp.city || ''}<br><small>Guías: ${(rp.tracking_codes || []).join(', ')}</small>`
+        ))
+        .addTo(map);
+      markers.push(m);
+      lngLatPairs.push([Number(rp.lng), Number(rp.lat)]);
     });
 
     if (lngLatPairs.length) {
@@ -63,21 +84,32 @@
   function renderStopsList() {
     const container = document.getElementById('stops-list-container');
     if (!container) return;
-    container.innerHTML = stops.map((st) => `
+    container.innerHTML = stops.map((st) => {
+      const isRelay = Boolean(st.is_relay);
+      const circleClass = st.completed ? 'bg-emerald-600' : (isRelay ? 'bg-violet-600' : 'bg-slate-900');
+      const pinText = isRelay ? `R${st.order}` : String(st.order);
+      const relayBadge = isRelay
+        ? '<span class="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-violet-100 text-violet-800 border border-violet-200"><span class="material-symbols-outlined text-[12px]">hub</span>Relevo</span>'
+        : '';
+      return `
       <div class="p-4 flex items-start gap-3">
-        <div class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold text-white flex-shrink-0 ${st.completed ? 'bg-emerald-600' : 'bg-violet-700'}">
-          ${st.order}
+        <div class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold text-white flex-shrink-0 ${circleClass}">
+          ${pinText}
         </div>
         <div class="flex-1 min-w-0">
           <div class="flex items-center justify-between gap-2">
-            <span class="font-bold text-sm text-slate-900">${st.tracking_code}</span>
-            <span class="text-xs text-slate-500">${st.leg_km.toFixed(2)} km • ${st.leg_min} min</span>
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span class="font-bold text-sm text-slate-900">${st.tracking_code}</span>
+              ${relayBadge}
+            </div>
+            <span class="text-xs text-slate-500 shrink-0">${st.leg_km.toFixed(2)} km • ${st.leg_min} min</span>
           </div>
           <div class="text-xs font-medium text-slate-700">${st.recipient}</div>
-          <div class="text-xs text-slate-500 truncate">${st.address}</div>
+          <div class="text-xs text-slate-500">${st.address}</div>
         </div>
       </div>
-    `).join('');
+    `;
+    }).join('');
   }
 
   renderMap();
@@ -95,10 +127,12 @@
         const data = await res.json();
         if (data.success) {
           stops = data.stops;
+          relayPoints = data.relay_points || relayPoints;
           routeCoords = data.route_coords;
           document.getElementById('rt-distance').textContent = `${data.total_distance_km.toFixed(2)} km`;
           document.getElementById('rt-duration').textContent = `${data.estimated_duration_min} min`;
-          document.getElementById('rt-saved').textContent = `${data.distance_saved_km.toFixed(2)} km`;
+          const savedEl = document.getElementById('rt-saved');
+          if (savedEl) savedEl.textContent = `${data.distance_saved_km.toFixed(2)} km`;
           document.getElementById('rt-provider-badge').textContent =
             data.provider === 'osrm' ? 'Optimizada con OSRM Trip (TSP)' : 'Optimizada TSP Local (2-opt)';
           renderMap();

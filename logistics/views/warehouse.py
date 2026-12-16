@@ -4,7 +4,7 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
-from logistics.decorators import requires_role, tenant_required
+from logistics.decorators import requires_functionality, tenant_required
 from logistics.models import Branch, DispatchManifest, Shipment, ShipmentLeg, User, Vehicle
 from logistics.services.custody import (
     create_dispatch_manifest,
@@ -41,7 +41,7 @@ def _resolve_warehouse_branch(request, branch_pk=None):
 
 @login_required
 @tenant_required
-@requires_role('warehouse', 'company_admin')
+@requires_functionality('operate_warehouse')
 def warehouse_portal_view(request, pk=None):
     """
     Dedicated Warehouse Custodian (`Depositario / Depósito`) Console:
@@ -59,7 +59,7 @@ def warehouse_portal_view(request, pk=None):
     if not request.user.is_super_admin and request.user.branch_id and pk and int(pk) != branch.id:
         return redirect('logistics:warehouse_branch_portal', pk=branch.id)
 
-    active_tab = (request.GET.get('tab') or 'incoming').strip()
+    active_tab = (request.GET.get('tab') or 'in_office').strip()
     all_branches = list(
         Branch.objects.select_related('parent_hub')
         .filter(active=True)
@@ -164,6 +164,17 @@ def warehouse_portal_view(request, pk=None):
     incoming_manifests = list(
         manifest_qs.filter(to_branch=branch, status__in=['in_transit', 'driver_arrived']).order_by('-driver_arrived_at', '-create_date')
     )
+    incoming_manifest_ship_ids = {
+        leg.shipment_id
+        for m in incoming_manifests
+        for leg in m.legs.all()
+    }
+    incoming_shipments = [s for s in incoming_shipments if s.id not in incoming_manifest_ship_ids]
+    incoming_total_count = sum(m.legs.count() for m in incoming_manifests) + len(incoming_shipments)
+    dock_arrived_count = (
+        sum(m.legs.count() for m in incoming_manifests if m.status == 'driver_arrived')
+        + sum(1 for s in incoming_shipments if s.active_leg and s.active_leg.status == 'driver_arrived')
+    )
     outgoing_manifests = list(
         manifest_qs.filter(from_branch=branch, status__in=['pending_driver_check', 'in_transit', 'driver_arrived']).order_by('-create_date')
     )
@@ -174,13 +185,30 @@ def warehouse_portal_view(request, pk=None):
     # Combined dispatchable pool for batch manifest builder (relay + origin)
     dispatchable_pool = relay_custody_shipments + origin_pending_shipments
 
+    # 7. ALL PACKAGES PHYSICALLY INSIDE THIS OFFICE (created at counter, assigned not yet departed, relay, ready for pickup)
+    in_office_shipments = list(
+        base_qs.filter(
+            Q(current_branch=branch)
+            | Q(origin_branch=branch, current_branch__isnull=True, status__in=['created', 'assigned'])
+        )
+        .exclude(status__in=['delivered', 'cancelled', 'returned_to_origin'])
+        .order_by('-create_date')
+    )
+    for s in in_office_shipments:
+        dest_target = s.origin_branch if s.status == 'damaged_return' else s.destination_branch
+        rec = recommend_next_hop_for_shipment(branch, dest_target)
+        s.recommended_next_hop = rec.get('next_hop')
+        s.routing_reason = rec.get('reason', '')
+
     return render(request, 'warehouse/warehouse_portal.html', {
         'branch': branch,
         'can_switch_branches': bool(request.user.is_super_admin),
         'all_branches': all_branches,
         'other_branches': other_branches,
         'active_tab': active_tab,
+        'in_office_shipments': in_office_shipments,
         'incoming_shipments': incoming_shipments,
+        'incoming_total_count': incoming_total_count,
         'dock_arrived_count': dock_arrived_count,
         'relay_custody_shipments': relay_custody_shipments,
         'origin_pending_shipments': origin_pending_shipments,
@@ -198,7 +226,7 @@ def warehouse_portal_view(request, pk=None):
 
 @login_required
 @tenant_required
-@requires_role('warehouse', 'company_admin')
+@requires_functionality('operate_warehouse')
 def warehouse_inspect_shipment_view(request, pk):
     """POST endpoint where a Depositario inspects physical condition and confirms or rejects/returns arrival."""
     branch = _resolve_warehouse_branch(request, branch_pk=pk)
@@ -233,7 +261,7 @@ def warehouse_inspect_shipment_view(request, pk):
 
 @login_required
 @tenant_required
-@requires_role('warehouse', 'company_admin')
+@requires_functionality('operate_warehouse')
 def warehouse_create_manifest_view(request, pk):
     """POST endpoint: Depositario groups multiple packages into a DispatchManifest for a branch driver."""
     branch = _resolve_warehouse_branch(request, branch_pk=pk)
@@ -288,7 +316,7 @@ def warehouse_create_manifest_view(request, pk):
 
 @login_required
 @tenant_required
-@requires_role('warehouse', 'company_admin')
+@requires_functionality('operate_warehouse')
 def warehouse_receive_manifest_view(request, pk, manifest_pk):
     """POST endpoint: Receiving Depositario verifies the entire manifest list and releases the driver."""
     branch = _resolve_warehouse_branch(request, branch_pk=pk)
@@ -398,7 +426,7 @@ def warehouse_receive_manifest_view(request, pk, manifest_pk):
 
 @login_required
 @tenant_required
-@requires_role('warehouse', 'company_admin')
+@requires_functionality('operate_warehouse')
 def warehouse_create_manifest_view(request, pk):
     """POST endpoint: Depositario groups multiple packages into a DispatchManifest for a branch driver."""
     branch = _resolve_warehouse_branch(request, branch_pk=pk)
@@ -453,7 +481,7 @@ def warehouse_create_manifest_view(request, pk):
 
 @login_required
 @tenant_required
-@requires_role('warehouse', 'company_admin')
+@requires_functionality('operate_warehouse')
 def warehouse_receive_manifest_view(request, pk, manifest_pk):
     """POST endpoint: Receiving Depositario verifies the entire manifest list and releases the driver."""
     branch = _resolve_warehouse_branch(request, branch_pk=pk)
@@ -517,7 +545,7 @@ def warehouse_receive_manifest_view(request, pk, manifest_pk):
 
 @login_required
 @tenant_required
-@requires_role('warehouse', 'company_admin')
+@requires_functionality('operate_warehouse')
 def warehouse_dispatch_leg_view(request, pk, shipment_pk):
     """POST endpoint where Depositario dispatches an origin or transshipment (`relevo`) leg with a branch driver."""
     branch = _resolve_warehouse_branch(request, branch_pk=pk)
@@ -584,7 +612,7 @@ def warehouse_dispatch_leg_view(request, pk, shipment_pk):
 
 @login_required
 @tenant_required
-@requires_role('warehouse', 'company_admin')
+@requires_functionality('operate_warehouse')
 def warehouse_create_manifest_view(request, pk):
     """POST endpoint: Depositario groups multiple packages into a DispatchManifest for a branch driver."""
     branch = _resolve_warehouse_branch(request, branch_pk=pk)
@@ -639,7 +667,7 @@ def warehouse_create_manifest_view(request, pk):
 
 @login_required
 @tenant_required
-@requires_role('warehouse', 'company_admin')
+@requires_functionality('operate_warehouse')
 def warehouse_receive_manifest_view(request, pk, manifest_pk):
     """POST endpoint: Receiving Depositario verifies the entire manifest list and releases the driver."""
     branch = _resolve_warehouse_branch(request, branch_pk=pk)

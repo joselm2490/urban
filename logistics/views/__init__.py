@@ -9,6 +9,7 @@ from .branches import (
     api_nearest_branch,
     my_branch_redirect_view,
     branch_portal_view,
+    branch_hierarchies_view,
     branch_receive_shipment_view,
     branch_dispatch_shipment_view,
     branch_deliver_shipment_view,
@@ -24,7 +25,13 @@ from .warehouse import (
 )
 from .tariffs import tariff_list_view, tariff_create_view, tariff_update_view
 from .vehicles import vehicle_list_view, vehicle_create_view, vehicle_update_view
-from .users import user_list_view, user_create_view, user_update_view
+from .users import (
+    user_list_view,
+    user_create_view,
+    user_update_view,
+    functionality_config_list,
+    api_user_functionalities,
+)
 from .shipments import (
     shipment_list_view,
     shipment_create_view,
@@ -33,6 +40,7 @@ from .shipments import (
     shipment_label_pdf_view,
     api_quote_shipment,
     api_update_shipment_status,
+    api_scan_shipment_piece_view,
 )
 from .invoices import (
     invoice_list_view,
@@ -42,6 +50,9 @@ from .invoices import (
     invoice_cancel_view,
     invoice_pay_view,
     invoice_reissue_view,
+    api_invoice_payment_info_view,
+    api_check_payment_reference_view,
+    api_process_invoice_payment_view,
 )
 from .routes import (
     route_list_view,
@@ -87,8 +98,9 @@ __all__ = [
     'tariff_list_view', 'tariff_create_view', 'tariff_update_view',
     'vehicle_list_view', 'vehicle_create_view', 'vehicle_update_view',
     'user_list_view', 'user_create_view', 'user_update_view',
+    'functionality_config_list', 'api_user_functionalities',
     'shipment_list_view', 'shipment_create_view', 'shipment_edit_view', 'shipment_detail_view', 'shipment_label_pdf_view',
-    'api_quote_shipment', 'api_update_shipment_status',
+    'api_quote_shipment', 'api_update_shipment_status', 'api_scan_shipment_piece_view',
     'invoice_list_view', 'invoice_detail_view', 'invoice_edit_view', 'invoice_pdf_view',
     'invoice_cancel_view', 'invoice_pay_view', 'invoice_reissue_view',
     'route_list_view', 'route_create_view', 'route_detail_view', 'api_optimize_route_tsp', 'api_start_route',

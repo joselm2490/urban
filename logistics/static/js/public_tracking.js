@@ -24,18 +24,33 @@
   }
 
   if (routeCoords.length >= 2) {
-    const originEl = UrbanMap.makePinEl('O', initialData.tenant.primary_color || '#0f3d91');
+    const originEl = UrbanMap.makePinEl('Origen');
     new maplibregl.Marker({ element: originEl })
       .setLngLat([Number(routeCoords[0][1]), Number(routeCoords[0][0])])
       .setPopup(new maplibregl.Popup({ offset: 18 }).setHTML(`<strong>Origen</strong><br>${initialData.origin.address}`))
       .addTo(map);
 
     const lastPt = routeCoords[routeCoords.length - 1];
-    const destEl = UrbanMap.makePinEl('D', '#00d285', true);
+    const destEl = UrbanMap.makePinEl('Destino');
     new maplibregl.Marker({ element: destEl })
       .setLngLat([Number(lastPt[1]), Number(lastPt[0])])
       .setPopup(new maplibregl.Popup({ offset: 18 }).setHTML(`<strong>Destino</strong><br>${initialData.destination.address}`))
       .addTo(map);
+
+    const relayPoints = initialData.relay_points || [];
+    relayPoints.forEach((rp) => {
+      if (rp.lat == null || rp.lng == null) return;
+      const pillLabel = `Relevo${relayPoints.length > 1 ? ` #${rp.index}` : ''}: ${rp.city || rp.name}`;
+      const relayEl = UrbanMap.makeRideryPin(pillLabel, '#7c3aed', false);
+      new maplibregl.Marker({ element: relayEl })
+        .setLngLat([Number(rp.lng), Number(rp.lat)])
+        .setPopup(
+          new maplibregl.Popup({ offset: 18 }).setHTML(
+            `<span style="display:inline-block;padding:1px 6px;border-radius:999px;background:#ede9fe;color:#5b21b6;font-size:10px;font-weight:700;margin-bottom:4px;">PUNTO DE RELEVO #${rp.index || 1}</span><br><strong>${rp.name} (${rp.code})</strong><br>${rp.address || rp.city || ''}`
+          )
+        )
+        .addTo(map);
+    });
 
     drawTrackingRoute(true);
   }
@@ -91,12 +106,17 @@
   function applyTrackingData(d, skipMarkerMove = false) {
     document.getElementById('trk-status-badge').textContent = d.status_display;
     if (!skipMarkerMove) {
-      document.getElementById('trk-progress-label').textContent = `${d.progress}%`;
-      document.getElementById('trk-progress-bar').style.width = `${d.progress}%`;
+      const progLbl = document.getElementById('trk-progress-label');
+      if (progLbl) progLbl.textContent = `${d.progress}%`;
+      const progBar = document.getElementById('trk-progress-bar');
+      if (progBar) progBar.style.width = `${d.progress}%`;
     }
-    document.getElementById('trk-rem-km').textContent = `${Number(d.remaining_distance_km || 0).toFixed(2)} km`;
-    document.getElementById('trk-rem-eta').textContent = d.status === 'delivered' ? 'Entregado' : `${d.remaining_eta_min} min`;
-    document.getElementById('trk-driver').textContent = d.driver_name || 'Por asignar';
+    const remKmEl = document.getElementById('trk-rem-km');
+    if (remKmEl) remKmEl.textContent = `${Number(d.remaining_distance_km || 0).toFixed(2)} km`;
+    const remEtaEl = document.getElementById('trk-rem-eta');
+    if (remEtaEl) remEtaEl.textContent = d.status === 'delivered' ? 'Entregado' : (d.estimated_days_label || '1 a 2 días hábiles');
+    const drvEl = document.getElementById('trk-driver');
+    if (drvEl) drvEl.textContent = d.driver_name || 'Por asignar';
 
     if (!skipMarkerMove && truckMarker && d.current && d.current.lat != null && d.current.lng != null) {
       truckMarker.setLngLat([Number(d.current.lng), Number(d.current.lat)]);
@@ -108,8 +128,7 @@
         <div class="relative">
           <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 ring-4 ring-emerald-50 absolute -left-[22px] top-1"></span>
           <div class="text-xs font-extrabold text-slate-900">${ev.title}</div>
-          <div class="text-[11px] text-slate-600 mt-0.5">${ev.description || ''}</div>
-          <div class="text-[10px] text-slate-400 font-medium mt-0.5">${ev.timestamp} • ${ev.location_label || ''}</div>
+          <div class="text-[10px] text-slate-400 font-medium mt-0.5">${ev.timestamp}${ev.location_label ? ` • ${ev.location_label}` : ''}</div>
         </div>
       `).join('');
     }

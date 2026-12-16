@@ -17,64 +17,148 @@
   const pkgTypeEl = document.getElementById('package_type_select');
   const declaredEl = document.getElementById('declared_value_input');
 
-  let pieceItems = [{ weight: parseFloat(weightEl?.value) || 2.0, description: '' }];
+  const descriptionEl = document.getElementById('description_input');
+  let pieceItems = [{ type: 'merchandise', weight: parseFloat(weightEl?.value) || '', declared_value: '10.00', description: '' }];
 
   function syncTotalWeightFromPieces(triggerQuote = true) {
-    const sum = pieceItems.reduce((acc, it) => acc + (parseFloat(it.weight) || 0), 0);
-    const total = Math.max(0.05, Math.round(sum * 100) / 100);
+    const sumWeight = pieceItems.reduce((acc, it) => acc + (parseFloat(it.weight) || 0), 0);
+    const totalWeight = Math.round(sumWeight * 100) / 100;
+    const sumVal = pieceItems.reduce((acc, it) => acc + (parseFloat(it.declared_value) || 0), 0);
+    const totalVal = Math.round(sumVal * 100) / 100;
+
     if (weightEl) {
-      weightEl.value = total.toFixed(2);
-      const isMulti = pieceItems.length > 1;
-      weightEl.readOnly = isMulti;
-      weightEl.classList.toggle('!bg-slate-100', isMulti);
-      weightEl.classList.toggle('font-bold', isMulti);
+      weightEl.value = totalWeight > 0 ? totalWeight.toFixed(2) : '';
+    }
+    if (declaredEl) {
+      declaredEl.value = totalVal.toFixed(2);
+    }
+    if (descriptionEl) {
+      const descParts = pieceItems
+        .map((it, idx) => {
+          const d = (it.description || '').trim();
+          const label = it.type === 'document' ? `Sobre #${idx + 1}` : `Paquete #${idx + 1}`;
+          return d ? `${label}: ${d}` : label;
+        });
+      descriptionEl.value = descParts.join(' | ');
     }
     if (piecesEl) piecesEl.value = String(pieceItems.length);
+    if (pkgTypeEl) {
+      const allDocs = pieceItems.length > 0 && pieceItems.every((it) => it.type === 'document');
+      pkgTypeEl.value = allDocs ? 'document' : 'merchandise';
+    }
     if (piecesTotalBadge) {
-      const expr = pieceItems.map((it) => `${(parseFloat(it.weight) || 0).toFixed(2)}`).join(' + ');
-      piecesTotalBadge.textContent = pieceItems.length > 1
-        ? `Sumatoria: ${expr} = ${total.toFixed(2)} kg`
-        : `Total: ${total.toFixed(2)} kg`;
+      const pkgCount = pieceItems.filter((it) => it.type !== 'document').length;
+      const docCount = pieceItems.filter((it) => it.type === 'document').length;
+      const parts = [];
+      if (pkgCount > 0) parts.push(`${pkgCount} ${pkgCount === 1 ? 'paquete' : 'paquetes'}`);
+      if (docCount > 0) parts.push(`${docCount} ${docCount === 1 ? 'sobre' : 'sobres'}`);
+      piecesTotalBadge.textContent = `Total: ${totalWeight.toFixed(2)} kg • $${totalVal.toFixed(2)} • ${parts.join(', ')}`;
     }
-    if (weightSumHint) {
-      weightSumHint.textContent = pieceItems.length > 1
-        ? `Calculado automáticamente sumando las ${pieceItems.length} piezas (${total.toFixed(2)} kg)`
-        : 'Tarifa calculada por la sumatoria del peso individual de cada pieza';
-    }
-    if (triggerQuote) scheduleQuote();
+    if (triggerQuote && totalWeight > 0) scheduleQuote();
   }
 
   function renderPieceRows() {
-    if (!piecesBox || !piecesListEl) return;
-    if (pieceItems.length <= 1) {
-      piecesBox.classList.add('hidden');
-      piecesListEl.innerHTML = `<input type="hidden" name="piece_weight[]" value="${(parseFloat(pieceItems[0]?.weight) || 2.0).toFixed(2)}" /><input type="hidden" name="piece_description[]" value="" />`;
-      return;
-    }
-    piecesBox.classList.remove('hidden');
-    piecesListEl.innerHTML = pieceItems.map((it, idx) => `
-      <div class="flex flex-wrap sm:flex-nowrap items-center gap-2 bg-white p-2 rounded-xl border border-slate-200">
-        <span class="px-2 py-1 rounded-lg bg-sky-50 text-sky-900 font-extrabold text-[11px] shrink-0">Pieza #${idx + 1}</span>
-        <div class="w-28 shrink-0">
-          <input type="number" step="0.05" min="0.05" name="piece_weight[]" data-piece-idx="${idx}"
-            value="${(parseFloat(it.weight) || 1.0).toFixed(2)}" required
-            class="!py-1 !px-2.5 !text-xs font-bold" placeholder="kg" />
+    if (!piecesListEl) return;
+    piecesListEl.innerHTML = pieceItems.map((it, idx) => {
+      const wVal = it.weight !== '' && it.weight !== null && !Number.isNaN(parseFloat(it.weight)) && parseFloat(it.weight) > 0
+        ? String(it.weight)
+        : '';
+      const dvVal = it.declared_value !== '' && it.declared_value !== null && !Number.isNaN(parseFloat(it.declared_value))
+        ? String(it.declared_value)
+        : '';
+      const isDoc = it.type === 'document';
+      const labelTitle = isDoc ? `Sobre #${idx + 1}` : `Paquete #${idx + 1}`;
+      const overLimit = isDoc && parseFloat(it.weight) > 0.25;
+      const removeBtn = pieceItems.length > 1
+        ? `<button type="button" data-remove-piece="${idx}" title="Quitar pieza"
+            class="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 shrink-0 cursor-pointer">
+            <span class="material-symbols-outlined text-base">close</span>
+          </button>`
+        : '';
+      return `
+      <div class="bg-white p-3 rounded-xl border ${overLimit ? 'border-rose-400 bg-rose-50/40' : 'border-slate-200'} space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="px-2.5 py-1 rounded-lg ${isDoc ? 'bg-amber-50 text-amber-900' : 'bg-sky-50 text-sky-900'} font-extrabold text-[11px] shrink-0">${labelTitle}</span>
+            <select name="piece_type[]" data-piece-type-idx="${idx}" class="!py-1 !px-2 !text-xs font-semibold w-28">
+              <option value="merchandise" ${!isDoc ? 'selected' : ''}>Paquete</option>
+              <option value="document" ${isDoc ? 'selected' : ''}>Sobre</option>
+            </select>
+          </div>
+          ${removeBtn}
         </div>
-        <input type="text" name="piece_description[]" data-piece-desc-idx="${idx}"
-          value="${(it.description || '').replace(/"/g, '&quot;')}"
-          class="!py-1 !px-2.5 !text-xs flex-1 min-w-[120px]" placeholder="Etiqueta opcional (ej: Caja pequeña)" />
-        <button type="button" data-remove-piece="${idx}" title="Quitar pieza"
-          class="p-1 rounded-lg text-rose-500 hover:bg-rose-50 shrink-0">
-          <span class="material-symbols-outlined text-base">close</span>
-        </button>
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+          <div class="sm:col-span-3">
+            <label class="block text-[10px] font-bold text-slate-500 uppercase mb-0.5">Peso (kg) *</label>
+            <input type="number" step="0.01" min="0.01" ${isDoc ? 'max="0.25"' : ''} name="piece_weight[]" data-piece-idx="${idx}"
+              value="${wVal}" required
+              class="!py-1.5 !px-2.5 !text-xs font-bold w-full" placeholder="${isDoc ? 'Máx 0.25' : '0.00'}" />
+          </div>
+          <div class="sm:col-span-3">
+            <label class="block text-[10px] font-bold text-slate-500 uppercase mb-0.5">Valor Decl. ($) *</label>
+            <input type="number" step="0.01" min="${isDoc ? '0' : '10'}" max="5000" name="piece_declared_value[]" data-piece-val-idx="${idx}"
+              value="${dvVal}" required
+              class="!py-1.5 !px-2.5 !text-xs font-bold w-full" placeholder="${isDoc ? '0.00' : '10.00'}" />
+          </div>
+          <div class="sm:col-span-6">
+            <label class="block text-[10px] font-bold text-slate-500 uppercase mb-0.5">Contenido *</label>
+            <input type="text" name="piece_description[]" data-piece-desc-idx="${idx}"
+              value="${(it.description || '').replace(/"/g, '&quot;')}" required
+              class="!py-1.5 !px-2.5 !text-xs w-full" placeholder="${isDoc ? 'Ej: Documentos legales' : 'Ej: Repuestos / Electrónica'}" />
+          </div>
+        </div>
+        ${overLimit ? '<p class="text-[11px] text-rose-600 font-semibold">Un sobre no puede superar los 250 gramos (0.25 kg).</p>' : ''}
       </div>
-    `).join('');
+    `;
+    }).join('');
 
+    piecesListEl.querySelectorAll('[data-piece-type-idx]').forEach((sel) => {
+      sel.addEventListener('change', () => {
+        const i = parseInt(sel.dataset.pieceTypeIdx, 10);
+        if (!Number.isNaN(i) && pieceItems[i]) {
+          const newType = sel.value === 'document' ? 'document' : 'merchandise';
+          pieceItems[i].type = newType;
+          if (newType === 'document' && (!pieceItems[i].declared_value || parseFloat(pieceItems[i].declared_value) === 10)) {
+            pieceItems[i].declared_value = '0.00';
+          } else if (newType === 'merchandise' && (!pieceItems[i].declared_value || parseFloat(pieceItems[i].declared_value) < 10)) {
+            pieceItems[i].declared_value = '10.00';
+          }
+          renderPieceRows();
+          syncTotalWeightFromPieces(true);
+        }
+      });
+    });
     piecesListEl.querySelectorAll('[data-piece-idx]').forEach((inp) => {
       inp.addEventListener('input', () => {
         const i = parseInt(inp.dataset.pieceIdx, 10);
         if (!Number.isNaN(i) && pieceItems[i]) {
-          pieceItems[i].weight = parseFloat(inp.value) || 0;
+          pieceItems[i].weight = inp.value === '' ? '' : (parseFloat(inp.value) || 0);
+          const card = inp.closest('.bg-white');
+          const isDoc = pieceItems[i].type === 'document';
+          const over = isDoc && parseFloat(pieceItems[i].weight) > 0.25;
+          if (card) {
+            card.classList.toggle('border-rose-400', over);
+            card.classList.toggle('bg-rose-50/40', over);
+            card.classList.toggle('border-slate-200', !over);
+            let errP = card.querySelector('.text-rose-600');
+            if (over && !errP) {
+              errP = document.createElement('p');
+              errP.className = 'text-[11px] text-rose-600 font-semibold';
+              errP.textContent = 'Un sobre no puede superar los 250 gramos (0.25 kg).';
+              card.appendChild(errP);
+            } else if (!over && errP) {
+              errP.remove();
+            }
+          }
+          syncTotalWeightFromPieces(true);
+        }
+      });
+    });
+    piecesListEl.querySelectorAll('[data-piece-val-idx]').forEach((inp) => {
+      inp.addEventListener('input', () => {
+        const i = parseInt(inp.dataset.pieceValIdx, 10);
+        if (!Number.isNaN(i) && pieceItems[i]) {
+          pieceItems[i].declared_value = inp.value;
           syncTotalWeightFromPieces(true);
         }
       });
@@ -82,7 +166,10 @@
     piecesListEl.querySelectorAll('[data-piece-desc-idx]').forEach((inp) => {
       inp.addEventListener('input', () => {
         const i = parseInt(inp.dataset.pieceDescIdx, 10);
-        if (!Number.isNaN(i) && pieceItems[i]) pieceItems[i].description = inp.value;
+        if (!Number.isNaN(i) && pieceItems[i]) {
+          pieceItems[i].description = inp.value;
+          syncTotalWeightFromPieces(false);
+        }
       });
     });
     piecesListEl.querySelectorAll('[data-remove-piece]').forEach((btn) => {
@@ -100,7 +187,7 @@
   function resizePieceItems(targetCount) {
     const n = Math.min(20, Math.max(1, parseInt(targetCount, 10) || 1));
     while (pieceItems.length < n) {
-      pieceItems.push({ weight: 1.0, description: '' });
+      pieceItems.push({ type: 'merchandise', weight: '', declared_value: '10.00', description: '' });
     }
     if (pieceItems.length > n) {
       pieceItems = pieceItems.slice(0, n);
@@ -109,16 +196,7 @@
     syncTotalWeightFromPieces(true);
   }
 
-  piecesEl?.addEventListener('input', () => resizePieceItems(piecesEl.value));
-  piecesEl?.addEventListener('change', () => resizePieceItems(piecesEl.value));
   addPieceBtn?.addEventListener('click', () => resizePieceItems(pieceItems.length + 1));
-  weightEl?.addEventListener('input', () => {
-    if (pieceItems.length === 1) {
-      pieceItems[0].weight = parseFloat(weightEl.value) || 0.05;
-      const hiddenW = piecesListEl?.querySelector('input[name="piece_weight[]"]');
-      if (hiddenW) hiddenW.value = pieceItems[0].weight.toFixed(2);
-    }
-  });
   renderPieceRows();
   const branchSelect = document.getElementById('origin_branch_select');
   const destBranchSelect = document.getElementById('destination_branch_select');
@@ -415,6 +493,7 @@
   let retryCount = 0;
 
   async function requestQuote() {
+    if (!destLatEl?.value || !destLngEl?.value) return;
     const badge = document.getElementById('quote-provider-badge');
     if (quoteAbortCtrl) quoteAbortCtrl.abort();
     quoteAbortCtrl = new AbortController();
@@ -453,6 +532,7 @@
         return;
       }
       const q = payload.quote;
+      window.LAST_QUOTE = q;
       const sym = q.currency_symbol || '$';
       document.getElementById('q-tariff-name').textContent = `${q.zone_label} • Franja: ${q.weight_bracket_label}`;
       document.getElementById('q-charge-weight').textContent = `${q.weight_kg.toFixed(2)} kg`;
@@ -496,6 +576,22 @@
       }
     }
   }
+
+  window.validateShipmentPieces = function () {
+    for (let i = 0; i < pieceItems.length; i += 1) {
+      const it = pieceItems[i];
+      const w = parseFloat(it.weight) || 0;
+      if (w <= 0) {
+        return `Debe ingresar un peso válido para la pieza #${i + 1}.`;
+      }
+      if (it.type === 'document' && w > 0.25) {
+        return `El Sobre #${i + 1} no puede superar los 250 gramos (0.25 kg).`;
+      }
+    }
+    return null;
+  };
+
+  window.requestShipmentQuoteNow = requestQuote;
 
   function renderRouteTraceability(plan) {
     const summaryEl = document.getElementById('q-route-summary');
@@ -558,7 +654,9 @@
     el.addEventListener('change', scheduleQuote);
   });
 
-  // Start with NO destination selected (blank map, no default route)
+  // Start with NO destination selected (blank map, no default route) and 1 blank package row
+  renderPieceRows();
+  syncTotalWeightFromPieces(false);
   if (destBranchSelect) destBranchSelect.value = '';
   setMode('dest');
   syncOfficeSelection();

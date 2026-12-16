@@ -9,9 +9,16 @@ from logistics.models import Organization, Branch, Vehicle, Shipment, DeliveryRo
 def dashboard_view(request):
     user = request.user
 
-    # Drivers always go directly to their simplified mobile delivery screen
-    if user.role == 'driver' and not user.is_super_admin:
-        return redirect('logistics:driver_dashboard')
+    # Route non-superadmin users to the operational landing page matching their active functionalities
+    if not user.is_super_admin:
+        has_branch_portal = user.has_functionality('operate_branch', allow_superuser=False)
+        has_warehouse = user.has_functionality('operate_warehouse', allow_superuser=False)
+        has_driver_app = user.has_functionality('access_driver_app', allow_superuser=False)
+        if not has_branch_portal:
+            if has_warehouse:
+                return redirect('logistics:warehouse_portal')
+            if has_driver_app:
+                return redirect('logistics:driver_dashboard')
 
     tenant = getattr(request, 'tenant', None)
 
@@ -58,8 +65,20 @@ def dashboard_view(request):
             'recent_shipments': recent_shipments,
         })
 
-    # Tenant-Scoped Operational Dashboard (Company Admin / Dispatcher / Super Admin in tenant preview)
-    # If the user is a branch-bound dispatcher, scope KPIs, vehicles, routes, and shipments to their assigned branch.
+    # Tenant-Scoped Operational Dashboard: unify /panel/ with the branch operational & financial panel
+    target_branch = None
+    if not user.is_super_admin and user.has_functionality('operate_branch', allow_superuser=False):
+        if user.branch_id:
+            target_branch = Branch.objects.filter(pk=user.branch_id, active=True).first()
+        else:
+            target_branch = Branch.objects.filter(active=True).order_by('-is_hub', 'id').first()
+    elif user.is_super_admin:
+        target_branch = Branch.objects.filter(active=True).order_by('-is_hub', 'id').first()
+
+    if target_branch:
+        from logistics.views.branches import branch_portal_view
+        return branch_portal_view(request, pk=target_branch.pk)
+
     user_branch = (
         user.branch
         if (not user.is_super_admin and user.role in ('company_admin', 'dispatcher') and user.branch_id)

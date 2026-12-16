@@ -1,14 +1,14 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import get_object_or_404, redirect, render
-from logistics.decorators import requires_role, tenant_required
+from logistics.decorators import requires_functionality, tenant_required
 from logistics.forms import TariffRuleForm
 from logistics.models import TariffRule
 
 
 @login_required
 @tenant_required
-@requires_role('super_admin')
+@requires_functionality('manage_tariffs')
 def tariff_list_view(request):
     tariffs = TariffRule.objects.all()
     return render(request, 'tariffs/tariff_list.html', {'tariffs': tariffs})
@@ -16,7 +16,7 @@ def tariff_list_view(request):
 
 @login_required
 @tenant_required
-@requires_role('super_admin')
+@requires_functionality('manage_tariffs')
 def tariff_create_view(request):
     if request.method == 'POST':
         form = TariffRuleForm(request.POST)
@@ -33,7 +33,7 @@ def tariff_create_view(request):
 
 @login_required
 @tenant_required
-@requires_role('super_admin')
+@requires_functionality('manage_tariffs')
 def tariff_update_view(request, pk):
     tariff = get_object_or_404(TariffRule, pk=pk)
     if request.method == 'POST':

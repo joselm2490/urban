@@ -415,8 +415,19 @@ class UrbanLogisticsSaaSTests(TestCase):
         ship.refresh_from_db()
         self.assertEqual(ship.status, 'at_destination_branch')
         self.assertEqual(ship.current_branch_id, self.branch_a2.id)
+        self.assertIsNotNone(ship.recipient_notified_at)
+
+        # Missing tracking code / ID verification must be rejected
+        r_bad = client.post(reverse('logistics:branch_deliver_shipment', args=[self.branch_a2.pk, ship.pk]), {
+            'received_by_name': 'Mariana Delgado',
+        })
+        self.assertEqual(r_bad.status_code, 302)
+        ship.refresh_from_db()
+        self.assertEqual(ship.status, 'at_destination_branch')
 
         r_del = client.post(reverse('logistics:branch_deliver_shipment', args=[self.branch_a2.pk, ship.pk]), {
+            'verify_tracking_code': ship.tracking_code,
+            'verify_recipient_document': ship.recipient_document,
             'received_by_name': 'Mariana Delgado',
         })
         self.assertEqual(r_del.status_code, 302)
@@ -1255,6 +1266,509 @@ class UrbanLogisticsSaaSTests(TestCase):
         wh_client = Client()
         wh_client.force_login(fabiola)
         self.assertEqual(wh_client.get(reverse('logistics:warehouse_portal') + '?tab=manifests').status_code, 200)
+
+    def test_strict_fsm_7_stage_relay_and_piece_scan_locks(self):
+        """
+        Verify the 7-stage FSM 'posta olímpica' with Golden Rule locks:
+        - Step 0: initialize_shipment_legs pre-creates planned legs (Caracas -> Maracay -> Ocumare)
+        - Direct status mutation via api_update_shipment_status is blocked (403)
+        - Cross-branch piece scan is blocked (403)
+        - Step 2 & 3: Manifest + driver departure
+        - Step 4: Scanning 1/2 pieces at relay does NOT close manifest; 2/2 closes it & sets at_relay_branch
+        - Step 5 & 6: Leg 2 dispatch -> departure -> 2/2 scan at destination -> at_destination_branch + notified
+        - Step 7: COD lock blocks delivery until invoice paid; final delivery closes custody & pieces
+        """
+        from logistics.models import ShipmentPiece
+        from logistics.services.custody import (
+            create_dispatch_manifest,
+            driver_confirm_manifest_departure,
+            initialize_shipment_legs,
+        )
+        from logistics.services.invoicing import create_invoice_for_shipment, mark_invoice_paid
+
+        with tenant_context(self.org_a):
+            b_ccs = Branch.objects.create(
+                tenant=self.org_a, name='Principal CCS FSM', code='FSM-CCS',
+                branch_level='principal', is_collection_center=True, is_hub=True,
+                city='Caracas', state='Distrito Capital', address='Av. Miranda',
+                location=Point(-66.8535, 10.4910, srid=4326),
+            )
+            b_mcy = Branch.objects.create(
+                tenant=self.org_a, name='Acopio MCY FSM', code='FSM-MCY',
+                branch_level='primary', is_collection_center=True, parent_hub=b_ccs,
+                city='Maracay', state='Aragua', address='Av. Bolívar',
+                location=Point(-67.5958, 10.2469, srid=4326),
+            )
+            b_ocu = Branch.objects.create(
+                tenant=self.org_a, name='Sucursal OCU FSM', code='FSM-OCU',
+                branch_level='secondary', is_collection_center=False, parent_hub=b_mcy,
+                city='Ocumare', state='Aragua', address='Calle Bolívar',
+                location=Point(-67.7717, 10.4578, srid=4326),
+            )
+            wh_ccs = User.objects.create_user(username='wh_fsm_ccs', password='Password123!', tenant=self.org_a, role='warehouse', branch=b_ccs)
+            wh_mcy = User.objects.create_user(username='wh_fsm_mcy', password='Password123!', tenant=self.org_a, role='warehouse', branch=b_mcy)
+            wh_ocu = User.objects.create_user(username='wh_fsm_ocu', password='Password123!', tenant=self.org_a, role='warehouse', branch=b_ocu)
+            disp_ocu = User.objects.create_user(username='disp_fsm_ocu', password='Password123!', tenant=self.org_a, role='dispatcher', branch=b_ocu)
+            drv_1 = User.objects.create_user(username='drv_fsm_1', password='Password123!', tenant=self.org_a, role='driver', branch=b_ccs)
+            drv_2 = User.objects.create_user(username='drv_fsm_2', password='Password123!', tenant=self.org_a, role='driver', branch=b_mcy)
+
+            q = quote_shipment(
+                tenant=self.org_a, origin_lat=10.4910, origin_lng=-66.8535,
+                dest_lat=10.4578, dest_lng=-67.7717, weight_kg=Decimal('3.25'),
+                payment_modality='cod', delivery_modality='pickup_office',
+                origin_branch=b_ccs, dest_branch=b_ocu,
+            )
+            ship = Shipment.objects.create(
+                tenant=self.org_a, status='created', payment_modality='cod', delivery_modality='pickup_office',
+                sender_name='Ana', sender_phone='0414-111', recipient_name='Luis', recipient_phone='0414-222',
+                recipient_document='V-35454353',
+                origin_branch=b_ccs, origin_address=b_ccs.address, origin_location=b_ccs.location,
+                destination_branch=b_ocu, destination_address=b_ocu.address, destination_location=b_ocu.location,
+                current_branch=b_ccs, current_location=b_ccs.location,
+                weight_kg=Decimal('3.25'), pieces_count=2, quoted_price=q['total_price'],
+                distance_km=q['distance_km'], estimated_duration_min=q['duration_min'],
+                route_geometry=q['linestring'],
+            )
+            p1 = ShipmentPiece.objects.create(tenant=self.org_a, shipment=ship, piece_number=1, weight_kg=Decimal('3.00'), current_branch=b_ccs)
+            p2 = ShipmentPiece.objects.create(tenant=self.org_a, shipment=ship, piece_number=2, weight_kg=Decimal('0.25'), current_branch=b_ccs)
+            inv = create_invoice_for_shipment(shipment=ship, quote=q, user=wh_ccs, payment_method='pago_movil')
+
+            # Step 0: pre-planned legs (Caracas -> Maracay -> Ocumare)
+            legs = initialize_shipment_legs(ship, actor=wh_ccs)
+            self.assertEqual(len(legs), 2)
+            self.assertEqual(legs[0].to_branch_id, b_mcy.id)
+            self.assertEqual(legs[1].to_branch_id, b_ocu.id)
+            self.assertEqual(legs[0].status, 'planned')
+
+        # Direct status mutation must be rejected with 403
+        c_mcy = Client()
+        c_mcy.force_login(wh_mcy)
+        r_mut = c_mcy.post(reverse('logistics:api_update_shipment_status', args=[ship.pk]), {'status': 'delivered'})
+        self.assertEqual(r_mut.status_code, 403)
+
+        # Cross-branch scan while still in Caracas must be rejected
+        r_cross = c_mcy.post(reverse('logistics:api_scan_shipment_piece', args=[ship.pk]), {'piece_code': p1.piece_code, 'action': 'load'})
+        self.assertEqual(r_cross.status_code, 403)
+
+        # Step 2 & 3: Caracas warehouse MUST scan 100% of pieces (load) before creating manifest
+        from django.core.exceptions import ValidationError as DjangoValidationError
+        c_ccs = Client()
+        c_ccs.force_login(wh_ccs)
+        with tenant_context(self.org_a):
+            with self.assertRaises(DjangoValidationError):
+                create_dispatch_manifest(from_branch=b_ccs, to_branch=b_mcy, driver=drv_1, shipments=[ship], actor=wh_ccs)
+
+        # Scan 1/2 -> still blocked
+        self.assertEqual(c_ccs.post(reverse('logistics:api_scan_shipment_piece', args=[ship.pk]), {'piece_code': p1.piece_code, 'action': 'load'}).status_code, 200)
+        with tenant_context(self.org_a):
+            with self.assertRaises(DjangoValidationError):
+                create_dispatch_manifest(from_branch=b_ccs, to_branch=b_mcy, driver=drv_1, shipments=[ship], actor=wh_ccs)
+
+        # Scan 2/2 -> manifest allowed (reusing planned leg #1)
+        self.assertEqual(c_ccs.post(reverse('logistics:api_scan_shipment_piece', args=[ship.pk]), {'piece_code': p2.piece_code, 'action': 'load'}).status_code, 200)
+        with tenant_context(self.org_a):
+            m1 = create_dispatch_manifest(from_branch=b_ccs, to_branch=b_mcy, driver=drv_1, shipments=[ship], actor=wh_ccs)
+            self.assertEqual(ship.legs.count(), 2)  # Reused planned leg #1, no duplicate
+            driver_confirm_manifest_departure(manifest=m1, driver_user=drv_1, checked_leg_ids=[l.id for l in m1.legs.all()])
+            ship.refresh_from_db()
+            self.assertEqual(ship.status, 'in_transit')
+            self.assertIsNone(ship.current_branch_id)
+
+        # Step 4: Maracay scans 1/2 pieces -> still in_transit, manifest still open
+        r_p1 = c_mcy.post(reverse('logistics:api_scan_shipment_piece', args=[ship.pk]), {'piece_code': p1.piece_code, 'action': 'receive'})
+        self.assertEqual(r_p1.status_code, 200)
+        self.assertFalse(r_p1.json()['completed'])
+        ship.refresh_from_db()
+        self.assertEqual(ship.status, 'in_transit')
+
+        # Scanning 2/2 closes manifest #1 and transitions shipment to at_relay_branch
+        r_p2 = c_mcy.post(reverse('logistics:api_scan_shipment_piece', args=[ship.pk]), {'piece_code': p2.piece_code, 'action': 'receive'})
+        self.assertEqual(r_p2.status_code, 200)
+        self.assertTrue(r_p2.json()['completed'])
+        ship.refresh_from_db()
+        m1.refresh_from_db()
+        self.assertEqual(ship.status, 'at_relay_branch')
+        self.assertEqual(ship.current_branch_id, b_mcy.id)
+        self.assertEqual(m1.status, 'completed')
+
+        # Step 5 & 6: Maracay scans 2/2 pieces for load -> dispatches leg #2 -> driver departs -> Ocumare scans 2/2 pieces
+        self.assertEqual(c_mcy.post(reverse('logistics:api_scan_shipment_piece', args=[ship.pk]), {'piece_code': p1.piece_code, 'action': 'load'}).status_code, 200)
+        self.assertEqual(c_mcy.post(reverse('logistics:api_scan_shipment_piece', args=[ship.pk]), {'piece_code': p2.piece_code, 'action': 'load'}).status_code, 200)
+        with tenant_context(self.org_a):
+            m2 = create_dispatch_manifest(from_branch=b_mcy, to_branch=b_ocu, driver=drv_2, shipments=[ship], actor=wh_mcy)
+            self.assertEqual(ship.legs.count(), 2)
+            driver_confirm_manifest_departure(manifest=m2, driver_user=drv_2, checked_leg_ids=[l.id for l in m2.legs.all()])
+
+        c_ocu_wh = Client()
+        c_ocu_wh.force_login(wh_ocu)
+        self.assertEqual(c_ocu_wh.post(reverse('logistics:api_scan_shipment_piece', args=[ship.pk]), {'piece_code': p1.piece_code, 'action': 'receive'}).status_code, 200)
+        r_fin = c_ocu_wh.post(reverse('logistics:api_scan_shipment_piece', args=[ship.pk]), {'piece_code': p2.piece_code, 'action': 'receive'})
+        self.assertTrue(r_fin.json()['completed'])
+        ship.refresh_from_db()
+        self.assertEqual(ship.status, 'at_destination_branch')
+        self.assertIsNotNone(ship.recipient_notified_at)
+
+        # Step 7: COD lock blocks delivery while invoice is draft
+        c_ocu_disp = Client()
+        c_ocu_disp.force_login(disp_ocu)
+        c_ocu_disp.post(reverse('logistics:branch_deliver_shipment', args=[b_ocu.pk, ship.pk]), {
+            'verify_tracking_code': ship.tracking_code,
+            'verify_recipient_document': 'V-35454353',
+            'received_by_name': 'Luis',
+        })
+        ship.refresh_from_db()
+        self.assertEqual(ship.status, 'at_destination_branch')  # Blocked by COD!
+
+        # Pay COD invoice -> still blocked until 100% pieces scanned at counter
+        with tenant_context(self.org_a):
+            mark_invoice_paid(inv, disp_ocu, note='Pagado en taquilla Ocumare')
+        c_ocu_disp.post(reverse('logistics:branch_deliver_shipment', args=[b_ocu.pk, ship.pk]), {
+            'verify_tracking_code': ship.tracking_code,
+            'verify_recipient_document': 'V-35454353',
+            'received_by_name': 'Luis',
+        })
+        ship.refresh_from_db()
+        self.assertEqual(ship.status, 'at_destination_branch')  # Blocked until pieces scanned!
+
+        # Scan both pieces at counter -> final delivery succeeds and closes custody
+        self.assertEqual(c_ocu_disp.post(reverse('logistics:api_scan_shipment_piece', args=[ship.pk]), {'piece_code': p1.piece_code, 'action': 'deliver'}).status_code, 200)
+        self.assertEqual(c_ocu_disp.post(reverse('logistics:api_scan_shipment_piece', args=[ship.pk]), {'piece_code': p2.piece_code, 'action': 'deliver'}).status_code, 200)
+        c_ocu_disp.post(reverse('logistics:branch_deliver_shipment', args=[b_ocu.pk, ship.pk]), {
+            'verify_tracking_code': ship.tracking_code,
+            'verify_recipient_document': 'V-35454353',
+            'received_by_name': 'Luis',
+        })
+        ship.refresh_from_db()
+        self.assertEqual(ship.status, 'delivered')
+        self.assertIsNone(ship.current_branch_id)
+        self.assertEqual(ship.delivered_by_id, disp_ocu.id)
+        self.assertEqual(ship.pieces.filter(status='delivered').count(), 2)
+
+    def test_corridor_multi_stop_route_groups_manifests_by_branch(self):
+        """
+        A corridor multi-stop route (to_branch='') groups selected shipments by their
+        expected next hop/destination branch, creating 1 DeliveryRoute, 1 RouteStop per
+        stop office, and 1 DispatchManifest per unique target branch.
+        """
+        from logistics.models import DispatchManifest, Functionality, FunctionalityGroup, ShipmentPiece
+
+        grp, _ = FunctionalityGroup.objects.get_or_create(name='Rutas', defaults={'order': 1})
+        func_opt, _ = Functionality.objects.get_or_create(
+            codename='optimize_routes',
+            defaults={'group': grp, 'name': 'Optimizar Rutas'},
+        )
+        self.admin_a.functionalities.add(func_opt)
+
+        with tenant_context(self.org_a):
+            branch_mcy = Branch.objects.create(
+                tenant=self.org_a, name='Maracay Acopio', code='MCY', city='Maracay',
+                address='Maracay', location=Point(-67.5911, 10.2469, srid=4326),
+                branch_level='primary', is_collection_center=True,
+            )
+            branch_vdc = Branch.objects.create(
+                tenant=self.org_a, name='Sucursal Villa de Cura', code='VDC', city='Villa de Cura',
+                address='Villa de Cura', location=Point(-67.4894, 10.0386, srid=4326),
+            )
+            self.admin_a.branch = branch_mcy
+            self.admin_a.save(update_fields=['branch'])
+            self.driver_a.branch = branch_mcy
+            self.driver_a.save(update_fields=['branch'])
+            self.vehicle_a.home_branch = branch_mcy
+            self.vehicle_a.save(update_fields=['home_branch'])
+
+            ship_vdc = Shipment.objects.create(
+                tenant=self.org_a, tracking_code='ALP-CORR-001',
+                sender_name='Rem 1', sender_phone='04120000001',
+                recipient_name='Dest VDC', recipient_phone='04120000002',
+                origin_branch=branch_mcy, origin_address='Maracay',
+                origin_location=branch_mcy.location,
+                destination_branch=branch_vdc, current_branch=branch_mcy,
+                destination_address='Villa de Cura',
+                destination_location=branch_vdc.location,
+                description='Caja VDC', weight_kg=Decimal('2.00'),
+                distance_km=Decimal('32.00'), quoted_price=Decimal('10.00'),
+                status='created',
+            )
+            piece_vdc = ShipmentPiece.objects.create(
+                tenant=self.org_a, shipment=ship_vdc, piece_number=1,
+                piece_code='ALP-CORR-001-P1', weight_kg=Decimal('2.00'),
+                description='Caja VDC', current_branch=branch_mcy, status='registered',
+            )
+
+            ship_ccs = Shipment.objects.create(
+                tenant=self.org_a, tracking_code='ALP-CORR-002',
+                sender_name='Rem 2', sender_phone='04120000003',
+                recipient_name='Dest CCS', recipient_phone='04120000004',
+                origin_branch=branch_mcy, origin_address='Maracay',
+                origin_location=branch_mcy.location,
+                destination_branch=self.branch_a1, current_branch=branch_mcy,
+                destination_address='Caracas',
+                destination_location=self.branch_a1.location,
+                description='Caja CCS', weight_kg=Decimal('3.00'),
+                distance_km=Decimal('100.00'), quoted_price=Decimal('15.00'),
+                status='created',
+            )
+            piece_ccs = ShipmentPiece.objects.create(
+                tenant=self.org_a, shipment=ship_ccs, piece_number=1,
+                piece_code='ALP-CORR-002-P1', weight_kg=Decimal('3.00'),
+                description='Caja CCS', current_branch=branch_mcy, status='registered',
+            )
+
+        client = Client()
+        client.force_login(self.admin_a)
+        resp = client.post(reverse('logistics:route_create'), {
+            'name': 'Corredor Centro-VDC-CCS',
+            'route_date': '2026-12-15',
+            'origin_branch': str(branch_mcy.id),
+            'to_branch': '',
+            'driver': str(self.driver_a.id),
+            'vehicle': str(self.vehicle_a.id),
+            'enforce_piece_scan': '1',
+            'auto_optimize': '0',
+            'shipment_ids': [str(ship_vdc.id), str(ship_ccs.id)],
+            'piece_ids': [str(piece_vdc.id), str(piece_ccs.id)],
+        }, follow=True)
+        msgs = [str(m) for m in resp.context['messages']] if resp.context and 'messages' in resp.context else []
+
+        self.assertEqual(resp.status_code, 200)
+        with tenant_context(self.org_a):
+            self.assertEqual(DeliveryRoute.objects.count(), 1, f"Redirect={resp.redirect_chain} Msgs={msgs}")
+            route = DeliveryRoute.objects.first()
+            self.assertEqual(RouteStop.objects.filter(route=route).count(), 2)
+            manifests = DispatchManifest.objects.filter(from_branch=branch_mcy)
+            self.assertEqual(manifests.count(), 2)
+            target_ids = set(manifests.values_list('to_branch_id', flat=True))
+            self.assertEqual(target_ids, {branch_vdc.id, self.branch_a1.id})
+            piece_vdc.refresh_from_db()
+            piece_ccs.refresh_from_db()
+            self.assertEqual(piece_vdc.status, 'loaded')
+            self.assertEqual(piece_ccs.status, 'loaded')
+
+    def test_counter_pickup_with_piece_ids_and_identity_validation(self):
+        """
+        Counter pickup at destination branch validates:
+        - Role (dispatcher/company_admin, never warehouse)
+        - 100% active piece_ids confirmed
+        - Exact tracking_code and normalized recipient_document
+        - Marks shipment and all active pieces as delivered.
+        """
+        from logistics.models import Functionality, FunctionalityGroup, ShipmentPiece
+
+        grp, _ = FunctionalityGroup.objects.get_or_create(name='Sucursales', defaults={'order': 1})
+        func_op, _ = Functionality.objects.get_or_create(
+            codename='operate_branch',
+            defaults={'group': grp, 'name': 'Operar Sucursal'},
+        )
+        with tenant_context(self.org_a):
+            disp_ccs = User.objects.create_user(
+                username='disp_ccs_pickup', password='Password123!',
+                tenant=self.org_a, role='dispatcher', branch=self.branch_a1,
+            )
+            disp_ccs.functionalities.add(func_op)
+            wh_ccs = User.objects.create_user(
+                username='wh_ccs_pickup', password='Password123!',
+                tenant=self.org_a, role='warehouse', branch=self.branch_a1,
+            )
+            func_wh, _ = Functionality.objects.get_or_create(
+                codename='operate_warehouse',
+                defaults={'group': grp, 'name': 'Operar Depósito'},
+            )
+            wh_ccs.functionalities.add(func_wh)
+
+            ship = Shipment.objects.create(
+                tenant=self.org_a, tracking_code='ALP-PICK-001',
+                sender_name='Juana', sender_phone='04121111111',
+                recipient_name='Ricardo Pacheco', recipient_phone='02413242342',
+                recipient_document='V-32111111',
+                origin_branch=self.branch_a2, origin_address='Catia',
+                origin_location=self.branch_a2.location,
+                destination_branch=self.branch_a1, current_branch=self.branch_a1,
+                destination_address='Chacao', destination_location=self.branch_a1.location,
+                description='Cargador y Documentos', weight_kg=Decimal('1.25'),
+                distance_km=Decimal('10.00'), quoted_price=Decimal('8.36'),
+                status='at_destination_branch',
+            )
+            p1 = ShipmentPiece.objects.create(
+                tenant=self.org_a, shipment=ship, piece_number=1,
+                piece_code='ALP-PICK-001-P1', weight_kg=Decimal('1.00'),
+                current_branch=self.branch_a1, status='at_destination',
+            )
+            p2 = ShipmentPiece.objects.create(
+                tenant=self.org_a, shipment=ship, piece_number=2,
+                piece_code='ALP-PICK-001-P2', weight_kg=Decimal('0.25'),
+                current_branch=self.branch_a1, status='at_destination',
+            )
+
+        url = reverse('logistics:branch_deliver_shipment', args=[self.branch_a1.pk, ship.pk])
+
+        # 1. Warehouse role cannot deliver at counter
+        c_wh = Client()
+        c_wh.force_login(wh_ccs)
+        c_wh.post(url, {
+            'verify_tracking_code': 'ALP-PICK-001',
+            'verify_recipient_document': 'V32111111',
+            'received_by_name': 'Ricardo Pacheco',
+            'piece_ids': [str(p1.id), str(p2.id)],
+        })
+        ship.refresh_from_db()
+        self.assertEqual(ship.status, 'at_destination_branch')
+
+        # 2. Dispatcher missing piece p2 is blocked
+        c_disp = Client()
+        c_disp.force_login(disp_ccs)
+        c_disp.post(url, {
+            'verify_tracking_code': 'ALP-PICK-001',
+            'verify_recipient_document': 'V32111111',
+            'received_by_name': 'Ricardo Pacheco',
+            'piece_ids': [str(p1.id)],
+        })
+        ship.refresh_from_db()
+        self.assertEqual(ship.status, 'at_destination_branch')
+
+        # 3. Dispatcher with wrong document is blocked
+        c_disp.post(url, {
+            'verify_tracking_code': 'ALP-PICK-001',
+            'verify_recipient_document': 'V-99999999',
+            'received_by_name': 'Ricardo Pacheco',
+            'piece_ids': [str(p1.id), str(p2.id)],
+        })
+        ship.refresh_from_db()
+        self.assertEqual(ship.status, 'at_destination_branch')
+
+        # 4. Dispatcher with all piece_ids + valid code + valid document succeeds
+        c_disp.post(url, {
+            'verify_tracking_code': 'alp-pick-001',
+            'verify_recipient_document': 'v32111111',
+            'received_by_name': 'Ricardo Pacheco',
+            'piece_ids': [str(p1.id), str(p2.id)],
+        })
+        ship.refresh_from_db()
+        self.assertEqual(ship.status, 'delivered')
+        self.assertIsNone(ship.current_branch_id)
+        self.assertEqual(ship.delivered_by_id, disp_ccs.id)
+        self.assertEqual(ship.pieces.filter(status='delivered').count(), 2)
+
+    def test_counter_pickup_third_party_requires_auth_doc_and_photo(self):
+        """
+        Third-party pickup at counter requires authorized_person_document, received_by_name,
+        and authorization_photo (authorization + titular ID photocopy).
+        """
+        from io import BytesIO
+        from PIL import Image
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from logistics.models import Functionality, FunctionalityGroup, ShipmentPiece
+
+        grp, _ = FunctionalityGroup.objects.get_or_create(name='Sucursales', defaults={'order': 1})
+        func_op, _ = Functionality.objects.get_or_create(
+            codename='operate_branch',
+            defaults={'group': grp, 'name': 'Operar Sucursal'},
+        )
+        with tenant_context(self.org_a):
+            disp_ccs = User.objects.create_user(
+                username='disp_ccs_3p', password='Password123!',
+                tenant=self.org_a, role='dispatcher', branch=self.branch_a1,
+            )
+            disp_ccs.functionalities.add(func_op)
+            ship = Shipment.objects.create(
+                tenant=self.org_a, tracking_code='ALP-3P-001',
+                sender_name='Juana', sender_phone='04121111111',
+                recipient_name='Ricardo Pacheco', recipient_phone='02413242342',
+                recipient_document='V-32111111',
+                origin_branch=self.branch_a2, origin_address='Catia',
+                origin_location=self.branch_a2.location,
+                destination_branch=self.branch_a1, current_branch=self.branch_a1,
+                destination_address='Chacao', destination_location=self.branch_a1.location,
+                description='Sobre', weight_kg=Decimal('0.50'),
+                distance_km=Decimal('10.00'), quoted_price=Decimal('5.00'),
+                status='at_destination_branch',
+            )
+            p1 = ShipmentPiece.objects.create(
+                tenant=self.org_a, shipment=ship, piece_number=1,
+                piece_code='ALP-3P-001-P1', weight_kg=Decimal('0.50'),
+                current_branch=self.branch_a1, status='at_destination',
+            )
+
+        url = reverse('logistics:branch_deliver_shipment', args=[self.branch_a1.pk, ship.pk])
+        c_disp = Client()
+        c_disp.force_login(disp_ccs)
+
+        # Missing photo -> blocked
+        c_disp.post(url, {
+            'verify_tracking_code': 'ALP-3P-001',
+            'verify_recipient_document': 'V-32111111',
+            'third_party_pickup': '1',
+            'received_by_name': 'María Pérez',
+            'authorized_person_document': 'V-19888777',
+            'piece_ids': [str(p1.id)],
+        })
+        ship.refresh_from_db()
+        self.assertEqual(ship.status, 'at_destination_branch')
+
+        # Valid image photo + doc + piece_ids -> delivered
+        buf = BytesIO()
+        Image.new('RGB', (10, 10), color='white').save(buf, format='JPEG')
+        photo = SimpleUploadedFile('auth_id.jpg', buf.getvalue(), content_type='image/jpeg')
+        c_disp.post(url, {
+            'verify_tracking_code': 'ALP-3P-001',
+            'verify_recipient_document': 'V-32111111',
+            'third_party_pickup': '1',
+            'received_by_name': 'María Pérez',
+            'authorized_person_document': 'V-19888777',
+            'authorization_photo': photo,
+            'piece_ids': [str(p1.id)],
+        })
+        ship.refresh_from_db()
+        self.assertEqual(ship.status, 'delivered')
+        self.assertTrue(ship.third_party_pickup)
+        self.assertEqual(ship.received_by_name, 'María Pérez')
+        self.assertEqual(ship.authorized_person_document, 'V-19888777')
+        self.assertTrue(bool(ship.authorization_photo))
+
+    def test_prepaid_invoice_locked_after_shipment_assigned_to_route(self):
+        """
+        A prepaid/paid invoice can be edited/annulled while the shipment is in 'created',
+        but once the shipment is assigned to a route (status != 'created'), both editing
+        and cancellation are blocked on the model, service, and views.
+        """
+        from logistics.services.invoicing import cancel_invoice_with_audit, update_invoice_with_audit
+
+        with tenant_context(self.org_a):
+            ship = Shipment.objects.create(
+                tenant=self.org_a, tracking_code='ALP-INV-LOCK-001',
+                sender_name='Remitente', sender_phone='04121111111',
+                recipient_name='Destinatario', recipient_phone='04122222222',
+                origin_branch=self.branch_a1, origin_address='Chacao',
+                origin_location=self.branch_a1.location,
+                destination_branch=self.branch_a2, current_branch=self.branch_a1,
+                destination_address='Catia', destination_location=self.branch_a2.location,
+                description='Paquete', weight_kg=Decimal('1.00'),
+                distance_km=Decimal('10.00'), quoted_price=Decimal('10.00'),
+                payment_modality='prepaid', status='created',
+            )
+            inv = Invoice.objects.create(
+                tenant=self.org_a, shipment=ship, branch=self.branch_a1,
+                invoice_number='FAC-LOCK-001', control_number='00-999001',
+                client_name='Remitente', client_document='V-11111111',
+                total_usd=Decimal('10.00'), total_bs=Decimal('1000.00'),
+                state='paid',
+            )
+            self.assertTrue(inv.can_edit)
+            self.assertTrue(inv.can_cancel)
+
+            ship.status = 'assigned'
+            ship.save(update_fields=['status'])
+            inv.refresh_from_db()
+
+            self.assertTrue(inv.is_locked_by_route)
+            self.assertFalse(inv.can_edit)
+            self.assertFalse(inv.can_cancel)
+
+            with self.assertRaises(ValueError):
+                update_invoice_with_audit(inv, {'client_name': 'Otro'}, self.admin_a, 'Corrección')
+            with self.assertRaises(ValueError):
+                cancel_invoice_with_audit(inv, self.admin_a, 'Anular')
+
+
 
 
 

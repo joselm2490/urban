@@ -2,14 +2,14 @@ from decimal import Decimal
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
-from django.db.models import Count, Q
+from django.db.models import Count, Q, Sum
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
-from logistics.decorators import requires_role, tenant_required
+from logistics.decorators import requires_functionality, tenant_required
 from logistics.forms import BranchForm
-from logistics.models import Branch, DeliveryRoute, Shipment, ShipmentEvent, User, Vehicle
+from logistics.models import Branch, DeliveryRoute, Invoice, Shipment, ShipmentEvent, User, Vehicle
 from logistics.services.pricing import find_nearest_branch
 from logistics.utils.audit_utils import append_history_log
 from logistics.utils.decimal_utils import q2
@@ -39,7 +39,7 @@ def _enforce_branch_access(request, branch):
 
 @login_required
 @tenant_required
-@requires_role('company_admin', 'dispatcher')
+@requires_functionality('operate_branch')
 def my_branch_redirect_view(request):
     """Redirect operator/admin to their assigned branch system, or the first active branch."""
     if request.user.branch_id:
@@ -55,7 +55,7 @@ def my_branch_redirect_view(request):
 
 @login_required
 @tenant_required
-@requires_role('company_admin', 'dispatcher')
+@requires_functionality('operate_branch')
 def branch_portal_view(request, pk):
     """
     Dedicated per-branch operational system:
@@ -65,12 +65,15 @@ def branch_portal_view(request, pk):
     - Empleados y Conductores propios de la sucursal (User.branch == branch)
     - Vehículos propios de la sucursal (Vehicle.home_branch == branch)
     """
-    branch = get_object_or_404(Branch.objects.select_related('parent_hub'), pk=pk)
+    branch = Branch.objects.select_related('parent_hub').filter(pk=pk).first()
+    if not branch:
+        messages.warning(request, 'La sucursal solicitada ya no existe; mostrando el panel principal.')
+        return redirect('logistics:dashboard')
     denied = _enforce_branch_access(request, branch)
     if denied:
         return denied
 
-    can_switch_branches = bool(request.user.is_super_admin)
+    can_switch_branches = bool(request.user.is_super_admin or not request.user.branch_id)
     all_branches = list(
         Branch.objects.select_related('parent_hub')
         .filter(active=True)
@@ -78,12 +81,22 @@ def branch_portal_view(request, pk):
     )
     other_branches = [b for b in all_branches if b.id != branch.id]
     child_branches = [b for b in all_branches if b.parent_hub_id == branch.id]
+    can_view_finance = bool(request.user.is_super_admin or request.user.has_functionality('view_invoices'))
+    can_operate_warehouse = bool(request.user.is_super_admin or request.user.has_functionality('operate_warehouse'))
+    can_deliver_counter = bool(request.user.is_super_admin or request.user.has_functionality('operate_branch'))
+    can_dispatch_routes = bool(
+        request.user.is_super_admin
+        or can_operate_warehouse
+        or request.user.has_functionality('optimize_routes')
+    )
     active_tab = request.GET.get('tab', 'received').strip() or 'received'
+    if active_tab == 'relay' and not can_operate_warehouse:
+        active_tab = 'received'
 
     base_qs = Shipment.objects.select_related(
         'origin_branch', 'destination_branch', 'destination_branch__parent_hub',
         'current_branch', 'assigned_driver', 'assigned_vehicle',
-    ).prefetch_related('invoices')
+    ).prefetch_related('invoices', 'pieces')
 
     # 1. Paquetes Recibidos (Destino Final = esta sucursal)
     received_shipments = list(
@@ -114,6 +127,18 @@ def branch_portal_view(request, pk):
     sent_pending_dispatch = sum(
         1 for s in sent_shipments if s.status in ('created', 'assigned')
     )
+
+    # Financial KPIs (Money: Paid vs Pending COD for this branch)
+    inv_qs = Invoice.objects.filter(
+        Q(branch=branch) | Q(shipment__origin_branch=branch) | Q(shipment__destination_branch=branch)
+    ).exclude(state='cancel').distinct()
+    paid_agg = inv_qs.filter(state='paid').aggregate(usd=Sum('total_usd'), bs=Sum('total_bs'))
+    pending_agg = inv_qs.filter(state='draft').aggregate(usd=Sum('total_usd'), bs=Sum('total_bs'))
+    branch_paid_usd = paid_agg['usd'] or Decimal('0.00')
+    branch_paid_bs = paid_agg['bs'] or Decimal('0.00')
+    branch_pending_usd = pending_agg['usd'] or Decimal('0.00')
+    branch_pending_bs = pending_agg['bs'] or Decimal('0.00')
+    branch_pending_invoices_count = inv_qs.filter(state='draft').count()
 
     # 4. Todos los Empleados asociados a esta sucursal (Operadores, Conductores, Encargados)
     branch_employees = list(
@@ -167,7 +192,12 @@ def branch_portal_view(request, pk):
         'all_branches': all_branches,
         'other_branches': other_branches,
         'active_tab': active_tab,
+        'can_view_finance': can_view_finance,
+        'can_operate_warehouse': can_operate_warehouse,
+        'can_deliver_counter': can_deliver_counter,
+        'can_dispatch_routes': can_dispatch_routes,
         'received_shipments': received_shipments,
+        'delivered_shipments': [s for s in received_shipments if s.status == 'delivered'],
         'ready_pickup_count': ready_pickup_count,
         'incoming_dest_count': incoming_dest_count,
         'delivered_dest_count': delivered_dest_count,
@@ -181,12 +211,109 @@ def branch_portal_view(request, pk):
         'branch_routes': branch_routes,
         'receivable_shipments': receivable_shipments,
         'vehicle_type_choices': Vehicle.VEHICLE_TYPE_CHOICES,
+        'branch_paid_usd': branch_paid_usd,
+        'branch_paid_bs': branch_paid_bs,
+        'branch_pending_usd': branch_pending_usd,
+        'branch_pending_bs': branch_pending_bs,
+        'branch_pending_invoices_count': branch_pending_invoices_count,
     })
 
 
 @login_required
 @tenant_required
-@requires_role('company_admin', 'dispatcher')
+@requires_functionality('view_branch_hierarchies')
+def branch_hierarchies_view(request):
+    """
+    Configure the 3-tier Hub & Spoke office hierarchy (SuperAdmin by default, or users explicitly granted view_branch_hierarchies):
+    Oficina Principal -> Oficina Estadal / Centro de Acopio (multiple allowed per state) -> Sucursal Hija.
+    """
+    if request.method == 'POST':
+        is_ajax = request.headers.get('X-Requested-With') == 'XMLHttpRequest'
+        branch_id = request.POST.get('branch_id')
+        new_level = (request.POST.get('branch_level') or '').strip()
+        parent_id = (request.POST.get('parent_hub_id') or '').strip()
+
+        target = get_object_or_404(Branch, pk=branch_id)
+        if new_level not in ('principal', 'primary', 'secondary'):
+            msg = 'Nivel jerárquico inválido.'
+            if is_ajax:
+                return JsonResponse({'success': False, 'error': msg}, status=400)
+            messages.error(request, msg)
+            return redirect('logistics:branch_hierarchies')
+
+        parent_obj = None
+        if parent_id.isdigit():
+            parent_obj = Branch.objects.filter(pk=int(parent_id), active=True).first()
+            if parent_obj and parent_obj.id == target.id:
+                msg = 'Una oficina no puede ser su propio centro de acopio padre.'
+                if is_ajax:
+                    return JsonResponse({'success': False, 'error': msg}, status=400)
+                messages.error(request, msg)
+                return redirect('logistics:branch_hierarchies')
+            if parent_obj and parent_obj.branch_level == 'secondary':
+                msg = 'El padre debe ser una Oficina Principal o un Centro de Acopio.'
+                if is_ajax:
+                    return JsonResponse({'success': False, 'error': msg}, status=400)
+                messages.error(request, msg)
+                return redirect('logistics:branch_hierarchies')
+
+        if new_level == 'principal':
+            target.branch_level = 'principal'
+            target.is_hub = True
+            target.is_collection_center = True
+            target.parent_hub = None
+        elif new_level == 'primary':
+            target.branch_level = 'primary'
+            target.is_hub = True
+            target.is_collection_center = True
+            target.parent_hub = parent_obj
+        else:
+            target.branch_level = 'secondary'
+            target.is_hub = False
+            target.is_collection_center = False
+            target.parent_hub = parent_obj
+
+        target.save()
+        ok_msg = (
+            f"Jerarquía de '{target.name}' actualizada: {target.get_branch_level_display()}"
+            + (f" (Hija de {target.parent_hub.name})" if target.parent_hub else "")
+            + "."
+        )
+        if is_ajax:
+            return JsonResponse({'success': True, 'message': ok_msg})
+        messages.success(request, ok_msg)
+        return redirect('logistics:branch_hierarchies')
+
+    all_branches = list(
+        Branch.objects.select_related('parent_hub')
+        .filter(active=True)
+        .order_by('branch_level', 'state', 'city', 'name')
+    )
+    children_map = {}
+    for b in all_branches:
+        if b.parent_hub_id:
+            children_map.setdefault(b.parent_hub_id, []).append(b)
+
+    for b in all_branches:
+        b.direct_children = children_map.get(b.id, [])
+
+    principal_branches = [b for b in all_branches if b.branch_level == 'principal']
+    acopio_branches = [b for b in all_branches if b.branch_level == 'primary']
+    secondary_branches = [b for b in all_branches if b.branch_level == 'secondary']
+    parent_candidates = [b for b in all_branches if b.branch_level in ('principal', 'primary')]
+
+    return render(request, 'branches/branch_hierarchies.html', {
+        'all_branches': all_branches,
+        'principal_branches': principal_branches,
+        'acopio_branches': acopio_branches,
+        'secondary_branches': secondary_branches,
+        'parent_candidates': parent_candidates,
+    })
+
+
+@login_required
+@tenant_required
+@requires_functionality('operate_branch')
 def branch_receive_shipment_view(request, pk):
     """Register incoming arrival of a shipment at `branch` (either as final destination or temporary relay)."""
     branch = get_object_or_404(Branch, pk=pk)
@@ -225,10 +352,17 @@ def branch_receive_shipment_view(request, pk):
             shipment.status = 'at_destination_branch'
             shipment.remaining_distance_km = Decimal('0.00')
             shipment.remaining_eta_min = 0
+            contact_ref = shipment.recipient_phone or shipment.recipient_email or shipment.recipient_name
+            shipment.recipient_notified_at = timezone.now()
+            shipment.recipient_notified_by = request.user
+            shipment.recipient_notification_note = (
+                f"Notificación enviada a {shipment.recipient_name} ({contact_ref}) — "
+                f"Disponible para retiro en {branch.name} presentando C.I. y guía {shipment.tracking_code}."
+            )[:255]
             ev_title = f"Recibido en oficina destino: {branch.name}"
-            ev_desc = note or f"Paquete disponible para retiro en taquilla de {branch.name} ({branch.city})."
+            ev_desc = note or f"Paquete disponible para retiro en taquilla de {branch.name} ({branch.city}). Receptor notificado."
             tab = 'received'
-            ok_msg = f"Guía {shipment.tracking_code} recibida en {branch.name} — Disponible para retiro del titular."
+            ok_msg = f"Guía {shipment.tracking_code} recibida en {branch.name} — Receptor notificado para retiro en taquilla."
         else:
             shipment.status = 'at_relay_branch'
             dest_lbl = shipment.destination_branch.name if shipment.destination_branch else shipment.destination_address
@@ -257,7 +391,7 @@ def branch_receive_shipment_view(request, pk):
 
 @login_required
 @tenant_required
-@requires_role('company_admin', 'dispatcher')
+@requires_functionality('operate_branch')
 def branch_dispatch_shipment_view(request, pk, shipment_pk):
     """Dispatch a sent or temporary-relay package from `branch` using one of this branch's drivers & vehicles."""
     branch = get_object_or_404(Branch, pk=pk)
@@ -347,7 +481,7 @@ def branch_dispatch_shipment_view(request, pk, shipment_pk):
 
 @login_required
 @tenant_required
-@requires_role('company_admin', 'dispatcher')
+@requires_functionality('operate_branch')
 def branch_deliver_shipment_view(request, pk, shipment_pk):
     """Mark a package received at `branch` as picked up / delivered to the recipient at counter."""
     branch = get_object_or_404(Branch, pk=pk)
@@ -358,54 +492,146 @@ def branch_deliver_shipment_view(request, pk, shipment_pk):
     if request.method != 'POST':
         return redirect('logistics:branch_portal', pk=branch.pk)
 
-    received_by = (request.POST.get('received_by_name') or '').strip() or shipment.recipient_name
+    received_by = (request.POST.get('received_by_name') or '').strip()
+    third_party_pickup = request.POST.get('third_party_pickup') == '1'
+    auth_doc_prefix = (request.POST.get('authorized_person_doc_prefix') or 'V').strip().upper()
+    auth_doc_number = (request.POST.get('authorized_person_doc_number') or '').strip()
+    auth_doc = (request.POST.get('authorized_person_document') or '').strip().upper()
+    if not auth_doc and auth_doc_number:
+        clean_num = ''.join(ch for ch in auth_doc_number if ch.isdigit())[:9]
+        if auth_doc_prefix not in ('V', 'E'):
+            auth_doc_prefix = 'V'
+        auth_doc = f"{auth_doc_prefix}-{clean_num}" if clean_num else ''
+    auth_photo = request.FILES.get('authorization_photo')
+    verify_code = (request.POST.get('verify_tracking_code') or '').strip().upper()
+    verify_doc = (request.POST.get('verify_recipient_document') or '').strip()
     note = (request.POST.get('note') or '').strip()
+    next_url = (request.POST.get('next') or '').strip()
+    redirect_target = next_url if next_url.startswith('/') else f"{reverse('logistics:branch_portal', args=[branch.pk])}?tab=received"
+
+    if not third_party_pickup:
+        received_by = shipment.recipient_name
+    elif not received_by:
+        messages.error(request, 'Debes ingresar el nombre completo del tercero autorizado que retira.')
+        return redirect(redirect_target)
+
+    if third_party_pickup:
+        import re as _re
+        if not auth_doc or not _re.fullmatch(r'[VE]-?\d{6,9}', auth_doc):
+            messages.error(request, 'La cédula del tercero autorizado debe ser V o E con entre 6 y 9 dígitos numéricos.')
+            return redirect(redirect_target)
+        if '-' not in auth_doc:
+            auth_doc = f"{auth_doc[0]}-{auth_doc[1:]}"
+        if not auth_photo:
+            messages.error(
+                request,
+                'Para retiro por tercero autorizado es obligatorio adjuntar la foto de la autorización junto con la fotocopia de la cédula del titular.',
+            )
+            return redirect(redirect_target)
+
+    if shipment.status != 'at_destination_branch':
+        messages.error(request, f"La guía {shipment.tracking_code} debe estar recibida en oficina destino antes de entregarse al receptor.")
+        return redirect(redirect_target)
+
+    if shipment.payment_modality == 'cod' and shipment.invoices.filter(state='draft').exists():
+        messages.error(
+            request,
+            f"Candado COD: la guía {shipment.tracking_code} tiene una factura pendiente de pago en caja. Registra el cobro en Bs. o USD antes de entregar.",
+        )
+        return redirect(redirect_target)
+
+    confirmed_piece_ids = {
+        int(pid) for pid in request.POST.getlist('piece_ids') if str(pid).strip().isdigit()
+    }
+    pending_pieces_qs = shipment.pieces.exclude(status__in=['missing', 'damaged_rejected', 'delivered'])
+    pending_pieces = [
+        p.piece_code for p in pending_pieces_qs if p.id not in confirmed_piece_ids
+    ]
+    if pending_pieces:
+        messages.error(
+            request,
+            f"Candado de Piezas: debes confirmar/escanear todas las piezas ({', '.join(pending_pieces)}) en taquilla antes de confirmar la entrega final.",
+        )
+        return redirect(redirect_target)
+
+    if verify_code != shipment.tracking_code.strip().upper():
+        messages.error(
+            request,
+            f"El número de guía/orden ingresado ({verify_code or 'vacío'}) no coincide con {shipment.tracking_code}.",
+        )
+        return redirect(redirect_target)
+
+    def _norm_doc(val):
+        return ''.join(ch for ch in (val or '').upper() if ch.isalnum())
+
+    expected_doc = _norm_doc(shipment.recipient_document)
+    provided_doc = _norm_doc(verify_doc)
+    if expected_doc and provided_doc != expected_doc:
+        messages.error(
+            request,
+            f"La identificación del receptor no coincide con el documento registrado ({shipment.recipient_document}).",
+        )
+        return redirect(redirect_target)
 
     with transaction.atomic():
         shipment.status = 'delivered'
-        shipment.current_branch = branch
+        shipment.current_branch = None
+        shipment.assigned_vehicle = None
         shipment.delivered_at = timezone.now()
+        shipment.delivered_by = request.user
         shipment.received_by_name = received_by
-        shipment.delivery_notes = note or f"Retirado en taquilla de {branch.name}."
+        shipment.third_party_pickup = third_party_pickup
+        shipment.authorized_person_document = auth_doc if third_party_pickup else ''
+        if third_party_pickup and auth_photo:
+            shipment.authorization_photo = auth_photo
+        pickup_detail = (
+            f"Retirado en taquilla de {branch.name} por tercero autorizado: {received_by} (C.I.: {auth_doc}) "
+            f"con autorización y fotocopia de cédula de {shipment.recipient_name}."
+            if third_party_pickup
+            else f"Retirado en taquilla de {branch.name} por titular {received_by}."
+        )
+        shipment.delivery_notes = f"{pickup_detail} {note}".strip()
         shipment.remaining_distance_km = Decimal('0.00')
         shipment.remaining_eta_min = 0
         if branch.location:
             shipment.current_location = branch.location
         shipment.history_log = append_history_log(
             shipment.history_log,
-            f"Entregado en oficina {branch.name} a {received_by}",
+            f"Entregado en oficina {branch.name} a {received_by}"
+            + (f" (Tercero autorizado C.I. {auth_doc})" if third_party_pickup else ""),
             request.user,
         )
         shipment.save()
+
+        shipment.pieces.exclude(status__in=['missing', 'damaged_rejected']).update(
+            status='delivered',
+            current_branch=None,
+            last_inspected_by=request.user,
+            last_inspected_at=timezone.now(),
+        )
 
         ShipmentEvent.objects.create(
             tenant=request.tenant,
             shipment=shipment,
             status='delivered',
-            title=f"Entregado al titular en {branch.name}",
-            description=f"Retirado por {received_by} (C.I.: {shipment.recipient_document or 'verificada'}). {note}".strip(),
+            title=f"Entregado en {branch.name}" + (" (Tercero Autorizado)" if third_party_pickup else " al titular"),
+            description=(
+                f"Retirado por tercero autorizado {received_by} (C.I.: {auth_doc}) con autorización y fotocopia de C.I. del titular {shipment.recipient_name}. {note}".strip()
+                if third_party_pickup
+                else f"Retirado por {received_by} (C.I.: {shipment.recipient_document or 'verificada'}). {note}".strip()
+            ),
             location=branch.location or shipment.destination_location,
             location_label=f"{branch.name} ({branch.city})",
             create_by=request.user,
         )
 
-        # If shipment had a pending (COD) invoice, mark it paid upon delivery in counter
-        pending_inv = shipment.invoices.filter(state='draft').order_by('-create_date').first()
-        if pending_inv:
-            from logistics.services.invoicing import mark_invoice_paid
-            mark_invoice_paid(
-                pending_inv,
-                request.user,
-                note=f"Cobro COD confirmado al entregar encomienda en {branch.name} a {received_by}.",
-            )
-
     messages.success(request, f"Guía {shipment.tracking_code} marcada como Entregada en {branch.name}.")
-    return redirect(f"{reverse('logistics:branch_portal', args=[branch.pk])}?tab=received")
+    return redirect(redirect_target)
 
 
 @login_required
 @tenant_required
-@requires_role('company_admin', 'dispatcher')
+@requires_functionality('operate_branch')
 def branch_add_driver_view(request, pk):
     """Quickly register a new branch employee (driver or dispatcher) bound directly to `branch`."""
     branch = get_object_or_404(Branch, pk=pk)
@@ -450,7 +676,7 @@ def branch_add_driver_view(request, pk):
 
 @login_required
 @tenant_required
-@requires_role('company_admin', 'dispatcher')
+@requires_functionality('operate_branch')
 def branch_add_vehicle_view(request, pk):
     """Quickly register a new fleet vehicle assigned directly to `branch`."""
     branch = get_object_or_404(Branch, pk=pk)
@@ -498,14 +724,8 @@ def branch_add_vehicle_view(request, pk):
 
 @login_required
 @tenant_required
-@requires_role('company_admin', 'dispatcher')
+@requires_functionality('manage_branches')
 def branch_list_view(request):
-    if not request.user.is_super_admin:
-        if request.user.branch_id:
-            return redirect('logistics:branch_portal', pk=request.user.branch_id)
-        messages.error(request, 'Solo el Administrador Principal puede gestionar todas las sucursales.')
-        return redirect('logistics:dashboard')
-
     all_qs = Branch.objects.select_related('parent_hub').annotate(
         children_count=Count('child_branches', filter=Q(child_branches__active=True), distinct=True),
     )
@@ -574,7 +794,7 @@ def branch_list_view(request):
 
 
 @login_required
-@requires_role('super_admin')
+@requires_functionality('manage_affiliates')
 def branch_affiliates_view(request):
     """
     Manage URBAN Network Branches clearly split between:
@@ -620,7 +840,7 @@ def branch_affiliates_view(request):
 
 @login_required
 @tenant_required
-@requires_role('super_admin')
+@requires_functionality('manage_branches')
 def branch_create_view(request):
     initial = {}
     pre_type = (request.GET.get('branch_type') or '').strip()
@@ -648,7 +868,7 @@ def branch_create_view(request):
 
 @login_required
 @tenant_required
-@requires_role('super_admin')
+@requires_functionality('manage_branches')
 def branch_update_view(request, pk):
     branch = get_object_or_404(Branch, pk=pk)
     if request.method == 'POST':

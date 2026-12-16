@@ -72,10 +72,13 @@
           <input
             type="text"
             inputmode="numeric"
+            pattern="[0-9]*"
+            minlength="6"
+            maxlength="8"
             data-tp-number
             {% if tp.required %}required{% endif %}
             placeholder="Ej. 12345678"
-            class="!w-full !rounded-full !border-slate-300 !bg-white !pl-10 !pr-4 !py-2 !text-sm"
+            class="!w-full !rounded-full !border-slate-300 !bg-white !pl-10 !pr-4 !py-2 !text-sm font-mono"
           />
         </div>
       </div>
@@ -110,16 +113,53 @@
         TELÉFONO
         {% if tp.required %}*{% endif %}
       </label>
-      <div class="relative">
-        <span class="material-symbols-outlined text-slate-400 text-[18px] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none">call</span>
-        <input
-          type="text"
-          name="{{ tp.phone_field }}"
-          value="{{ tp.phone_value|default:'' }}"
+      <input
+        type="hidden"
+        name="{{ tp.phone_field }}"
+        value="{{ tp.phone_value|default:'' }}"
+        data-tp-phone-hidden
+      />
+      <div class="flex items-center gap-1.5">
+        <select
+          data-tp-phone-prefix
           {% if tp.required %}required{% endif %}
-          placeholder="0414-000-0000"
-          class="!w-full !rounded-full !border-slate-300 !bg-white !pl-10 !pr-4 !py-2 !text-sm"
-        />
+          class="!w-24 shrink-0 !rounded-full !border-slate-300 !bg-white !font-bold !text-slate-900 !py-2 !px-2.5 !text-xs focus:!border-blue-900 focus:!ring-blue-900"
+        >
+          <option value="">Cód.</option>
+          <option value="0412">0412</option>
+          <option value="0414">0414</option>
+          <option value="0416">0416</option>
+          <option value="0422">0422</option>
+          <option value="0424">0424</option>
+          <option value="0426">0426</option>
+          <option value="0212">0212</option>
+          <option value="0239">0239</option>
+          <option value="0241">0241</option>
+          <option value="0243">0243</option>
+          <option value="0244">0244</option>
+          <option value="0251">0251</option>
+          <option value="0261">0261</option>
+          <option value="0271">0271</option>
+          <option value="0274">0274</option>
+          <option value="0276">0276</option>
+          <option value="0281">0281</option>
+          <option value="0286">0286</option>
+          <option value="0295">0295</option>
+        </select>
+        <div class="relative flex-1 min-w-0">
+          <span class="material-symbols-outlined text-slate-400 text-[16px] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none">call</span>
+          <input
+            type="tel"
+            inputmode="numeric"
+            pattern="\d{7}"
+            minlength="7"
+            maxlength="7"
+            data-tp-phone-digits
+            {% if tp.required %}required{% endif %}
+            placeholder="1234567"
+            class="!w-full !rounded-full !border-slate-300 !bg-white !pl-8 !pr-3 !py-2 !text-sm font-mono"
+          />
+        </div>
       </div>
     </div>
     {% endif %}

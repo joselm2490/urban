@@ -10,9 +10,9 @@ from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
-from logistics.decorators import requires_role, tenant_required
-from logistics.models import Branch, Invoice, Shipment, ShipmentEvent, ShipmentPiece, TariffRule, User, Vehicle
-from logistics.services.invoicing import create_invoice_for_shipment, sync_invoice_from_shipment
+from logistics.decorators import requires_functionality, tenant_required
+from logistics.models import Branch, Invoice, InvoicePayment, Shipment, ShipmentEvent, ShipmentPiece, TariffRule, User, Vehicle
+from logistics.services.invoicing import create_invoice_for_shipment, process_invoice_payments, sync_invoice_from_shipment
 from logistics.services.pdf_label import generate_shipping_label_pdf
 from logistics.services.pricing import plan_multi_leg_hub_route, quote_shipment, validate_declared_value
 from logistics.utils.audit_utils import append_history_log
@@ -21,7 +21,7 @@ from logistics.utils.decimal_utils import q2
 
 @login_required
 @tenant_required
-@requires_role('company_admin', 'dispatcher')
+@requires_functionality('view_shipments')
 def shipment_list_view(request):
     qs = Shipment.objects.select_related(
         'origin_branch', 'destination_branch', 'current_branch', 'assigned_driver', 'assigned_vehicle'
@@ -58,7 +58,7 @@ def shipment_list_view(request):
 
 @login_required
 @tenant_required
-@requires_role('company_admin', 'dispatcher')
+@requires_functionality('create_shipment')
 def shipment_create_view(request):
     branches = list(Branch.objects.filter(active=True))
     tariffs = list(TariffRule.objects.filter(active=True))
@@ -67,13 +67,6 @@ def shipment_create_view(request):
         if (not request.user.is_super_admin and request.user.role in ('company_admin', 'dispatcher') and request.user.branch_id)
         else None
     )
-    drivers_qs = User.objects.filter(tenant=request.tenant, role='driver', is_active=True)
-    vehicles_qs = Vehicle.objects.filter(active=True)
-    if user_branch_id:
-        drivers_qs = drivers_qs.filter(branch_id=user_branch_id)
-        vehicles_qs = vehicles_qs.filter(home_branch_id=user_branch_id)
-    drivers = list(drivers_qs)
-    vehicles = list(vehicles_qs)
 
     if request.method == 'POST':
         try:
@@ -109,6 +102,8 @@ def shipment_create_view(request):
 
             raw_piece_weights = request.POST.getlist('piece_weight[]')
             raw_piece_descs = request.POST.getlist('piece_description[]')
+            raw_piece_types = request.POST.getlist('piece_type[]')
+            raw_piece_vals = request.POST.getlist('piece_declared_value[]')
             parsed_pieces = []
             if raw_piece_weights:
                 for idx_p, raw_w in enumerate(raw_piece_weights):
@@ -116,22 +111,49 @@ def shipment_create_view(request):
                     if pw <= 0:
                         pw = Decimal('0.10')
                     pdesc = (raw_piece_descs[idx_p] if idx_p < len(raw_piece_descs) else '').strip()
-                    parsed_pieces.append((pw, pdesc))
-                weight_kg = q2(sum((pw for pw, _ in parsed_pieces), Decimal('0.00')))
+                    ptype = (raw_piece_types[idx_p] if idx_p < len(raw_piece_types) else 'merchandise').strip()
+                    if ptype not in ('merchandise', 'document'):
+                        ptype = 'merchandise'
+                    if ptype == 'document' and pw > Decimal('0.25'):
+                        messages.error(
+                            request,
+                            f"El Sobre #{idx_p + 1} no puede superar los 250 gramos (0.25 kg).",
+                        )
+                        return redirect('logistics:shipment_create')
+                    if raw_piece_vals:
+                        pval = q2(raw_piece_vals[idx_p] if idx_p < len(raw_piece_vals) else '0.00')
+                    else:
+                        fallback_dv = q2(request.POST.get('declared_value', '10.00'))
+                        pval = fallback_dv if idx_p == 0 else Decimal('0.00')
+                    parsed_pieces.append((pw, pdesc, ptype, pval))
+                weight_kg = q2(sum((pw for pw, _, _, _ in parsed_pieces), Decimal('0.00')))
                 pieces_count = len(parsed_pieces)
             else:
                 weight_kg = q2(request.POST.get('weight_kg', '1.00'))
                 pieces_count = max(1, int(request.POST.get('pieces_count', '1') or 1))
                 per_piece_w = q2(weight_kg / Decimal(pieces_count)) if pieces_count > 1 else weight_kg
                 rem_w = weight_kg
+                default_ptype = request.POST.get('package_type', 'merchandise')
+                if default_ptype not in ('merchandise', 'document'):
+                    default_ptype = 'merchandise'
+                fallback_dv = q2(request.POST.get('declared_value', '10.00'))
                 for idx_p in range(pieces_count):
                     pw = rem_w if idx_p == pieces_count - 1 else per_piece_w
                     rem_w = q2(rem_w - pw)
-                    parsed_pieces.append((max(Decimal('0.05'), pw), ''))
+                    pval = fallback_dv if idx_p == 0 else Decimal('0.00')
+                    parsed_pieces.append((max(Decimal('0.05'), pw), '', default_ptype, pval))
             service_level = request.POST.get('service_level', 'standard')
             payment_modality = request.POST.get('payment_modality', 'prepaid')
-            package_type = request.POST.get('package_type', 'merchandise')
-            declared_value = q2(request.POST.get('declared_value', '0.00'))
+            if parsed_pieces and all(pt == 'document' for _, _, pt, _ in parsed_pieces):
+                package_type = 'document'
+            else:
+                package_type = request.POST.get('package_type', 'merchandise')
+                if parsed_pieces and any(pt == 'merchandise' for _, _, pt, _ in parsed_pieces):
+                    package_type = 'merchandise'
+            if raw_piece_vals:
+                declared_value = q2(sum((pv for _, _, _, pv in parsed_pieces), Decimal('0.00')))
+            else:
+                declared_value = q2(request.POST.get('declared_value', '0.00'))
 
             is_valid_val, val_err = validate_declared_value(declared_value, package_type=package_type)
             if not is_valid_val:
@@ -158,12 +180,8 @@ def shipment_create_view(request):
 
             if not origin_branch and quote['nearest_branch']:
                 origin_branch = quote['nearest_branch']['branch']
-            driver_id = request.POST.get('assigned_driver') or None
-            vehicle_id = request.POST.get('assigned_vehicle') or None
-            driver = User.objects.filter(pk=driver_id, tenant=request.tenant, role='driver').first() if driver_id else None
-            vehicle = Vehicle.objects.filter(pk=vehicle_id).first() if vehicle_id else None
 
-            initial_status = 'assigned' if driver else 'created'
+            initial_status = 'created'
             eta_ts = timezone.now() + timedelta(minutes=quote['duration_min'])
             dest_addr = (
                 f"Retiro en {dest_branch.name} — {dest_branch.address}"
@@ -219,25 +237,33 @@ def shipment_create_view(request):
                     remaining_eta_min=quote['duration_min'],
                     eta_timestamp=eta_ts,
                     route_geometry=quote['linestring'],
-                    assigned_driver=driver,
-                    assigned_vehicle=vehicle,
                     history_log=append_history_log('', 'Guía nacional creada y cotizada en taquilla', request.user),
+                    create_by=request.user,
                 )
 
-                for p_idx, (pw, pdesc) in enumerate(parsed_pieces, start=1):
+                for p_idx, (pw, pdesc, ptype, pval) in enumerate(parsed_pieces, start=1):
+                    label_default = f"Sobre #{p_idx}" if ptype == 'document' else f"Paquete #{p_idx}"
                     ShipmentPiece.objects.create(
                         tenant=request.tenant,
                         shipment=shipment,
                         piece_number=p_idx,
+                        piece_type=ptype,
                         weight_kg=pw,
-                        description=pdesc or f"Pieza #{p_idx}",
+                        declared_value=pval,
+                        description=pdesc or label_default,
                         status='registered',
                         current_branch=origin_branch,
                         create_by=request.user,
                     )
 
+                from logistics.services.custody import initialize_shipment_legs
+                initialize_shipment_legs(shipment, actor=request.user)
+
                 pieces_summary = (
-                    ' (' + ', '.join(f"P{i}: {pw} kg" for i, (pw, _) in enumerate(parsed_pieces, start=1)) + ')'
+                    ' (' + ', '.join(
+                        f"{'S' if pt == 'document' else 'P'}{i}: {pw} kg"
+                        for i, (pw, _, pt, _) in enumerate(parsed_pieces, start=1)
+                    ) + ')'
                     if len(parsed_pieces) > 1
                     else ''
                 )
@@ -252,25 +278,33 @@ def shipment_create_view(request):
                         f"({shipment.get_payment_modality_display()})."
                     ),
                     location=shipment.origin_location,
-                    location_label=shipment.origin_address,
+                    location_label=origin_branch.name if origin_branch else shipment.origin_address,
+                    create_by=request.user,
                 )
-                if driver:
-                    ShipmentEvent.objects.create(
-                        tenant=request.tenant,
-                        shipment=shipment,
-                        status='assigned',
-                        title=f"Asignado a repartidor {driver.display_name}",
-                        description=f"Vehículo: {vehicle}" if vehicle else "Pendiente por salida a ruta.",
-                        location=shipment.origin_location,
-                        location_label=shipment.origin_address,
-                    )
+
+                raw_payments_json = (request.POST.get('payments_json') or '').strip()
+                payment_note = (request.POST.get('payment_note') or '').strip()
+                payments_data = []
+                if raw_payments_json:
+                    try:
+                        payments_data = json.loads(raw_payments_json)
+                    except (ValueError, UnicodeDecodeError) as exc:
+                        raise ValueError("Formato de pagos inválido.") from exc
 
                 invoice = create_invoice_for_shipment(
                     shipment=shipment,
                     quote=quote,
                     user=request.user,
                     payment_method=payment_method,
+                    force_draft=bool(payments_data),
                 )
+                if payments_data:
+                    invoice = process_invoice_payments(
+                        invoice=invoice,
+                        user=request.user,
+                        payments_data=payments_data,
+                        note=payment_note,
+                    )
 
             messages.success(
                 request,
@@ -305,17 +339,27 @@ def shipment_create_view(request):
         {'code': code, 'label': label, 'selected': (code == 'pago_movil')}
         for code, label in Invoice.PAYMENT_METHOD_CHOICES
     ]
+    payment_methods_meta = [
+        {
+            'code': code,
+            'label': label,
+            'bank_required': InvoicePayment.method_requires_bank(code),
+            'is_cash': code in InvoicePayment.CASH_METHODS,
+            'applies_igtf': code == 'usd_cash',
+        }
+        for code, label in Invoice.PAYMENT_METHOD_CHOICES
+    ]
     return render(request, 'shipments/shipment_create.html', {
         'branches': branches,
         'branches_json': branches_json,
         'tariffs': tariffs,
-        'drivers': drivers,
-        'vehicles': vehicles,
         'preselected_origin_branch': resolved_pre_branch,
         'lock_origin_branch': bool(locked_origin_branch),
         'locked_origin_branch': locked_origin_branch,
         'payment_method_choices': Invoice.PAYMENT_METHOD_CHOICES,
         'payment_method_items': payment_method_items,
+        'payment_methods_meta_json': payment_methods_meta,
+        'banks_json': InvoicePayment.BANK_CHOICES,
         'sender_tp': {
             'radio_name': 'sender_taxpayer_type',
             'label_base': 'Remitente',
@@ -337,7 +381,7 @@ def shipment_create_view(request):
 
 @login_required
 @tenant_required
-@requires_role('company_admin', 'dispatcher')
+@requires_functionality('edit_shipments')
 def shipment_edit_view(request, pk):
     """
     Edit a Shipment ONLY while it is still in its initial phase ('created' = Registrado en Taquilla).
@@ -549,17 +593,26 @@ def _shipment_involves_user_branch(user, shipment) -> bool:
 
 @login_required
 @tenant_required
-@requires_role('company_admin', 'dispatcher', 'warehouse')
+@requires_functionality('view_shipments')
 def shipment_detail_view(request, pk):
     shipment = get_object_or_404(
-        Shipment.objects.select_related('origin_branch', 'destination_branch', 'current_branch', 'assigned_driver', 'assigned_vehicle', 'tariff_rule'),
+        Shipment.objects.select_related(
+            'origin_branch', 'destination_branch', 'current_branch',
+            'assigned_driver', 'assigned_vehicle', 'tariff_rule',
+            'create_by', 'recipient_notified_by', 'delivered_by',
+        ),
         pk=pk,
     )
     if not _shipment_involves_user_branch(request.user, shipment):
         messages.error(request, 'Solo puedes consultar guías donde esté involucrada tu sucursal.')
         return redirect('logistics:shipment_list')
 
-    events = shipment.events.all()
+    events = (
+        shipment.events
+        .select_related('create_by', 'create_by__branch', 'vehicle')
+        .exclude(location_label='En recorrido GPS')
+        .order_by('create_date', 'id')
+    )
     drivers = User.objects.filter(tenant=request.tenant, role='driver', is_active=True)
     vehicles = Vehicle.objects.filter(active=True)
     if not request.user.is_super_admin and request.user.branch_id:
@@ -571,6 +624,29 @@ def shipment_detail_view(request, pk):
     active_invoice = next((inv for inv in invoices if inv.state != 'cancel'), invoices[0] if invoices else None)
     pieces = list(shipment.pieces.select_related('current_branch', 'last_inspected_by').order_by('piece_number', 'id'))
     missing_pieces_count = sum(1 for p in pieces if p.status == 'missing')
+    legs = list(
+        shipment.legs.select_related(
+            'from_branch', 'to_branch', 'driver', 'vehicle', 'dispatched_by', 'received_by', 'manifest'
+        ).order_by('leg_number', 'id')
+    )
+    relay_plan = None
+    if shipment.origin_branch and shipment.destination_branch:
+        try:
+            from logistics.services.pricing import plan_multi_leg_hub_route
+            relay_plan = plan_multi_leg_hub_route(shipment.origin_branch, shipment.destination_branch)
+        except Exception:
+            relay_plan = None
+
+    from logistics.services.custody import build_shipment_fsm_state
+    fsm_state = build_shipment_fsm_state(shipment, request.user)
+    can_deliver_counter = fsm_state['can_deliver']
+
+    from logistics.services.tracking_sse import (
+        get_shipment_relay_points,
+        get_shipment_route_coords_through_relays,
+    )
+    relay_points_json = get_shipment_relay_points(shipment, relay_plan=relay_plan)
+    route_coords = get_shipment_route_coords_through_relays(shipment, relay_points=relay_points_json)
 
     return render(request, 'shipments/shipment_detail.html', {
         'shipment': shipment,
@@ -578,12 +654,17 @@ def shipment_detail_view(request, pk):
         'drivers': drivers,
         'vehicles': vehicles,
         'tracking_url': tracking_url,
-        'route_coords': shipment.get_route_coords_latlng(),
+        'route_coords': route_coords,
+        'relay_points_json': relay_points_json,
         'status_choices': Shipment.STATUS_CHOICES,
         'active_invoice': active_invoice,
         'invoices': invoices,
         'pieces': pieces,
         'missing_pieces_count': missing_pieces_count,
+        'legs': legs,
+        'relay_plan': relay_plan,
+        'can_deliver_counter': can_deliver_counter,
+        'fsm_state': fsm_state,
     })
 
 
@@ -721,60 +802,60 @@ def api_quote_shipment(request):
 
 @login_required
 @tenant_required
-@requires_role('company_admin', 'dispatcher')
+@requires_functionality('edit_shipments')
 def api_update_shipment_status(request, pk):
+    return JsonResponse({
+        'success': False,
+        'error': (
+            'Candado FSM activo: no se permite cambiar el estado directamente desde el cliente. '
+            'Usa las acciones de Depósito, Conductor o Taquilla.'
+        ),
+    }, status=403)
+
+
+@login_required
+@tenant_required
+def api_scan_shipment_piece_view(request, pk):
+    """Golden-Rule piece-by-piece QR scan endpoint (/api/shipments/<pk>/scan-piece/)."""
     if request.method != 'POST':
         return JsonResponse({'success': False, 'error': 'Método no permitido'}, status=405)
 
     shipment = get_object_or_404(Shipment, pk=pk)
     if not _shipment_involves_user_branch(request.user, shipment):
-        return JsonResponse({'success': False, 'error': 'Solo puedes actualizar guías donde esté involucrada tu sucursal.'}, status=403)
+        return JsonResponse({'success': False, 'error': 'Candado de Sucursal: no participas en esta guía.'}, status=403)
+
     try:
+        from django.core.exceptions import PermissionDenied, ValidationError
+        from logistics.services.custody import scan_piece_for_step
+
         data = json.loads(request.body) if request.content_type == 'application/json' else request.POST
-        new_status = data.get('status', shipment.status)
-        driver_id = data.get('driver_id')
-        vehicle_id = data.get('vehicle_id')
+        piece_ref = data.get('piece_code') or data.get('piece_id') or ''
+        action = data.get('action') or 'receive'
         note = (data.get('note') or '').strip()
 
-        valid_statuses = {code for code, _ in Shipment.STATUS_CHOICES}
-        if new_status not in valid_statuses:
-            return JsonResponse({'success': False, 'error': 'Estado inválido.'}, status=400)
-
-        with transaction.atomic():
-            if driver_id:
-                shipment.assigned_driver = User.objects.filter(pk=driver_id, tenant=request.tenant, role='driver').first()
-            if vehicle_id:
-                shipment.assigned_vehicle = Vehicle.objects.filter(pk=vehicle_id).first()
-
-            old_display = shipment.get_status_display()
-            shipment.status = new_status
-            if new_status == 'delivered' and shipment.destination_location:
-                shipment.current_location = shipment.destination_location
-                shipment.remaining_distance_km = Decimal('0.00')
-                shipment.remaining_eta_min = 0
-
-            shipment.history_log = append_history_log(
-                shipment.history_log,
-                f"Estado actualizado: {old_display} -> {shipment.get_status_display()}",
-                request.user,
-            )
-            shipment.save()
-
-            ShipmentEvent.objects.create(
-                tenant=request.tenant,
-                shipment=shipment,
-                status=new_status,
-                title=f"Estado: {shipment.get_status_display()}",
-                description=note or f"Actualizado por {request.user.display_name}.",
-                location=shipment.current_location or shipment.origin_location,
-                location_label=shipment.destination_address if new_status in ('delivered', 'at_destination_branch') else shipment.origin_address,
-            )
-
+        res = scan_piece_for_step(
+            shipment=shipment,
+            piece_code_or_id=piece_ref,
+            action=action,
+            actor=request.user,
+            branch=request.user.branch,
+            note=note,
+        )
         return JsonResponse({
             'success': True,
-            'status': shipment.status,
-            'status_display': shipment.get_status_display(),
-            'message': f"Guía {shipment.tracking_code} actualizada a {shipment.get_status_display()}.",
+            'message': res['message'],
+            'scanned_count': res['scanned_count'],
+            'total_count': res['total_count'],
+            'completed': res['completed'],
+            'shipment_status': res['shipment_status'],
+            'piece_code': res['piece'].piece_code,
+            'piece_status': res['piece'].status,
+            'piece_status_display': res['piece'].get_status_display(),
         })
+    except PermissionDenied as exc:
+        return JsonResponse({'success': False, 'error': str(exc)}, status=403)
+    except ValidationError as exc:
+        msg = exc.messages[0] if hasattr(exc, 'messages') and exc.messages else str(exc)
+        return JsonResponse({'success': False, 'error': msg}, status=400)
     except Exception as exc:
         return JsonResponse({'success': False, 'error': str(exc)}, status=400)

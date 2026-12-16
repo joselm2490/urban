@@ -5,7 +5,7 @@ from django.contrib.gis.geos import Point
 from django.contrib.gis.measure import D
 from django.db.models import Q
 from logistics.models import Branch, TariffRule
-from logistics.services.routing import calculate_route
+from logistics.services.routing import calculate_multi_waypoint_route, calculate_route
 from logistics.utils.decimal_utils import q2
 
 CM_TO_INCH = Decimal('0.39370')
@@ -624,15 +624,27 @@ def quote_shipment(
     pieces = max(1, int(pieces_count or 1))
     real_w = max(Decimal('0.01'), q2(weight_kg))
     chargeable_w = real_w
-
-    route_info = calculate_route(origin_lat, origin_lng, dest_lat, dest_lng)
-    distance_km = route_info['distance_km']
     declared_dec = max(Decimal('0.00'), q2(declared_value))
 
     nearest_origin = find_nearest_branch(tenant, origin_lat, origin_lng)
     nearest_dest = find_nearest_branch(tenant, dest_lat, dest_lng)
     resolved_origin_branch = origin_branch or (nearest_origin['branch'] if nearest_origin else None)
     resolved_dest_branch = dest_branch or (nearest_dest['branch'] if nearest_dest else None)
+
+    route_info = None
+    if resolved_origin_branch and resolved_dest_branch and resolved_origin_branch.id != resolved_dest_branch.id:
+        try:
+            relay_plan = plan_multi_leg_hub_route(resolved_origin_branch, resolved_dest_branch)
+            relay_waypoints = (relay_plan.get('waypoints_latlng') or [])[1:-1]
+            if relay_waypoints:
+                full_waypoints = [[float(origin_lat), float(origin_lng)]] + relay_waypoints + [[float(dest_lat), float(dest_lng)]]
+                route_info = calculate_multi_waypoint_route(full_waypoints)
+        except Exception:
+            route_info = None
+
+    if not route_info:
+        route_info = calculate_route(origin_lat, origin_lng, dest_lat, dest_lng)
+    distance_km = route_info['distance_km']
 
     zone_num, zone_label = determine_shipping_zone(
         distance_km=distance_km,

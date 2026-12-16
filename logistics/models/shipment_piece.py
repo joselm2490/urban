@@ -14,12 +14,20 @@ class ShipmentPiece(TenantScopedModel):
 
     STATUS_CHOICES = [
         ('registered', 'Registrado en Origen'),
+        ('loaded', 'Cargado en Unidad'),
         ('in_transit', 'En Tránsito'),
+        ('at_relay', 'En Centro de Relevo'),
+        ('at_destination', 'En Oficina Destino'),
         ('received_ok', 'Recibido Conforme'),
         ('received_observation', 'Recibido con Observación'),
         ('missing', 'Extraviado / Faltante'),
         ('damaged_rejected', 'Rechazado por Daño'),
         ('delivered', 'Entregado al Titular'),
+    ]
+
+    PIECE_TYPE_CHOICES = [
+        ('merchandise', 'Paquete / Mercancía'),
+        ('document', 'Sobre / Documento'),
     ]
 
     shipment = models.ForeignKey(
@@ -29,6 +37,12 @@ class ShipmentPiece(TenantScopedModel):
         verbose_name="Guía / Envío",
     )
     piece_number = models.PositiveIntegerField(default=1, verbose_name="N° de Pieza")
+    piece_type = models.CharField(
+        max_length=20,
+        choices=PIECE_TYPE_CHOICES,
+        default='merchandise',
+        verbose_name="Tipo de Pieza",
+    )
     piece_code = models.CharField(
         max_length=60,
         unique=True,
@@ -40,6 +54,12 @@ class ShipmentPiece(TenantScopedModel):
         decimal_places=2,
         default=Decimal('1.00'),
         verbose_name="Peso de la Pieza (kg)",
+    )
+    declared_value = models.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+        default=Decimal('10.00'),
+        verbose_name="Valor Declarado (USD)",
     )
     description = models.CharField(
         max_length=180,

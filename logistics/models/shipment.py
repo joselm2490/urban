@@ -224,9 +224,47 @@ class Shipment(TenantScopedModel):
         verbose_name="Vehículo Asignado",
     )
 
+    # Recipient arrival notification
+    recipient_notified_at = models.DateTimeField(null=True, blank=True, verbose_name="Fecha Notificación al Receptor")
+    recipient_notified_by = models.ForeignKey(
+        'logistics.User',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='notified_shipments',
+        verbose_name="Notificado por",
+    )
+    recipient_notification_note = models.CharField(
+        max_length=255,
+        blank=True,
+        default='',
+        verbose_name="Detalle Notificación Receptor",
+    )
+
     # Proof of Delivery (PoD)
     delivered_at = models.DateTimeField(null=True, blank=True, verbose_name="Fecha y Hora de Entrega")
+    delivered_by = models.ForeignKey(
+        'logistics.User',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='delivered_shipments',
+        verbose_name="Entregado / Procesado por",
+    )
     received_by_name = models.CharField(max_length=150, blank=True, default='', verbose_name="Recibido por")
+    third_party_pickup = models.BooleanField(default=False, verbose_name="Retiro por Tercero Autorizado")
+    authorized_person_document = models.CharField(
+        max_length=50,
+        blank=True,
+        default='',
+        verbose_name="Cédula/RIF Tercero Autorizado",
+    )
+    authorization_photo = models.ImageField(
+        upload_to='deliveries/authorizations/',
+        null=True,
+        blank=True,
+        verbose_name="Foto Autorización + Fotocopia C.I.",
+    )
     delivery_notes = models.TextField(blank=True, default='', verbose_name="Observaciones de Entrega")
     proof_photo = models.ImageField(upload_to='deliveries/photos/', null=True, blank=True, verbose_name="Foto de Entrega")
     signature_data = models.TextField(blank=True, default='', verbose_name="Firma Digital (Base64 PNG)")
@@ -371,8 +409,10 @@ class Shipment(TenantScopedModel):
 
         if not self.current_branch_id and self.status == 'created' and self.origin_branch_id:
             self.current_branch_id = self.origin_branch_id
-        elif self.status in ('at_destination_branch', 'delivered') and self.destination_branch_id:
+        elif self.status == 'at_destination_branch' and self.destination_branch_id:
             self.current_branch_id = self.destination_branch_id
+        elif self.status == 'delivered':
+            self.current_branch_id = None
 
         if self.status == 'delivered' and not self.delivered_at:
             self.delivered_at = timezone.now()

@@ -16,7 +16,8 @@
     <table class="w-full text-sm text-left">
       <thead class="bg-slate-50 text-xs uppercase text-slate-500">
         <tr>
-          <th class="px-5 py-3">Placa</th>
+          <th class="px-5 py-3">Código</th>
+          <th class="px-4 py-3">Placa</th>
           <th class="px-4 py-3">Vehículo</th>
           <th class="px-4 py-3">Capacidad</th>
           <th class="px-4 py-3">Sucursal Base</th>
@@ -28,7 +29,8 @@
       <tbody class="divide-y divide-slate-100">
         {% for v in vehicles %}
         <tr class="hover:bg-slate-50">
-          <td class="px-5 py-3.5 font-bold text-slate-900">{{ v.plate }}</td>
+          <td class="px-5 py-3.5 font-mono text-xs font-bold text-sky-700">{{ v.vehicle_code|default:"—" }}</td>
+          <td class="px-4 py-3.5 font-bold text-slate-900">{{ v.plate }}</td>
           <td class="px-4 py-3.5">{{ v.brand_model }} <span class="text-xs text-slate-400">({{ v.get_vehicle_type_display }})</span></td>
           <td class="px-4 py-3.5">{{ v.max_capacity_kg }} kg</td>
           <td class="px-4 py-3.5">

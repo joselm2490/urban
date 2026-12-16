@@ -100,6 +100,14 @@ class RouteStop(TenantScopedModel):
         related_name='route_stops',
         verbose_name="Envío",
     )
+    target_branch = models.ForeignKey(
+        'logistics.Branch',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='route_stops',
+        verbose_name="Oficina Parada (Tramo)",
+    )
     sequence_order = models.PositiveIntegerField(default=1, verbose_name="Orden de Parada")
     leg_distance_km = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal('0.00'), verbose_name="Tramo (km)")
     leg_duration_min = models.PositiveIntegerField(default=0, verbose_name="Tiempo Tramo (min)")
@@ -113,6 +121,34 @@ class RouteStop(TenantScopedModel):
         constraints = [
             models.UniqueConstraint(fields=['route', 'shipment'], name='unique_shipment_per_route')
         ]
+
+    @property
+    def stop_lat(self):
+        if self.target_branch and self.target_branch.location:
+            return self.target_branch.latitude
+        return self.shipment.destination_lat
+
+    @property
+    def stop_lng(self):
+        if self.target_branch and self.target_branch.location:
+            return self.target_branch.longitude
+        return self.shipment.destination_lng
+
+    @property
+    def is_relay_stop(self):
+        return bool(
+            self.target_branch_id
+            and self.shipment.destination_branch_id
+            and self.target_branch_id != self.shipment.destination_branch_id
+        )
+
+    @property
+    def stop_label(self):
+        if self.target_branch:
+            if self.shipment.destination_branch_id and self.target_branch_id != self.shipment.destination_branch_id:
+                return f"Acopio Intermedio: {self.target_branch.name} ({self.target_branch.address}) → Destino final: {self.shipment.destination_branch.name}"
+            return f"Retiro en {self.target_branch.name} — {self.target_branch.address}"
+        return self.shipment.destination_address
 
     def save(self, *args, **kwargs):
         self.leg_distance_km = q2(self.leg_distance_km)

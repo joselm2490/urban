@@ -157,6 +157,7 @@
     </div>
   </section>
 
+  {% if request.user.is_authenticated %}
   <!-- Official Exchange Rate Strip -->
   <section class="max-w-7xl mx-auto px-4 sm:px-6 mt-14">
     <div class="rounded-3xl p-7 sm:p-9 text-white shadow-xl flex flex-col lg:flex-row items-center justify-between gap-6" style="background: linear-gradient(110deg, #006BB1 0%, #004b87 100%);">
@@ -188,6 +189,7 @@
       </div>
     </div>
   </section>
+  {% endif %}
 
   <!-- Shipping Guides Section -->
   <section id="como-enviar" class="max-w-7xl mx-auto px-4 sm:px-6 py-16">

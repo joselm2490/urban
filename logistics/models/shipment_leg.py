@@ -17,6 +17,7 @@ class ShipmentLeg(TenantScopedModel):
     """
 
     STATUS_CHOICES = [
+        ('planned', 'Planificado (En Espera)'),
         ('pending_driver_check', 'En Manifiesto (Por Revisar Conductor)'),
         ('in_transit', 'En Tránsito (Custodia Conductor)'),
         ('driver_arrived', 'En Andén (Pendiente Depósito)'),
@@ -37,6 +38,14 @@ class ShipmentLeg(TenantScopedModel):
         on_delete=models.CASCADE,
         related_name='legs',
         verbose_name="Guía / Envío",
+    )
+    trip_code = models.CharField(
+        max_length=32,
+        unique=True,
+        null=True,
+        blank=True,
+        db_index=True,
+        verbose_name="Código de Viaje",
     )
     manifest = models.ForeignKey(
         'logistics.DispatchManifest',
@@ -159,6 +168,28 @@ class ShipmentLeg(TenantScopedModel):
             models.Index(fields=['tenant', 'to_branch', 'status']),
             models.Index(fields=['shipment', 'leg_number']),
         ]
+
+    @classmethod
+    def generate_unique_trip_code(cls, tenant=None):
+        prefix = (getattr(tenant, 'code_prefix', None) or 'URB').upper()
+        base = f"{prefix}-VJE-"
+        last_num = 0
+        existing = cls.all_objects.filter(trip_code__startswith=base).values_list('trip_code', flat=True)
+        for code in existing:
+            tail = (code or '').replace(base, '', 1)
+            if tail.isdigit():
+                last_num = max(last_num, int(tail))
+        seq = last_num + 1
+        while True:
+            candidate = f"{base}{seq:04d}"
+            if not cls.all_objects.filter(trip_code=candidate).exists():
+                return candidate
+            seq += 1
+
+    def save(self, *args, **kwargs):
+        if not self.trip_code:
+            self.trip_code = self.generate_unique_trip_code(self.tenant)
+        super().save(*args, **kwargs)
 
     @property
     def is_pending_warehouse_receipt(self) -> bool:

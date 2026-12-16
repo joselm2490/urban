@@ -1,6 +1,19 @@
-from django.db.models.signals import pre_save
+from django.db.models.signals import post_save, pre_save
 from django.dispatch import receiver
 from logistics.middleware import get_current_user, get_current_tenant
+from logistics.models.user import User
+from logistics.services.permissions import assign_default_functionalities
+
+
+@receiver(post_save, sender=User)
+def assign_initial_user_functionalities(sender, instance, created, **kwargs):
+    if not created or kwargs.get('raw', False):
+        return
+    try:
+        assign_default_functionalities(instance, overwrite=False)
+    except Exception:
+        # Ignore during early migrations before Functionality table exists
+        pass
 
 
 @receiver(pre_save)

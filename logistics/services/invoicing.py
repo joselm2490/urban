@@ -1,7 +1,8 @@
+from datetime import date
 from decimal import Decimal
 from django.db import transaction
 from django.utils import timezone
-from logistics.models import Invoice, InvoiceAuditLog
+from logistics.models import Invoice, InvoiceAuditLog, InvoicePayment
 from logistics.services.pricing import quote_shipment
 from logistics.utils.decimal_utils import q2
 
@@ -87,6 +88,7 @@ def create_invoice_for_shipment(
     payment_method='pago_movil',
     affected_invoice=None,
     reason='',
+    force_draft=False,
 ):
     """
     Create a sequential Venezuelan Fiscal Invoice for a Shipment and record its initial audit log.
@@ -101,7 +103,10 @@ def create_invoice_for_shipment(
         payment_method = 'pago_movil'
 
     snap = _client_snapshot_from_shipment(shipment)
-    initial_state = 'paid' if (shipment.payment_modality == 'prepaid' or shipment.status == 'delivered') else 'draft'
+    if force_draft:
+        initial_state = 'draft'
+    else:
+        initial_state = 'paid' if (shipment.payment_modality == 'prepaid' or shipment.status == 'delivered') else 'draft'
 
     branch = shipment.origin_branch or (getattr(user, 'branch', None) if user else None)
     rate_obj = quote.get('exchange_rate_obj') or shipment.exchange_rate
@@ -192,8 +197,10 @@ def update_invoice_with_audit(invoice, data, user, reason):
     Edit fiscal client data, payment method (with dynamic 3% IGTF), or notes on an active invoice.
     Requires a mandatory reason and records exact before/after field diffs in InvoiceAuditLog + history_invoice.
     """
-    if not invoice.can_edit:
+    if invoice.is_cancelled:
         raise ValueError("No se puede modificar una factura que ya fue anulada.")
+    if invoice.is_locked_by_route:
+        raise ValueError("No se puede modificar una factura pagada en origen una vez que la guía fue asignada a una ruta.")
     clean_reason = (reason or '').strip()
     if not clean_reason:
         raise ValueError("Debes indicar el motivo de la modificación para mantener la trazabilidad fiscal.")
@@ -353,6 +360,183 @@ def sync_invoice_from_shipment(shipment, quote, user, reason=''):
 
 
 @transaction.atomic
+def process_invoice_payments(invoice, user, payments_data, note=''):
+    """
+    Process one or more payment lines (full payment, split multi-method, or partial abono)
+    for a draft Invoice, mirroring municipal-management's Procesar Pago logic.
+    """
+    invoice = Invoice.all_objects.select_for_update().get(pk=invoice.pk)
+    if invoice.is_cancelled:
+        raise ValueError("No se puede registrar pago sobre una factura anulada.")
+    if invoice.state == 'paid':
+        raise ValueError("Esta factura ya se encuentra pagada.")
+    if not payments_data or not isinstance(payments_data, list):
+        raise ValueError("Debe ingresar al menos un pago válido.")
+
+    valid_methods = dict(Invoice.PAYMENT_METHOD_CHOICES)
+    has_existing_payments = invoice.payments.exists()
+    parsed_items = []
+    seen_refs = set()
+
+    for idx, raw in enumerate(payments_data, start=1):
+        method = (raw.get('payment_method') or '').strip()
+        if method not in valid_methods:
+            raise ValueError(f"Línea #{idx}: método de pago inválido.")
+
+        bank_name = (raw.get('bank_name') or '').strip()
+        if InvoicePayment.method_requires_bank(method) and not bank_name:
+            raise ValueError(f"Línea #{idx}: debe seleccionar el banco destino para {valid_methods[method]}.")
+        if not InvoicePayment.method_requires_bank(method):
+            bank_name = ''
+
+        ref = InvoicePayment.validate_reference_format(method, raw.get('reference'))
+        if ref:
+            ref_key = ref.upper()
+            if ref_key in seen_refs:
+                raise ValueError(f"La referencia '{ref}' está duplicada dentro del mismo pago.")
+            seen_refs.add(ref_key)
+            if InvoicePayment.objects.filter(reference__iexact=ref).exclude(invoice__state='cancel').exists():
+                raise ValueError(f"La referencia '{ref}' ya fue registrada en otro pago.")
+
+        raw_date = (raw.get('payment_date') or '').strip()
+        if raw_date:
+            try:
+                pay_date = date.fromisoformat(raw_date)
+            except ValueError as exc:
+                raise ValueError(f"Línea #{idx}: fecha de pago inválida.") from exc
+        else:
+            pay_date = timezone.localdate()
+
+        try:
+            amount_bs = q2(Decimal(str(raw.get('amount_bs', '0'))))
+        except Exception as exc:
+            raise ValueError(f"Línea #{idx}: monto inválido.") from exc
+        if amount_bs <= Decimal('0.00'):
+            raise ValueError(f"Línea #{idx}: el monto a cobrar debe ser mayor a Bs. 0,00.")
+
+        parsed_items.append({
+            'payment_method': method,
+            'bank_name': bank_name,
+            'reference': ref,
+            'payment_date': pay_date,
+            'amount_bs': amount_bs,
+        })
+
+    old_method = invoice.payment_method
+    old_total_usd = invoice.total_usd
+    old_total_bs = invoice.total_bs
+    changes = {}
+    details = []
+
+    # If no prior payments exist and all lines use a single method, sync invoice.payment_method (and 3% IGTF)
+    batch_methods = {item['payment_method'] for item in parsed_items}
+    if not has_existing_payments and len(batch_methods) == 1:
+        single_method = parsed_items[0]['payment_method']
+        if single_method != old_method:
+            invoice.payment_method = single_method
+            invoice.recalculate_igtf_and_totals()
+            changes['payment_method'] = {
+                'label': 'Método de Pago',
+                'old': _fmt_val('payment_method', old_method),
+                'new': _fmt_val('payment_method', single_method),
+            }
+            details.append(
+                f"Método de Pago: '{_fmt_val('payment_method', old_method)}' → '{_fmt_val('payment_method', single_method)}'"
+            )
+            if invoice.total_usd != old_total_usd:
+                changes['total_usd'] = {
+                    'label': 'Total Factura (USD)',
+                    'old': f"${old_total_usd:.2f}",
+                    'new': f"${invoice.total_usd:.2f}",
+                }
+                details.append(f"Total actualizado (IGTF): Bs. {old_total_bs:.2f} → Bs. {invoice.total_bs:.2f}")
+
+    residual_before = invoice.residual_bs
+    batch_total_bs = q2(sum((item['amount_bs'] for item in parsed_items), Decimal('0.00')))
+    if batch_total_bs > residual_before + Decimal('0.01'):
+        raise ValueError(
+            f"El monto total ingresado (Bs. {batch_total_bs:.2f}) excede el saldo pendiente (Bs. {residual_before:.2f})."
+        )
+
+    rate = invoice.exchange_rate_value if (invoice.exchange_rate_value and invoice.exchange_rate_value > 0) else Decimal('1.0000')
+    actor_user = user if (user and getattr(user, 'is_authenticated', False)) else None
+    clean_note = (note or '').strip()
+
+    for idx, item in enumerate(parsed_items):
+        amt_bs = item['amount_bs']
+        # Absorb 0.01 rounding tolerance on the final line if settling full residual
+        if idx == len(parsed_items) - 1 and abs(batch_total_bs - residual_before) <= Decimal('0.01') and batch_total_bs > residual_before:
+            amt_bs = q2(amt_bs - (batch_total_bs - residual_before))
+        amt_usd = q2(amt_bs / rate)
+        InvoicePayment.all_objects.create(
+            tenant=invoice.tenant,
+            invoice=invoice,
+            payment_method=item['payment_method'],
+            bank_name=item['bank_name'],
+            reference=item['reference'],
+            payment_date=item['payment_date'],
+            amount_bs=amt_bs,
+            amount_usd=amt_usd,
+            notes=clean_note,
+            create_by=actor_user,
+            write_by=actor_user,
+        )
+        ref_txt = f" | Ref: {item['reference']}" if item['reference'] else ""
+        bank_txt = f" | Banco: {item['bank_name']}" if item['bank_name'] else ""
+        details.append(
+            f"Pago: {valid_methods[item['payment_method']]} — Bs. {amt_bs:.2f} (${amt_usd:.2f}){bank_txt}{ref_txt} ({item['payment_date'].strftime('%d/%m/%Y')})"
+        )
+
+    residual_after = invoice.residual_bs
+    paid_after = invoice.paid_amount_bs
+    is_fully_paid = residual_after <= Decimal('0.01')
+
+    if is_fully_paid:
+        invoice.state = 'paid'
+        invoice.paid_at = timezone.now()
+        action_code = 'paid'
+        verb = 'Registro de Pago Confirmado'
+        changes['state'] = {'label': 'Estado', 'old': 'Pendiente de Pago', 'new': 'Pagada'}
+        details.insert(0, "Estado: 'Pendiente de Pago' → 'Pagada'")
+    else:
+        action_code = 'partial_payment'
+        verb = 'Abono / Pago Parcial Registrado'
+        changes['residual_bs'] = {
+            'label': 'Saldo Pendiente (Bs.)',
+            'old': f"Bs. {residual_before:.2f}",
+            'new': f"Bs. {residual_after:.2f}",
+        }
+        details.insert(0, f"Abono registrado: Bs. {batch_total_bs:.2f} • Saldo restante: Bs. {residual_after:.2f}")
+
+    reason_text = clean_note or (
+        f"Cobro confirmado en taquilla (Bs. {paid_after:.2f})"
+        if is_fully_paid
+        else f"Abono parcial (Bs. {batch_total_bs:.2f}); resta Bs. {residual_after:.2f}"
+    )
+    if clean_note:
+        details.append(f"Observación: {clean_note}")
+
+    invoice.append_history(verb, user, details)
+    if actor_user:
+        invoice.write_by = actor_user
+    invoice.save()
+
+    InvoiceAuditLog.all_objects.create(
+        tenant=invoice.tenant,
+        invoice=invoice,
+        action=action_code,
+        actor=actor_user,
+        actor_name=_actor_label(user),
+        reason=reason_text,
+        changes_json=changes,
+        summary=" | ".join(details),
+        create_by=actor_user,
+        write_by=actor_user,
+    )
+    return invoice
+
+
+@transaction.atomic
 def mark_invoice_paid(invoice, user, payment_method=None, note=''):
     """Mark a draft (COD pending) invoice as paid with full audit trail."""
     if invoice.is_cancelled:
@@ -385,22 +569,40 @@ def mark_invoice_paid(invoice, user, payment_method=None, note=''):
     clean_note = (note or '').strip() or "Cobro confirmado en taquilla"
     details.append(f"Observación: {clean_note}")
 
+    actor_user = user if (user and getattr(user, 'is_authenticated', False)) else None
+    remaining_bs = invoice.residual_bs
+    if remaining_bs > Decimal('0.00'):
+        rate = invoice.exchange_rate_value if (invoice.exchange_rate_value and invoice.exchange_rate_value > 0) else Decimal('1.0000')
+        InvoicePayment.all_objects.create(
+            tenant=invoice.tenant,
+            invoice=invoice,
+            payment_method=invoice.payment_method,
+            bank_name='',
+            reference='',
+            payment_date=timezone.localdate(),
+            amount_bs=remaining_bs,
+            amount_usd=q2(remaining_bs / rate),
+            notes=clean_note,
+            create_by=actor_user,
+            write_by=actor_user,
+        )
+
     invoice.append_history('Registro de Pago Confirmado', user, details)
-    if user and getattr(user, 'is_authenticated', False):
-        invoice.write_by = user
+    if actor_user:
+        invoice.write_by = actor_user
     invoice.save()
 
     InvoiceAuditLog.all_objects.create(
         tenant=invoice.tenant,
         invoice=invoice,
         action='paid',
-        actor=user if (user and getattr(user, 'is_authenticated', False)) else None,
+        actor=actor_user,
         actor_name=_actor_label(user),
         reason=clean_note,
         changes_json=changes,
         summary=" | ".join(details),
-        create_by=user if (user and getattr(user, 'is_authenticated', False)) else None,
-        write_by=user if (user and getattr(user, 'is_authenticated', False)) else None,
+        create_by=actor_user,
+        write_by=actor_user,
     )
     return invoice
 
@@ -413,6 +615,8 @@ def cancel_invoice_with_audit(invoice, user, reason):
     """
     if invoice.is_cancelled:
         raise ValueError("Esta factura ya se encuentra anulada.")
+    if invoice.is_locked_by_route:
+        raise ValueError("No se puede anular una factura pagada en origen una vez que la guía fue asignada a una ruta.")
     clean_reason = (reason or '').strip()
     if not clean_reason:
         raise ValueError("Debes ingresar un motivo obligatorio para anular la factura.")

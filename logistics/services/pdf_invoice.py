@@ -102,9 +102,16 @@ def generate_invoice_pdf(invoice, tracking_url: str) -> bytes:
     rif_str = f"RIF: {tenant.rif}" if (tenant and tenant.rif) else "RIF: J-40819204-5"
     branch_str = f"Sucursal Emisora: {branch.name} ({branch.code})" if branch else "Sucursal Emisora: Agencia Principal"
     c.drawString(margin, height - 17 * mm, f"{rif_str}  •  {branch_str}")
-    if branch and branch.address:
-        c.setFont("Helvetica", 7.8)
-        c.drawString(margin, height - 22.5 * mm, f"Dirección: {branch.address[:76]}")
+    attended_by = invoice.create_by or shipment.create_by
+    attended_str = (
+        f"Atendido por: {attended_by.display_name} ({attended_by.worker_code or attended_by.username})"
+        if attended_by else ""
+    )
+    addr_line = f"Dirección: {branch.address[:55]}" if (branch and branch.address) else ""
+    sub_line = "  •  ".join([p for p in (addr_line, attended_str) if p])
+    if sub_line:
+        c.setFont("Helvetica", 7.5)
+        c.drawString(margin, height - 22.5 * mm, sub_line[:110])
 
     # Right Fiscal Document Badge inside Header
     box_w = 56 * mm
@@ -214,22 +221,25 @@ def generate_invoice_pdf(invoice, tracking_url: str) -> bytes:
     c.setFont("Helvetica-Bold", 7.8)
     c.drawString(rx + 3.5 * mm, y - 5.2 * mm, "DETALLE DE LA ENCOMIENDA")
 
-    ry = y - 12.2 * mm
+    ry = y - 12.0 * mm
     c.setFillColor(dark_text)
-    c.setFont("Helvetica-Bold", 8.2)
+    c.setFont("Helvetica-Bold", 7.8)
     origin_name = shipment.origin_branch.name if shipment.origin_branch else 'Oficina Origen'
     dest_name = shipment.destination_branch.name if shipment.destination_branch else 'Oficina Destino'
-    c.drawString(rx + 3.5 * mm, ry, f"{origin_name[:20]}  ->  {dest_name[:20]}")
-    ry -= 4.8 * mm
+    route_lines = _wrap_text(f"{origin_name} -> {dest_name}", 44)
+    for rline in route_lines[:2]:
+        c.drawString(rx + 3.5 * mm, ry, rline)
+        ry -= 3.8 * mm
+    ry -= 0.6 * mm
     c.setFont("Helvetica", 7.8)
     c.setFillColor(muted_text)
     c.drawString(rx + 3.5 * mm, ry, f"Remitente: {shipment.sender_name[:34]} ({shipment.sender_document or 'S/D'})")
-    ry -= 4.4 * mm
+    ry -= 4.2 * mm
     c.drawString(rx + 3.5 * mm, ry, f"Destinatario: {shipment.recipient_name[:32]} ({shipment.recipient_document or 'S/D'})")
-    ry -= 4.4 * mm
+    ry -= 4.2 * mm
     mod_str = "Cobro en Destino (COD)" if invoice.payment_modality == 'cod' else "Prepagado (Contado)"
     c.drawString(rx + 3.5 * mm, ry, f"Peso: {invoice.weight_kg:.2f} kg ({shipment.pieces_count} pza)  •  {mod_str}")
-    ry -= 4.4 * mm
+    ry -= 4.2 * mm
     c.drawString(rx + 3.5 * mm, ry, f"Método Pago: {invoice.get_payment_method_display()[:40]}")
 
     y -= (card_h + 7 * mm)

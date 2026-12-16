@@ -19,6 +19,7 @@ urlpatterns = [
     # Company Admin & Per-Branch Operational System
     path('mi-sucursal/', views.my_branch_redirect_view, name='my_branch'),
     path('branches/', views.branch_list_view, name='branch_list'),
+    path('branches/hierarchies/', views.branch_hierarchies_view, name='branch_hierarchies'),
     path('branches/affiliates/', views.branch_affiliates_view, name='branch_affiliates'),
     path('branches/new/', views.branch_create_view, name='branch_create'),
     path('branches/<int:pk>/edit/', views.branch_update_view, name='branch_edit'),
@@ -49,6 +50,8 @@ urlpatterns = [
     path('users/', views.user_list_view, name='user_list'),
     path('users/new/', views.user_create_view, name='user_create'),
     path('users/<int:pk>/edit/', views.user_update_view, name='user_edit'),
+    path('configuracion-funcionalidades/', views.functionality_config_list, name='functionality_config_list'),
+    path('users/api/<int:pk>/functionalities/', views.api_user_functionalities, name='api_user_functionalities'),
 
     # Dispatcher: Shipments & Dynamic Quote & PDF/QR Labels
     path('shipments/', views.shipment_list_view, name='shipment_list'),
@@ -58,6 +61,7 @@ urlpatterns = [
     path('shipments/<int:pk>/label.pdf', views.shipment_label_pdf_view, name='shipment_label_pdf'),
     path('api/shipments/quote/', views.api_quote_shipment, name='api_quote_shipment'),
     path('api/shipments/<int:pk>/status/', views.api_update_shipment_status, name='api_update_shipment_status'),
+    path('api/shipments/<int:pk>/scan-piece/', views.api_scan_shipment_piece_view, name='api_scan_shipment_piece'),
 
     # Fiscal Invoices (No-Delete, Annul with Reason, Edit with Full Audit Trail, PDF)
     path('invoices/', views.invoice_list_view, name='invoice_list'),
@@ -66,6 +70,9 @@ urlpatterns = [
     path('invoices/<int:pk>/pdf/', views.invoice_pdf_view, name='invoice_pdf'),
     path('invoices/<int:pk>/cancel/', views.invoice_cancel_view, name='invoice_cancel'),
     path('invoices/<int:pk>/pay/', views.invoice_pay_view, name='invoice_pay'),
+    path('invoices/<int:pk>/payment-info/', views.api_invoice_payment_info_view, name='api_invoice_payment_info'),
+    path('invoices/<int:pk>/process-payment/', views.api_process_invoice_payment_view, name='api_process_invoice_payment'),
+    path('invoices/payments/check-reference/', views.api_check_payment_reference_view, name='api_check_payment_reference'),
     path('invoices/<int:pk>/reissue/', views.invoice_reissue_view, name='invoice_reissue'),
 
     # Dispatcher: Multi-Stop Routes & OSRM TSP Optimization

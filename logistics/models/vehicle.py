@@ -22,6 +22,14 @@ class Vehicle(TenantScopedModel):
         ('maintenance', 'En Mantenimiento'),
     ]
 
+    vehicle_code = models.CharField(
+        max_length=32,
+        unique=True,
+        null=True,
+        blank=True,
+        db_index=True,
+        verbose_name="Código de Vehículo",
+    )
     plate = models.CharField(max_length=30, verbose_name="Placa / Matrícula")
     brand_model = models.CharField(max_length=120, verbose_name="Marca y Modelo")
     vehicle_type = models.CharField(
@@ -75,6 +83,23 @@ class Vehicle(TenantScopedModel):
             models.UniqueConstraint(fields=['tenant', 'plate'], name='unique_vehicle_plate_per_tenant')
         ]
 
+    @classmethod
+    def generate_unique_vehicle_code(cls, tenant=None):
+        prefix = (getattr(tenant, 'code_prefix', None) or 'URB').upper()
+        base = f"{prefix}-VEH-"
+        last_num = 0
+        existing = cls.all_objects.filter(vehicle_code__startswith=base).values_list('vehicle_code', flat=True)
+        for code in existing:
+            tail = (code or '').replace(base, '', 1)
+            if tail.isdigit():
+                last_num = max(last_num, int(tail))
+        seq = last_num + 1
+        while True:
+            candidate = f"{base}{seq:04d}"
+            if not cls.all_objects.filter(vehicle_code=candidate).exists():
+                return candidate
+            seq += 1
+
     @property
     def latitude(self):
         return self.current_location.y if self.current_location else None
@@ -88,6 +113,8 @@ class Vehicle(TenantScopedModel):
         self.save(update_fields=['current_location', 'write_date'])
 
     def save(self, *args, **kwargs):
+        if not self.vehicle_code:
+            self.vehicle_code = self.generate_unique_vehicle_code(self.tenant)
         if self.plate:
             self.plate = self.plate.strip().upper()
         self.max_capacity_kg = q2(self.max_capacity_kg)

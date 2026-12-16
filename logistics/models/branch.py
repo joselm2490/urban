@@ -44,7 +44,7 @@ class Branch(TenantScopedModel):
     ]
 
     name = models.CharField(max_length=150, verbose_name="Nombre de la Oficina / Sucursal")
-    code = models.CharField(max_length=30, verbose_name="Código de Agencia")
+    code = models.CharField(max_length=30, blank=True, verbose_name="Código de Agencia")
     branch_type = models.CharField(
         max_length=20,
         choices=BRANCH_TYPE_CHOICES,
@@ -135,6 +135,30 @@ class Branch(TenantScopedModel):
         constraints = [
             models.UniqueConstraint(fields=['tenant', 'code'], name='unique_branch_code_per_tenant')
         ]
+
+    @classmethod
+    def generate_unique_branch_code(cls, tenant=None):
+        prefix = (getattr(tenant, 'code_prefix', None) or 'URB').upper()
+        base = f"{prefix}-OFC-"
+        last_num = 0
+        existing = cls.all_objects.filter(code__startswith=base).values_list('code', flat=True)
+        for c in existing:
+            tail = (c or '').replace(base, '', 1)
+            if tail.isdigit():
+                last_num = max(last_num, int(tail))
+        seq = last_num + 1
+        while True:
+            candidate = f"{base}{seq:04d}"
+            if not cls.all_objects.filter(tenant=tenant, code=candidate).exists():
+                return candidate
+            seq += 1
+
+    def save(self, *args, **kwargs):
+        if not (self.code or '').strip():
+            self.code = self.generate_unique_branch_code(self.tenant)
+        else:
+            self.code = self.code.strip().upper()
+        super().save(*args, **kwargs)
 
     @property
     def latitude(self):

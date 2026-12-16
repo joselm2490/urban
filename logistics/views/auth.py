@@ -76,21 +76,21 @@ def _build_demo_branch_slides():
             'is_franchise': b.is_franchise,
             'badge': badge,
             'title': f"PRINCIPAL • {b.city}" if is_principal else b.city,
-            'admin_user': 'superadmin' if is_principal else None,
+            'admin_user': None,
             'managers': [
-                {'label': f"Gerente {i + 1}", 'username': u.username, 'name': u.display_name}
+                {'label': 'Gerente' if len(managers) == 1 else f"Gerente {i + 1}", 'username': u.username, 'name': u.display_name}
                 for i, u in enumerate(managers)
             ],
             'dispatchers': [
-                {'label': f"Taquilla {i + 1}", 'username': u.username, 'name': u.display_name}
+                {'label': 'Taquilla' if len(dispatchers) == 1 else f"Taquilla {i + 1}", 'username': u.username, 'name': u.display_name}
                 for i, u in enumerate(dispatchers)
             ],
             'warehouses': [
-                {'label': f"Depositario {i + 1}", 'username': u.username, 'name': u.display_name}
+                {'label': 'Depositario' if len(warehouses) == 1 else f"Depositario {i + 1}", 'username': u.username, 'name': u.display_name}
                 for i, u in enumerate(warehouses)
             ],
             'drivers': [
-                {'label': f"Repartidor {i + 1}", 'username': u.username, 'name': u.display_name}
+                {'label': 'Repartidor' if len(drivers) == 1 else f"Repartidor {i + 1}", 'username': u.username, 'name': u.display_name}
                 for i, u in enumerate(drivers)
             ],
         })

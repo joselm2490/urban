@@ -1,41 +1,183 @@
 {% extends "base.html" %}
-{% load logistics_tags %}
+{% load logistics_tags functionality_tags %}
 {% block title %}Guía {{ shipment.tracking_code }}{% endblock %}
 {% block page_title %}Guía {{ shipment.tracking_code }}{% endblock %}
 {% block page_subtitle %}{{ shipment.sender_name }} → {{ shipment.recipient_name }} • {{ shipment.distance_km }} km ({{ shipment.estimated_duration_min }} min){% endblock %}
 
 {% block header_actions %}
-{% if shipment.is_editable %}
+{% if shipment.is_editable and request.user|has_functionality:'edit_shipments' %}
 <a href="{% url 'logistics:shipment_edit' shipment.pk %}" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-semibold shadow">
   <span class="material-symbols-outlined text-lg">edit</span>Editar Paquete
 </a>
-{% else %}
+{% elif not shipment.is_editable %}
 <span class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-100 text-slate-500 text-xs font-bold" title="Un paquete fuera de su fase inicial (Registrado en Taquilla) no puede modificarse">
   <span class="material-symbols-outlined text-base">lock</span>Paquete Bloqueado
 </span>
 {% endif %}
-{% if active_invoice %}
+{% if active_invoice and request.user|has_functionality:'view_invoices' %}
 <a href="{% url 'logistics:invoice_pdf' active_invoice.pk %}" target="_blank" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow">
   <span class="material-symbols-outlined text-lg">receipt_long</span>Factura PDF
 </a>
 {% endif %}
+{% if request.user|has_functionality:'print_shipment_labels' %}
 <a href="{% url 'logistics:shipment_label_pdf' shipment.pk %}" target="_blank" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-white text-sm font-semibold shadow" style="background: var(--color-primary);">
   <span class="material-symbols-outlined text-lg">qr_code_2</span>Guía PDF + QR
 </a>
+{% endif %}
 <a href="{% url 'logistics:public_tracking_detail' shipment.tracking_code %}" target="_blank" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-sky-600 text-white text-sm font-semibold shadow hover:bg-sky-700">
   <span class="material-symbols-outlined text-lg">radar</span>Tracking
 </a>
 {% endblock %}
 
 {% block content %}
+{% if fsm_state and fsm_state.stages %}
+<div class="card-elevation p-5 mb-6 space-y-4">
+  <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
+    <div>
+      <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Diagrama de Workflow &amp; Máquina de Estados (FSM)</div>
+      <h3 class="font-extrabold text-slate-900 text-sm mt-0.5">
+        Custodia Actual: <span class="text-sky-700">{{ fsm_state.custodian_label }}</span>
+      </h3>
+    </div>
+    <div class="flex items-center gap-2">
+      {% if fsm_state.cod_blocked %}
+      <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-rose-50 border border-rose-200 text-[11px] font-bold text-rose-800">
+        <span class="material-symbols-outlined text-sm">lock</span>Candado COD: Factura pendiente de pago
+      </span>
+      {% endif %}
+      <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-100 border border-slate-200 text-[11px] font-bold text-slate-700">
+        <span class="material-symbols-outlined text-sm text-sky-600">verified_user</span>
+        Solo la oficina en custodia puede avanzar el estado
+      </span>
+    </div>
+  </div>
+  <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+    {% for st in fsm_state.stages %}
+    <div class="rounded-xl border p-3.5 space-y-2 {% if st.state == 'active' %}border-emerald-300 bg-emerald-50/50{% elif st.state == 'incoming' %}border-amber-300 bg-amber-50/50{% elif st.state == 'done' %}border-sky-200 bg-sky-50/30{% else %}border-slate-200 bg-slate-50{% endif %}">
+      <div class="flex items-center justify-between gap-2">
+        <span class="text-xs font-extrabold text-slate-900">{{ st.title }}</span>
+        <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-white border border-slate-200 text-slate-600">{{ st.code }}</span>
+      </div>
+      <div class="flex items-center justify-between gap-2">
+        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold {% if st.state == 'active' %}bg-emerald-100 text-emerald-800{% elif st.state == 'incoming' %}bg-amber-100 text-amber-800{% elif st.state == 'done' %}bg-sky-100 text-sky-800{% else %}bg-slate-200 text-slate-600{% endif %}">
+          <span class="material-symbols-outlined text-[12px]">{% if st.state == 'active' %}check_circle{% elif st.state == 'incoming' %}hourglass_top{% elif st.state == 'done' %}task_alt{% else %}lock{% endif %}</span>
+          {{ st.badge }}
+        </span>
+        {% if st.is_user_branch %}
+        <span class="text-[10px] font-bold text-sky-700">Tu sucursal</span>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
 <div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
   <div class="xl:col-span-7 space-y-6">
     <div class="card-elevation overflow-hidden">
       <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
-        <span class="font-bold text-slate-900 text-sm">Ruta Geoespacial (OSRM + PostGIS)</span>
+        <span class="font-bold text-slate-900 text-sm">Mapa del Recorrido</span>
         <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full border {{ shipment.status|status_badge }}">{{ shipment.get_status_display }}</span>
       </div>
       <div id="shipment-detail-map" class="w-full" style="height: 360px; min-height: 360px;"></div>
+    </div>
+
+    <div class="card-elevation p-5 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+        <h3 class="font-bold text-slate-900 flex items-center gap-1.5">
+          <span class="material-symbols-outlined text-sky-600">hub</span>
+          Ruta de Relevo y Cadena de Custodia
+        </h3>
+        {% if relay_plan and relay_plan.total_legs > 1 %}
+        <span class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200">
+          Relevo en {{ relay_plan.total_legs }} tramos
+        </span>
+        {% endif %}
+      </div>
+
+      {% if relay_plan and relay_plan.legs %}
+      <div class="space-y-2">
+        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Ruta Planificada (Hub &amp; Spoke)</div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          {% for rl in relay_plan.legs %}
+          <div class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs">
+            <div class="flex items-center justify-between font-bold text-slate-800">
+              <span>Tramo #{{ rl.leg_number }}</span>
+              <span class="font-mono text-[11px] text-slate-500">{{ rl.distance_km }} km</span>
+            </div>
+            <div class="mt-1 font-semibold text-slate-900">{{ rl.from_name }} → {{ rl.to_name }}</div>
+            <div class="text-[11px] text-sky-700 mt-0.5">{{ rl.role_label }}</div>
+          </div>
+          {% endfor %}
+        </div>
+        {% if relay_plan.summary %}
+        <p class="text-[11px] text-slate-500">{{ relay_plan.summary }}</p>
+        {% endif %}
+      </div>
+      {% endif %}
+
+      <div class="space-y-2">
+        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Custodia Ejecutada por Tramo</div>
+        {% if legs %}
+        <div class="space-y-2.5">
+          {% for leg in legs %}
+          <div class="rounded-xl border border-slate-200 p-3 text-xs space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="font-bold text-slate-900">
+                {% if leg.trip_code %}<span class="font-mono text-[11px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 mr-1">{{ leg.trip_code }}</span>{% endif %}
+                Tramo #{{ leg.leg_number }}: {{ leg.from_branch.name }} → {{ leg.to_branch.name }}
+                {% if leg.manifest %}<span class="font-mono text-[11px] text-sky-700">({{ leg.manifest.code }})</span>{% endif %}
+              </div>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border {{ leg.status|status_badge }}">{{ leg.get_status_display }}</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px] text-slate-600 pt-1">
+              <div class="rounded-lg bg-slate-50 p-2">
+                <span class="text-slate-400 block">Salida • {{ leg.from_branch.code }}</span>
+                <strong>{{ leg.dispatched_by.display_name|default:"—" }}</strong>
+                {% if leg.dispatched_by %}
+                <div class="text-[10px] text-slate-500">
+                  <span class="font-mono font-semibold text-sky-700">{{ leg.dispatched_by.worker_code|default:"—" }}</span> • {{ leg.dispatched_by.role_display }}
+                </div>
+                {% endif %}
+                {% if leg.dispatched_at %}<div class="text-[10px] text-slate-400">{{ leg.dispatched_at|date:"d/m/Y H:i" }}</div>{% endif %}
+              </div>
+              <div class="rounded-lg bg-slate-50 p-2">
+                <span class="text-slate-400 block">Conductor en Tramo</span>
+                <strong>{{ leg.driver.display_name|default:"Sin asignar" }}</strong>
+                {% if leg.driver %}
+                <div class="text-[10px] text-slate-500">
+                  <span class="font-mono font-semibold text-sky-700">{{ leg.driver.worker_code|default:"—" }}</span> • {{ leg.driver.role_display }}
+                </div>
+                {% endif %}
+                {% if leg.vehicle %}
+                <div class="text-[10px] text-slate-500 font-mono">
+                  {{ leg.vehicle.vehicle_code|default:"" }}{% if leg.vehicle.vehicle_code %} • {% endif %}{{ leg.vehicle.plate }}
+                </div>
+                {% endif %}
+                <div class="{% if leg.driver_loaded_confirmed %}text-emerald-700 font-semibold{% else %}text-amber-700{% endif %}">
+                  {% if leg.driver_loaded_confirmed %}Carga confirmada{% else %}Pendiente revisión{% endif %}
+                </div>
+              </div>
+              <div class="rounded-lg bg-slate-50 p-2">
+                <span class="text-slate-400 block">Llegada • {{ leg.to_branch.code }}</span>
+                <strong>{{ leg.received_by.display_name|default:"Pendiente" }}</strong>
+                {% if leg.received_by %}
+                <div class="text-[10px] text-slate-500">
+                  <span class="font-mono font-semibold text-sky-700">{{ leg.received_by.worker_code|default:"—" }}</span> • {{ leg.received_by.role_display }}
+                </div>
+                {% endif %}
+                {% if leg.received_at %}<div class="text-[10px] text-slate-400">{{ leg.received_at|date:"d/m/Y H:i" }}</div>{% endif %}
+                {% if leg.condition_status != 'pending' %}<div class="text-[10px] text-slate-600">{{ leg.get_condition_status_display }}</div>{% endif %}
+              </div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <p class="text-xs text-slate-500">Aún no se han generado manifiestos de custodia por tramos para este envío.</p>
+        {% endif %}
+      </div>
     </div>
 
     <div class="card-elevation p-5">
@@ -43,10 +185,27 @@
       <div class="space-y-3 border-l-2 border-slate-200 pl-4">
         {% for ev in events %}
         <div class="relative">
-          <span class="w-2.5 h-2.5 rounded-full bg-primary absolute -left-[21px] top-1.5"></span>
+          <span class="w-2.5 h-2.5 rounded-full {% if ev.status == 'at_relay_branch' %}bg-violet-600{% else %}bg-primary{% endif %} absolute -left-[21px] top-1.5"></span>
           <div class="text-sm font-bold text-slate-900">{{ ev.title }}</div>
           <div class="text-xs text-slate-600">{{ ev.description }}</div>
-          <div class="text-[11px] text-slate-400 mt-0.5">{{ ev.create_date|date:"d/m/Y H:i" }} • {{ ev.location_label }}</div>
+          <div class="text-[11px] text-slate-400 mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+            <span>{{ ev.create_date|date:"d/m/Y H:i" }}</span>
+            <span>• {{ ev.location_label }}</span>
+            {% if ev.create_by %}
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-medium">
+              Responsable: <strong>{{ ev.create_by.display_name }}</strong>
+              {% if ev.create_by.worker_code %}<span class="font-mono text-sky-700">({{ ev.create_by.worker_code }})</span>{% endif %}
+              • {{ ev.actor_function_label }}
+            </span>
+            {% endif %}
+            {% if ev.vehicle %}
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-indigo-50 border border-indigo-200/80 text-indigo-900 font-medium">
+              <span class="material-symbols-outlined text-[13px] text-indigo-700">local_shipping</span>
+              Vehículo: <strong class="font-mono text-indigo-800">{{ ev.vehicle.vehicle_code|default:ev.vehicle.plate }}</strong>
+              <span class="text-indigo-700/80">({{ ev.vehicle.plate }})</span>
+            </span>
+            {% endif %}
+          </div>
         </div>
         {% endfor %}
       </div>
@@ -80,6 +239,22 @@
         <span>Atención: {{ missing_pieces_count }} pieza(s) reportada(s) como extraviada(s) / faltante(s) en depósito.</span>
       </div>
       {% endif %}
+      {% if fsm_state.scan_action %}
+      <div class="rounded-xl bg-sky-50 border border-sky-200 p-3 space-y-2">
+        <div class="flex items-center justify-between text-xs">
+          <span class="font-bold text-sky-900">
+            {% if fsm_state.scan_action == 'load' %}Escaneo de Carga a Unidad{% elif fsm_state.scan_action == 'receive' %}Escaneo de Recepción en Depósito{% else %}Escaneo Final para Retiro{% endif %}
+          </span>
+          <span id="fsm-scan-counter" class="font-mono font-extrabold text-sky-800">{{ fsm_state.scanned_count }}/{{ fsm_state.total_pieces }}</span>
+        </div>
+        <div class="flex gap-2">
+          <input type="text" id="fsm-piece-scan-input" placeholder="Escanear código QR (ej: {{ shipment.tracking_code }}-P1)" class="font-mono text-xs uppercase" />
+          <button type="button" onclick="scanShipmentPiece()" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shrink-0 cursor-pointer">
+            Escanear
+          </button>
+        </div>
+      </div>
+      {% endif %}
       <div class="divide-y divide-slate-100">
         {% for p in pieces %}
         <div class="py-2.5 flex items-center justify-between gap-2 text-xs">
@@ -98,9 +273,17 @@
             </div>
             {% endif %}
           </div>
-          <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full border shrink-0 {{ p.status|status_badge }}">
-            {{ p.get_status_display }}
-          </span>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full border {{ p.status|status_badge }}">
+              {{ p.get_status_display }}
+            </span>
+            {% if fsm_state.scan_action %}
+            <button type="button" onclick="scanShipmentPiece('{{ p.piece_code|escapejs }}')"
+              class="px-2 py-0.5 rounded-lg bg-slate-900 hover:bg-slate-700 text-white text-[10px] font-bold cursor-pointer">
+              Confirmar
+            </button>
+            {% endif %}
+          </div>
         </div>
         {% endfor %}
       </div>
@@ -108,6 +291,7 @@
     {% endif %}
 
     <!-- Fiscal Invoice Card -->
+    {% if request.user|has_functionality:'view_invoices' %}
     <div class="card-elevation p-5 space-y-3">
       <div class="flex items-center justify-between border-b border-slate-100 pb-2">
         <h3 class="font-bold text-slate-900 flex items-center gap-1.5">
@@ -149,6 +333,7 @@
       <p class="text-xs text-slate-500">Este envío aún no tiene factura emitida.</p>
       {% endif %}
     </div>
+    {% endif %}
     <div class="card-elevation p-5 space-y-3">
       <h3 class="font-bold text-slate-900 border-b border-slate-100 pb-2">Resumen del Envío</h3>
       <div class="grid grid-cols-2 gap-3 text-sm">
@@ -175,9 +360,41 @@
         <div><strong>Origen:</strong> {{ shipment.origin_address }}</div>
         <div><strong>Destino:</strong> {{ shipment.destination_address }}</div>
         <div><strong>Contenido:</strong> {{ shipment.description }}</div>
+        <div class="pt-1.5 border-t border-slate-100 mt-1.5 space-y-1">
+          <div>
+            <strong>Atendido / Registrado por:</strong>
+            {% if shipment.create_by %}
+              {{ shipment.create_by.display_name }}
+              {% if shipment.create_by.worker_code %}<span class="font-mono text-sky-700">({{ shipment.create_by.worker_code }})</span>{% endif %}
+              • {{ shipment.create_by.role_display }}
+            {% else %}
+              Taquilla
+            {% endif %}
+            <span class="text-slate-400">({{ shipment.create_date|date:"d/m/Y H:i" }})</span>
+          </div>
+          {% if shipment.status == 'delivered' %}
+          <div>
+            <strong>Entrega al receptor procesada por:</strong>
+            {% if shipment.delivered_by %}
+              {{ shipment.delivered_by.display_name }}
+              {% if shipment.delivered_by.worker_code %}<span class="font-mono text-emerald-700">({{ shipment.delivered_by.worker_code }})</span>{% endif %}
+              • {{ shipment.delivered_by.role_display }}
+            {% else %}
+              Taquilla / Reparto
+            {% endif %}
+            {% if shipment.received_by_name %} • <strong>Recibió:</strong> {{ shipment.received_by_name }}{% endif %}
+            {% if shipment.third_party_pickup %}
+              <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-200 ml-1">
+                Tercero autorizado{% if shipment.authorized_person_document %} • {{ shipment.authorized_person_document }}{% endif %}
+              </span>
+            {% endif %}
+            {% if shipment.delivered_at %}<span class="text-slate-400">({{ shipment.delivered_at|date:"d/m/Y H:i" }})</span>{% endif %}
+          </div>
+          {% endif %}
+        </div>
       </div>
 
-      {% if shipment.signature_data or shipment.proof_photo %}
+      {% if shipment.signature_data or shipment.proof_photo or shipment.authorization_photo %}
       <div class="pt-3 border-t border-slate-100">
         <div class="text-xs font-bold text-emerald-700 mb-2">Prueba de Entrega (PoD) — Recibido por {{ shipment.received_by_name }}</div>
         <div class="flex flex-wrap gap-3">
@@ -185,60 +402,193 @@
           <img src="{{ shipment.signature_data }}" alt="Firma digital" class="h-24 border rounded-lg bg-slate-50 p-1" />
           {% endif %}
           {% if shipment.proof_photo %}
-          <img src="{{ shipment.proof_photo.url }}" alt="Foto entrega" class="h-24 rounded-lg object-cover border" />
+          <a href="{{ shipment.proof_photo.url }}" target="_blank" class="block">
+            <img src="{{ shipment.proof_photo.url }}" alt="Foto entrega" class="h-24 rounded-lg object-cover border hover:opacity-90" />
+          </a>
+          {% endif %}
+          {% if shipment.authorization_photo %}
+          <a href="{{ shipment.authorization_photo.url }}" target="_blank" class="inline-flex flex-col gap-1 p-2 rounded-xl bg-amber-50 border border-amber-200 hover:bg-amber-100 transition">
+            <span class="text-[11px] font-bold text-amber-900 flex items-center gap-1">
+              <span class="material-symbols-outlined text-sm">badge</span>
+              Autorización + Fotocopia C.I. (Ver completa)
+            </span>
+            <img src="{{ shipment.authorization_photo.url }}" alt="Autorización y fotocopia de cédula" class="h-28 rounded-lg object-cover border border-amber-200 bg-white" />
+          </a>
           {% endif %}
         </div>
       </div>
       {% endif %}
     </div>
 
-    <div class="card-elevation p-5 space-y-3">
-      <h3 class="font-bold text-slate-900 border-b border-slate-100 pb-2">Actualizar Estado / Despacho</h3>
-      <form id="status-update-form" class="space-y-3">
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Estado</label>
-          <select id="upd-status">
-            {% for code, label in status_choices %}
-            <option value="{{ code }}" {% if shipment.status == code %}selected{% endif %}>{{ label }}</option>
+    {% if shipment.recipient_notified_at or can_deliver_counter or shipment.status == 'at_destination_branch' %}
+    <div class="card-elevation p-5 space-y-3 border-l-4 border-sky-500">
+      <div class="flex items-center justify-between flex-wrap gap-2">
+        <h3 class="font-bold text-slate-900 flex items-center gap-1.5 text-sm">
+          <span class="material-symbols-outlined text-sky-600">notifications_active</span>
+          Notificación y Retiro en Taquilla
+        </h3>
+        {% if shipment.recipient_notified_at %}
+        <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-sky-50 text-sky-800 border border-sky-200">
+          Receptor notificado • {{ shipment.recipient_notified_at|date:"d/m/Y H:i" }}
+        </span>
+        {% endif %}
+      </div>
+      {% if shipment.recipient_notification_note %}
+      <p class="text-xs text-slate-600">{{ shipment.recipient_notification_note }}</p>
+      {% elif shipment.status == 'at_destination_branch' %}
+      <p class="text-xs text-slate-600">Paquete en oficina destino esperando retiro del titular con su Cédula/RIF y número de guía.</p>
+      {% endif %}
+
+      {% if shipment.status == 'at_destination_branch' and fsm_state.cod_blocked %}
+      <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="material-symbols-outlined text-amber-600 text-base">payments</span>
+          <span><strong>Candado COD (Cobro en Destino):</strong> Debe liquidarse la factura pendiente en caja antes de entregar el paquete.</span>
+        </div>
+        {% if active_invoice %}
+        <a href="{% url 'logistics:invoice_detail' active_invoice.pk %}" class="px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold shrink-0">Ir a Factura</a>
+        {% endif %}
+      </div>
+      {% endif %}
+
+      {% if can_deliver_counter %}
+      <form method="post" action="{% url 'logistics:branch_deliver_shipment' shipment.destination_branch_id shipment.pk %}" enctype="multipart/form-data" class="space-y-3 pt-2 border-t border-slate-100">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ request.path }}" />
+        {% if pieces %}
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold text-slate-800">Verificación Física de Piezas ({{ pieces|length }}) *</span>
+            <span class="text-[11px] text-slate-500">Confirma todas las piezas entregadas al receptor</span>
+          </div>
+          <div class="flex gap-2">
+            <input type="text" id="counter-piece-scan-input" placeholder="Escanear código (ej: {{ shipment.tracking_code }}-P1) y Enter..." class="!py-1.5 !text-xs font-mono uppercase flex-1" />
+            <button type="button" onclick="confirmCounterPieceScan()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold cursor-pointer">Confirmar</button>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            {% for p in pieces %}
+            {% if p.status != 'missing' and p.status != 'damaged_rejected' %}
+            <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-mono cursor-pointer {% if p.status == 'delivered' %}bg-emerald-50 border-emerald-200 text-emerald-800{% else %}bg-white border-slate-200 text-slate-800 hover:border-emerald-400{% endif %}">
+              <input type="checkbox" name="piece_ids" value="{{ p.id }}" data-piece-code="{{ p.piece_code|upper }}" class="counter-piece-cb rounded text-emerald-600" {% if p.status == 'delivered' %}checked disabled{% endif %} />
+              <span>{{ p.piece_code }}</span>
+              <span class="text-[10px] text-slate-500">({{ p.weight_kg }} kg)</span>
+            </label>
+            {% endif %}
             {% endfor %}
-          </select>
-        </div>
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Repartidor</label>
-            <select id="upd-driver">
-              <option value="">Sin cambios</option>
-              {% for d in drivers %}
-              <option value="{{ d.id }}" {% if shipment.assigned_driver_id == d.id %}selected{% endif %}>{{ d.display_name }}</option>
-              {% endfor %}
-            </select>
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Vehículo</label>
-            <select id="upd-vehicle">
-              <option value="">Sin cambios</option>
-              {% for v in vehicles %}
-              <option value="{{ v.id }}" {% if shipment.assigned_vehicle_id == v.id %}selected{% endif %}>{{ v.plate }}</option>
-              {% endfor %}
-            </select>
           </div>
         </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Nota operativa</label>
-          <input type="text" id="upd-note" placeholder="Ej: Despachado desde centro de acopio..." />
+        {% endif %}
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Número de Orden / Guía *</label>
+            <input type="text" name="verify_tracking_code" required readonly value="{{ shipment.tracking_code }}" class="uppercase font-mono !bg-slate-100 !text-slate-600 cursor-not-allowed" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Cédula / RIF del Receptor *</label>
+            <input type="text" name="verify_recipient_document" {% if shipment.recipient_document %}required readonly class="font-mono !bg-slate-100 !text-slate-600 cursor-not-allowed"{% else %}class="font-mono"{% endif %} value="{{ shipment.recipient_document|default:'' }}" placeholder="C.I./RIF" />
+          </div>
         </div>
-        <button type="submit" class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm">Guardar Actualización</button>
+        <label class="flex items-start gap-2 p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-950 cursor-pointer">
+          <input type="checkbox" name="third_party_pickup" value="1" id="sd-third-party-cb" onchange="toggleDetailThirdParty()" class="mt-0.5 rounded text-amber-600" />
+          <span><strong>Retiro por tercero autorizado</strong> — Solo si presenta autorización firmada y fotocopia de la cédula del titular.</span>
+        </label>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label id="sd-name-label" class="block text-xs font-semibold text-slate-700 mb-1">Nombre completo de quien retira *</label>
+            <input type="text" name="received_by_name" id="sd-input-name" data-titular="{{ shipment.recipient_name }}" required readonly value="{{ shipment.recipient_name }}" class="!bg-slate-100 !text-slate-600 cursor-not-allowed" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Observación (Opcional)</label>
+            <input type="text" name="note" placeholder="Ej: Retirado por titular en mostrador..." />
+          </div>
+        </div>
+        <div id="sd-third-party-fields" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-2.5 p-3 rounded-xl bg-amber-50/60 border border-amber-200">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Cédula del Tercero Autorizado *</label>
+            <div class="flex gap-2">
+              <select name="authorized_person_doc_prefix" id="sd-auth-doc-prefix" class="!w-20 font-mono font-bold">
+                <option value="V">V-</option>
+                <option value="E">E-</option>
+              </select>
+              <input type="text" name="authorized_person_doc_number" id="sd-auth-doc" inputmode="numeric" minlength="6" maxlength="9" pattern="[0-9]{6,9}" oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,9)" placeholder="Ej: 12345678" class="font-mono flex-1" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Foto de Autorización + Fotocopia Cédula *</label>
+            <input type="file" name="authorization_photo" id="sd-auth-photo" accept="image/*" capture="environment" class="text-xs w-full file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-amber-600 file:text-white hover:file:bg-amber-700" />
+          </div>
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow cursor-pointer">
+          Validar Identidad, Piezas y Entregar en Taquilla
+        </button>
       </form>
+      <script>
+        function toggleDetailThirdParty() {
+          const cb = document.getElementById('sd-third-party-cb');
+          const nameInp = document.getElementById('sd-input-name');
+          const nameLbl = document.getElementById('sd-name-label');
+          const box = document.getElementById('sd-third-party-fields');
+          const docInp = document.getElementById('sd-auth-doc');
+          const photoInp = document.getElementById('sd-auth-photo');
+          const titular = nameInp.getAttribute('data-titular') || '';
+          if (cb && cb.checked) {
+            box.classList.remove('hidden');
+            docInp.required = true;
+            photoInp.required = true;
+            nameInp.readOnly = false;
+            nameInp.value = '';
+            nameInp.placeholder = 'Nombre completo del tercero autorizado';
+            nameInp.classList.remove('!bg-slate-100', '!text-slate-600', 'cursor-not-allowed');
+            nameLbl.textContent = 'Nombre completo del tercero autorizado *';
+          } else {
+            box.classList.add('hidden');
+            docInp.required = false;
+            photoInp.required = false;
+            docInp.value = '';
+            photoInp.value = '';
+            nameInp.readOnly = true;
+            nameInp.value = titular;
+            nameInp.classList.add('!bg-slate-100', '!text-slate-600', 'cursor-not-allowed');
+            nameLbl.textContent = 'Nombre completo de quien retira *';
+          }
+        }
+        function confirmCounterPieceScan() {
+          const inp = document.getElementById('counter-piece-scan-input');
+          if (!inp) return;
+          const code = (inp.value || '').trim().toUpperCase();
+          if (!code) return;
+          const cb = document.querySelector(`.counter-piece-cb[data-piece-code="${CSS.escape(code)}"]`);
+          if (cb) {
+            cb.checked = true;
+            inp.value = '';
+            inp.focus();
+          } else {
+            inp.classList.add('border-rose-500');
+            setTimeout(() => inp.classList.remove('border-rose-500'), 1200);
+          }
+        }
+        document.getElementById('counter-piece-scan-input')?.addEventListener('keydown', function(e) {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            confirmCounterPieceScan();
+          }
+        });
+      </script>
+      {% endif %}
     </div>
+    {% endif %}
+
   </div>
 </div>
 {{ route_coords|json_script:"shipment-route-coords" }}
+{{ relay_points_json|json_script:"shipment-relay-points" }}
 {% endblock %}
 
 {% block extra_js %}
 <script>
 (function() {
   const coords = JSON.parse(document.getElementById('shipment-route-coords').textContent || '[]');
+  const relayPoints = JSON.parse(document.getElementById('shipment-relay-points').textContent || '[]');
   const map = UrbanMap.createMap('shipment-detail-map', {
     center: [Number("{{ shipment.origin_lng|default:-66.879|stringformat:'.6f' }}"), Number("{{ shipment.origin_lat|default:10.488|stringformat:'.6f' }}")],
     zoom: 13.5,
@@ -261,24 +611,42 @@
       .setPopup(new maplibregl.Popup({ offset: 18 }).setHTML('<strong>Destino</strong>'))
       .addTo(map);
   }
-
-  document.getElementById('status-update-form').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const res = await fetch("{% url 'logistics:api_update_shipment_status' shipment.pk %}", {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': UrbanUI.getCsrfToken() },
-      body: JSON.stringify({
-        status: document.getElementById('upd-status').value,
-        driver_id: document.getElementById('upd-driver').value || null,
-        vehicle_id: document.getElementById('upd-vehicle').value || null,
-        note: document.getElementById('upd-note').value,
-      }),
-    });
-    const data = await res.json();
-    showResultModal(data.success ? 'Estado Actualizado' : 'Error', data.message || data.error, data.success, () => {
-      if (data.success) window.location.reload();
-    });
+  relayPoints.forEach((rp) => {
+    if (rp.lat == null || rp.lng == null) return;
+    const pillLabel = `Relevo${relayPoints.length > 1 ? ` #${rp.index}` : ''}: ${rp.city || rp.name}`;
+    new maplibregl.Marker({ element: UrbanMap.makeRideryPin(pillLabel, '#7c3aed', false) })
+      .setLngLat([Number(rp.lng), Number(rp.lat)])
+      .setPopup(
+        new maplibregl.Popup({ offset: 18 }).setHTML(
+          `<span style="display:inline-block;padding:1px 6px;border-radius:999px;background:#ede9fe;color:#5b21b6;font-size:10px;font-weight:700;margin-bottom:4px;">PUNTO DE RELEVO #${rp.index || 1}</span><br><strong>${rp.name} (${rp.code})</strong><br>${rp.address || rp.city || ''}`
+        )
+      )
+      .addTo(map);
   });
 })();
+
+async function scanShipmentPiece(explicitCode) {
+  const input = document.getElementById('fsm-piece-scan-input');
+  const code = (explicitCode || (input ? input.value : '') || '').trim();
+  if (!code) return;
+  const res = await fetch("{% url 'logistics:api_scan_shipment_piece' shipment.pk %}", {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-CSRFToken': UrbanUI.getCsrfToken() },
+    body: JSON.stringify({
+      piece_code: code,
+      action: "{{ fsm_state.scan_action|default:'receive' }}",
+    }),
+  });
+  const data = await res.json();
+  if (typeof showResultModal === 'function') {
+    showResultModal(data.success ? 'Pieza Verificada' : 'Candado FSM', data.message || data.error, data.success, () => {
+      if (data.success) window.location.reload();
+    });
+  } else if (data.success) {
+    window.location.reload();
+  } else {
+    alert(data.error || 'Error al escanear pieza');
+  }
+}
 </script>
 {% endblock %}

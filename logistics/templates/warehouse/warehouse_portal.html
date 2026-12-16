@@ -61,8 +61,22 @@ Control físico de mercancía, acta de estado a la llegada y cadena de custodia 
     {% endif %}
   </div>
 
-  <!-- 5 Operational Tabs -->
-  <div class="grid grid-cols-2 lg:grid-cols-5 gap-3.5">
+  <!-- 6 Operational Tabs -->
+  <div class="grid grid-cols-2 lg:grid-cols-6 gap-3.5">
+    <a
+      href="?tab=in_office"
+      class="rounded-2xl p-4 border transition shadow-sm {% if active_tab == 'in_office' %}bg-teal-50 border-teal-400 ring-2 ring-teal-200{% else %}bg-white border-slate-200 hover:border-teal-300{% endif %}"
+    >
+      <div class="flex items-center justify-between">
+        <span class="text-[11px] font-extrabold uppercase text-slate-500">En Oficina (Todos)</span>
+        <span class="material-symbols-outlined text-xl text-teal-600">warehouse</span>
+      </div>
+      <div class="text-2xl font-black text-slate-900 mt-1">{{ in_office_shipments|length }}</div>
+      <div class="text-[11px] text-teal-700 font-semibold mt-0.5">
+        Físicamente en {{ branch.code }}
+      </div>
+    </a>
+
     <a
       href="?tab=incoming"
       class="rounded-2xl p-4 border transition shadow-sm {% if active_tab == 'incoming' %}bg-amber-50 border-amber-400 ring-2 ring-amber-200{% else %}bg-white border-slate-200 hover:border-amber-300{% endif %}"
@@ -71,7 +85,7 @@ Control físico de mercancía, acta de estado a la llegada y cadena de custodia 
         <span class="text-[11px] font-extrabold uppercase text-slate-500">Por Recibir / Revisar</span>
         <span class="material-symbols-outlined text-xl text-amber-600">fact_check</span>
       </div>
-      <div class="text-2xl font-black text-slate-900 mt-1">{{ incoming_shipments|length }}</div>
+      <div class="text-2xl font-black text-slate-900 mt-1">{{ incoming_total_count|default:0 }}</div>
       <div class="text-[11px] text-amber-700 font-semibold mt-0.5">
         {{ incoming_manifests|length }} manifiesto(s) • {{ dock_arrived_count }} en andén
       </div>
@@ -198,31 +212,191 @@ Control físico de mercancía, acta de estado a la llegada y cadena de custodia 
   </form>
 
   <!-- TAB 1: INCOMING PACKAGES & MANIFESTS TO INSPECT -->
+  {% if active_tab == 'in_office' %}
+  <div class="card-elevation overflow-hidden">
+    <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-teal-50/40">
+      <div>
+        <h3 class="font-bold text-slate-900 text-sm flex items-center gap-2">
+          <span class="material-symbols-outlined text-teal-600">warehouse</span>
+          Paquetes Físicamente en {{ branch.name }} ({{ branch.code }})
+        </h3>
+        <p class="text-xs text-slate-500 mt-0.5">
+          Incluye guías recién generadas en taquilla (sin ruta asignada), en custodia de relevo y listas para retiro.
+        </p>
+      </div>
+      <span class="text-xs font-extrabold px-2.5 py-1 rounded-full bg-teal-100 text-teal-900">
+        {{ in_office_shipments|length }} paquete(s)
+      </span>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm text-left">
+        <thead class="bg-slate-50 text-xs uppercase text-slate-500">
+          <tr>
+            <th class="px-5 py-3">Guía</th>
+            <th class="px-4 py-3">Origen → Destino</th>
+            <th class="px-4 py-3">Piezas</th>
+            <th class="px-4 py-3">Próximo Tramo Sugerido</th>
+            <th class="px-4 py-3">Estado</th>
+            <th class="px-4 py-3 text-right">Acciones</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          {% for s in in_office_shipments %}
+          <tr class="hover:bg-slate-50">
+            <td class="px-5 py-3.5">
+              <a href="{% url 'logistics:shipment_detail' s.pk %}" class="font-extrabold text-sky-700 hover:underline font-mono">{{ s.tracking_code }}</a>
+              <div class="text-xs text-slate-500">{{ s.sender_name }} → {{ s.recipient_name }}</div>
+            </td>
+            <td class="px-4 py-3.5 text-xs">
+              <div class="font-semibold text-slate-800">{{ s.origin_branch.code|default:"Origen" }} → {{ s.destination_branch.code|default:"Destino" }}</div>
+              <div class="text-slate-500">{{ s.destination_branch.name|default:s.destination_address }}</div>
+            </td>
+            <td class="px-4 py-3.5 text-xs">
+              <div class="font-bold text-slate-800">{{ s.pieces_count }} pza(s) • {{ s.weight_kg }} kg</div>
+              <div class="flex flex-wrap gap-1 mt-1">
+                {% for p in s.pieces.all %}
+                <span class="px-1.5 py-0.5 rounded border text-[10px] font-mono {{ p.status|status_badge }}">{{ p.piece_code }}</span>
+                {% endfor %}
+              </div>
+            </td>
+            <td class="px-4 py-3.5 text-xs">
+              {% if s.recommended_next_hop %}
+              <span class="font-bold text-sky-800">{{ s.recommended_next_hop.name }} ({{ s.recommended_next_hop.code }})</span>
+              {% else %}
+              <span class="text-slate-400">En destino final</span>
+              {% endif %}
+            </td>
+            <td class="px-4 py-3.5">
+              <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full border {{ s.status|status_badge }}">{{ s.get_status_display }}</span>
+            </td>
+            <td class="px-4 py-3.5 text-right whitespace-nowrap space-x-1.5">
+              <a href="{% url 'logistics:shipment_detail' s.pk %}" class="px-2.5 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold">Ver / Escanear</a>
+              <a href="{% url 'logistics:shipment_label_pdf' s.pk %}" target="_blank" class="px-2 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700">Guía</a>
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="6" class="p-8 text-center text-slate-400">No hay paquetes físicamente en {{ branch.name }}.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% endif %}
+
   {% if active_tab == 'incoming' %}
+  <div class="card-elevation p-4 border border-amber-200 bg-amber-50/40 space-y-2">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div class="text-xs font-extrabold text-amber-950 flex items-center gap-1.5">
+        <span class="material-symbols-outlined text-base text-amber-600">qr_code_scanner</span>
+        Escaneo Continuo de Piezas Entrantes (sin salir de Depósito)
+      </div>
+      <span class="text-[11px] text-amber-800">Pistolea o escribe el código de pieza (ej: EXP-00001-P1) y pulsa Enter</span>
+    </div>
+    <div class="flex gap-2">
+      <input type="text" id="wh-incoming-scan-input" placeholder="Escanear código de pieza (ej: EXP-00001-P1)..." class="font-mono text-xs uppercase flex-1" />
+      <button type="button" onclick="whScanIncomingPiece()" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shrink-0 cursor-pointer">
+        Confirmar Pieza
+      </button>
+    </div>
+    <div id="wh-incoming-scan-feedback" class="hidden text-xs font-semibold px-3 py-1.5 rounded-lg"></div>
+  </div>
+  <script>
+    const WH_INCOMING_PIECES = {
+      {% for m in incoming_manifests %}{% for leg in m.legs.all %}{% for p in leg.shipment.pieces.all %}
+      "{{ p.piece_code|upper|escapejs }}": { shipId: {{ leg.shipment_id }}, url: "{% url 'logistics:api_scan_shipment_piece' leg.shipment_id %}" },
+      {% endfor %}{% endfor %}{% endfor %}
+      {% for s in incoming_shipments %}{% for p in s.pieces.all %}
+      "{{ p.piece_code|upper|escapejs }}": { shipId: {{ s.id }}, url: "{% url 'logistics:api_scan_shipment_piece' s.id %}" },
+      {% endfor %}{% endfor %}
+    };
+    async function whScanIncomingPiece() {
+      const inp = document.getElementById('wh-incoming-scan-input');
+      const fb = document.getElementById('wh-incoming-scan-feedback');
+      const code = (inp ? inp.value : '').trim().toUpperCase();
+      if (!code) return;
+      const meta = WH_INCOMING_PIECES[code];
+      if (!meta) {
+        fb.textContent = `La pieza ${code} no figura en los envíos entrantes hacia {{ branch.code }}.`;
+        fb.className = 'text-xs font-semibold px-3 py-1.5 rounded-lg bg-rose-50 text-rose-700 border border-rose-200';
+        return;
+      }
+      const res = await fetch(meta.url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': UrbanUI.getCsrfToken() },
+        body: JSON.stringify({ piece_code: code, action: 'receive' }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        fb.textContent = data.message;
+        fb.className = 'text-xs font-semibold px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200';
+        inp.value = '';
+        inp.focus();
+        if (data.completed) window.location.reload();
+      } else {
+        fb.textContent = data.error || 'No se pudo confirmar la pieza.';
+        fb.className = 'text-xs font-semibold px-3 py-1.5 rounded-lg bg-rose-50 text-rose-700 border border-rose-200';
+      }
+    }
+    document.getElementById('wh-incoming-scan-input')?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        whScanIncomingPiece();
+      }
+    });
+  </script>
   {% if incoming_manifests %}
   <div class="space-y-4">
     {% for m in incoming_manifests %}
-    <div class="card-elevation overflow-hidden border-2 border-indigo-200">
-      <div class="px-5 py-3.5 bg-indigo-50/80 border-b border-indigo-100 flex flex-wrap items-center justify-between gap-2">
+    <div class="card-elevation overflow-hidden border-2 {% if m.status == 'driver_arrived' %}border-emerald-300{% else %}border-sky-200{% endif %}">
+      <div class="px-5 py-3.5 {% if m.status == 'driver_arrived' %}bg-emerald-50/70 border-b border-emerald-100{% else %}bg-sky-50/70 border-b border-sky-100{% endif %} flex flex-wrap items-center justify-between gap-2">
         <div>
           <div class="flex flex-wrap items-center gap-2">
-            <span class="font-black text-indigo-950 text-base">Manifiesto {{ m.code }}</span>
+            <span class="font-black text-slate-900 text-base">Manifiesto {{ m.code }}</span>
             <span class="text-xs font-bold px-2.5 py-0.5 rounded-full border {{ m.status|status_badge }}">
-              {{ m.get_status_display }}
+              {% if m.status == 'driver_arrived' %}En Andén (Llegó — Pendiente Firma){% else %}En Camino hacia {{ branch.code }}{% endif %}
             </span>
           </div>
-          <p class="text-xs text-indigo-900 mt-0.5">
+          <p class="text-xs text-slate-700 mt-0.5">
             Desde <strong>{{ m.from_branch.name }}</strong>
             • Conductor: <strong>{{ m.driver.display_name|default:"—" }}</strong>
-            {% if m.vehicle %}({{ m.vehicle.plate }}){% endif %}
+            {% if m.driver and m.driver.worker_code %}<span class="font-mono text-sky-700">({{ m.driver.worker_code }})</span>{% endif %}
+            {% if m.vehicle %}({{ m.vehicle.vehicle_code|default:"" }}{% if m.vehicle.vehicle_code %} • {% endif %}{{ m.vehicle.plate }}){% endif %}
             • Organizó: {{ m.created_by.display_name|default:"Depósito" }}
           </p>
         </div>
-        <span class="text-xs font-extrabold px-3 py-1 rounded-full bg-white text-indigo-900 border border-indigo-200">
+        <span class="text-xs font-extrabold px-3 py-1 rounded-full bg-white text-slate-800 border border-slate-200">
           {{ m.legs.all|length }} paquete(s) en lista
         </span>
       </div>
 
+      {% if m.status == 'in_transit' %}
+      <div class="p-5 space-y-3 bg-white">
+        <div class="text-xs font-semibold text-sky-900 bg-sky-50 border border-sky-200 rounded-xl px-3.5 py-2.5 flex items-center gap-2">
+          <span class="material-symbols-outlined text-base text-sky-600">local_shipping</span>
+          <span>Unidad en tránsito hacia {{ branch.name }}. Cuando el conductor reporte su llegada al andén, aquí se habilitará la verificación y firma de recepción.</span>
+        </div>
+        <div class="divide-y divide-slate-100 border border-slate-200 rounded-2xl overflow-hidden">
+          {% for leg in m.legs.all %}
+          <div class="p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div>
+              <span class="font-black text-sm text-slate-900">{{ leg.shipment.tracking_code }}</span>
+              <span class="text-slate-600">({{ leg.shipment.pieces_count }} pza • {{ leg.shipment.weight_kg }} kg)</span>
+              <div class="text-slate-500 mt-0.5">
+                {{ leg.shipment.sender_name }} → {{ leg.shipment.recipient_name }} • Destino Final: {{ leg.shipment.destination_branch.city|default:"Oficina" }}
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-1">
+              {% for p in leg.shipment.pieces.all %}
+              <span class="px-2 py-0.5 rounded bg-slate-100 border border-slate-200 font-mono text-[11px] font-semibold text-slate-700">
+                {{ p.piece_code }} ({{ p.weight_kg }} kg)
+              </span>
+              {% endfor %}
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+      {% else %}
       <form
         method="post"
         action="{% url 'logistics:warehouse_receive_manifest' branch.pk m.pk %}"
@@ -230,8 +404,7 @@ Control físico de mercancía, acta de estado a la llegada y cadena de custodia 
       >
         {% csrf_token %}
         <div class="text-xs font-semibold text-slate-600">
-          Verifica físicamente que cada paquete de la lista enviada desde {{ m.from_branch.city }} haya llegado completo y sin daños.
-          Al confirmar, el conductor <strong>{{ m.driver.display_name|default:"—" }}</strong> quedará liberado de su obligación.
+          La unidad ya está en andén. Verifica físicamente que cada paquete enviado desde {{ m.from_branch.city }} haya llegado completo y sin daños para liberar al conductor <strong>{{ m.driver.display_name|default:"—" }}</strong>.
         </div>
 
         <div class="divide-y divide-slate-100 border border-slate-200 rounded-2xl overflow-hidden bg-white">
@@ -308,11 +481,13 @@ Control físico de mercancía, acta de estado a la llegada y cadena de custodia 
           </button>
         </div>
       </form>
+      {% endif %}
     </div>
     {% endfor %}
   </div>
   {% endif %}
 
+  {% if incoming_shipments or not incoming_manifests %}
   <div class="card-elevation overflow-hidden">
     <div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
       <div>
@@ -454,6 +629,7 @@ Control físico de mercancía, acta de estado a la llegada y cadena de custodia 
     </div>
   </div>
   {% endif %}
+  {% endif %}
 
   <!-- TAB MANIFESTS: BATCH ORGANIZE CARGO FOR DRIVER -->
   {% if active_tab == 'manifests' %}
@@ -583,30 +759,82 @@ Control físico de mercancía, acta de estado a la llegada y cadena de custodia 
       </div>
       <div class="divide-y divide-slate-100">
         {% for m in outgoing_manifests %}
-        <div class="p-4 flex flex-wrap items-center justify-between gap-3">
-          <div class="space-y-1">
-            <div class="flex flex-wrap items-center gap-2">
-              <span class="font-black text-sm text-slate-900">{{ m.code }}</span>
-              <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full border {{ m.status|status_badge }}">
-                {{ m.get_status_display }}
-              </span>
-              <span class="text-xs font-bold text-indigo-800">{{ m.from_branch.city }} → {{ m.to_branch.city }}</span>
+        <details class="group">
+          <summary class="p-4 flex flex-wrap items-center justify-between gap-3 cursor-pointer hover:bg-slate-50/80 transition list-none">
+            <div class="space-y-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="material-symbols-outlined text-base text-slate-400 group-open:rotate-90 transition-transform">chevron_right</span>
+                <span class="font-black text-sm text-slate-900">{{ m.code }}</span>
+                <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full border {{ m.status|status_badge }}">
+                  {{ m.get_status_display }}
+                </span>
+                <span class="text-xs font-bold text-indigo-800">{{ m.from_branch.city }} → {{ m.to_branch.city }}</span>
+              </div>
+              <div class="text-xs text-slate-600 pl-6">
+                Conductor: <strong>{{ m.driver.display_name|default:"—" }}</strong>
+                {% if m.driver and m.driver.worker_code %}<span class="font-mono text-sky-700">({{ m.driver.worker_code }})</span>{% endif %}
+                {% if m.vehicle %} • {{ m.vehicle.vehicle_code|default:"" }}{% if m.vehicle.vehicle_code %} / {% endif %}{{ m.vehicle.plate }}{% endif %}
+                • {{ m.legs.all|length }} paquete(s)
+                {% if m.driver_confirmed_at %} • Carga confirmada: {{ m.driver_confirmed_at|date:"d/m H:i" }}{% endif %}
+              </div>
             </div>
-            <div class="text-xs text-slate-600">
-              Conductor: <strong>{{ m.driver.display_name|default:"—" }}</strong>
-              {% if m.vehicle %}({{ m.vehicle.plate }}){% endif %}
-              • {{ m.legs.all|length }} paquete(s)
-              {% if m.driver_confirmed_at %} • Carga confirmada: {{ m.driver_confirmed_at|date:"d/m H:i" }}{% endif %}
+            <div class="flex flex-wrap items-center gap-1.5">
+              {% for leg in m.legs.all %}
+              <a href="{% url 'logistics:shipment_detail' leg.shipment.pk %}" onclick="event.stopPropagation();" class="px-2 py-0.5 rounded-md bg-slate-100 hover:bg-sky-100 text-slate-800 hover:text-sky-800 font-mono text-[11px] font-bold">
+                {{ leg.shipment.tracking_code }}
+              </a>
+              {% endfor %}
+              <span class="text-[11px] font-semibold text-sky-700 ml-1">Ver detalle</span>
+            </div>
+          </summary>
+          <div class="px-6 pb-4 pt-1 bg-slate-50/60 border-t border-slate-100">
+            <div class="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+              <table class="w-full text-xs text-left">
+                <thead class="bg-slate-50 text-[10px] uppercase text-slate-500">
+                  <tr>
+                    <th class="px-3 py-2">Guía / Viaje</th>
+                    <th class="px-3 py-2">Remitente → Destinatario</th>
+                    <th class="px-3 py-2">Destino Final</th>
+                    <th class="px-3 py-2">Piezas</th>
+                    <th class="px-3 py-2">Estado Tramo</th>
+                    <th class="px-3 py-2 text-right">Acción</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  {% for leg in m.legs.all %}
+                  <tr class="hover:bg-slate-50">
+                    <td class="px-3 py-2.5">
+                      <a href="{% url 'logistics:shipment_detail' leg.shipment.pk %}" class="font-extrabold text-sky-700 hover:underline font-mono">{{ leg.shipment.tracking_code }}</a>
+                      {% if leg.trip_code %}<div class="text-[10px] font-mono text-slate-400">{{ leg.trip_code }}</div>{% endif %}
+                    </td>
+                    <td class="px-3 py-2.5">
+                      <div class="font-semibold text-slate-800">{{ leg.shipment.sender_name }} → {{ leg.shipment.recipient_name }}</div>
+                      <div class="text-[11px] text-slate-500 truncate max-w-xs">{{ leg.shipment.description }}</div>
+                    </td>
+                    <td class="px-3 py-2.5 text-slate-700">
+                      {{ leg.shipment.destination_branch.name|default:leg.shipment.destination_address }}
+                    </td>
+                    <td class="px-3 py-2.5">
+                      <div class="font-bold text-slate-800">{{ leg.shipment.pieces_count }} pza • {{ leg.shipment.weight_kg }} kg</div>
+                      <div class="flex flex-wrap gap-1 mt-0.5">
+                        {% for p in leg.shipment.pieces.all %}
+                        <span class="px-1.5 py-0.5 rounded border text-[10px] font-mono {{ p.status|status_badge }}">{{ p.piece_code }}</span>
+                        {% endfor %}
+                      </div>
+                    </td>
+                    <td class="px-3 py-2.5">
+                      <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border {{ leg.status|status_badge }}">{{ leg.get_status_display }}</span>
+                    </td>
+                    <td class="px-3 py-2.5 text-right whitespace-nowrap">
+                      <a href="{% url 'logistics:shipment_detail' leg.shipment.pk %}" class="px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-800 font-bold text-[11px]">Ver Guía</a>
+                    </td>
+                  </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
             </div>
           </div>
-          <div class="flex flex-wrap gap-1.5">
-            {% for leg in m.legs.all %}
-            <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-800 font-mono text-[11px] font-bold">
-              {{ leg.shipment.tracking_code }}
-            </span>
-            {% endfor %}
-          </div>
-        </div>
+        </details>
         {% empty %}
         <div class="p-8 text-center text-sm text-slate-400">No hay manifiestos activos saliendo de {{ branch.name }}.</div>
         {% endfor %}

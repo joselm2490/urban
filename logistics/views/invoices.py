@@ -1,15 +1,17 @@
+import json
 from decimal import Decimal
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db.models import Q, Sum
-from django.http import HttpResponse
+from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
-from logistics.decorators import requires_role, tenant_required
-from logistics.models import Invoice
+from logistics.decorators import requires_functionality, tenant_required
+from logistics.models import Invoice, InvoicePayment
 from logistics.services.invoicing import (
     cancel_invoice_with_audit,
     mark_invoice_paid,
+    process_invoice_payments,
     reissue_invoice_from_cancelled,
     update_invoice_with_audit,
 )
@@ -37,7 +39,7 @@ def _invoice_allowed_for_user(user, invoice) -> bool:
 
 @login_required
 @tenant_required
-@requires_role('company_admin', 'dispatcher')
+@requires_functionality('view_invoices')
 def invoice_list_view(request):
     qs = Invoice.objects.select_related(
         'shipment',
@@ -46,7 +48,7 @@ def invoice_list_view(request):
         'branch',
         'cancelled_by',
         'affected_invoice',
-    )
+    ).prefetch_related('payments')
     if not request.user.is_super_admin and request.user.branch_id:
         bid = request.user.branch_id
         qs = qs.filter(
@@ -97,7 +99,7 @@ def invoice_list_view(request):
 
 @login_required
 @tenant_required
-@requires_role('company_admin', 'dispatcher')
+@requires_functionality('view_invoices')
 def invoice_detail_view(request, pk):
     invoice = get_object_or_404(
         Invoice.objects.select_related(
@@ -116,6 +118,7 @@ def invoice_detail_view(request, pk):
         return redirect('logistics:invoice_list')
 
     audit_logs = list(invoice.audit_logs.select_related('actor').all())
+    payments = list(invoice.payments.select_related('create_by').all())
     replacement_invoices = list(invoice.replacement_invoices.all())
     has_active_replacement = invoice.shipment.invoices.exclude(state='cancel').exists()
 
@@ -123,6 +126,7 @@ def invoice_detail_view(request, pk):
         'invoice': invoice,
         'shipment': invoice.shipment,
         'audit_logs': audit_logs,
+        'payments': payments,
         'replacement_invoices': replacement_invoices,
         'has_active_replacement': has_active_replacement,
         'payment_method_choices': Invoice.PAYMENT_METHOD_CHOICES,
@@ -131,7 +135,7 @@ def invoice_detail_view(request, pk):
 
 @login_required
 @tenant_required
-@requires_role('company_admin', 'dispatcher')
+@requires_functionality('edit_invoices')
 def invoice_edit_view(request, pk):
     invoice = get_object_or_404(
         Invoice.objects.select_related('shipment', 'branch'),
@@ -142,7 +146,12 @@ def invoice_edit_view(request, pk):
         return redirect('logistics:invoice_list')
 
     if not invoice.can_edit:
-        messages.error(request, f"La factura {invoice.invoice_number} está anulada y no puede modificarse.")
+        msg = (
+            f"La factura {invoice.invoice_number} está bloqueada porque la guía ya fue asignada a una ruta."
+            if invoice.is_locked_by_route
+            else f"La factura {invoice.invoice_number} está anulada y no puede modificarse."
+        )
+        messages.error(request, msg)
         return redirect('logistics:invoice_detail', pk=invoice.pk)
 
     if request.method == 'POST':
@@ -192,7 +201,7 @@ def invoice_edit_view(request, pk):
 
 @login_required
 @tenant_required
-@requires_role('company_admin', 'dispatcher')
+@requires_functionality('view_invoices')
 def invoice_pdf_view(request, pk):
     invoice = get_object_or_404(
         Invoice.objects.select_related(
@@ -222,7 +231,7 @@ def invoice_pdf_view(request, pk):
 
 @login_required
 @tenant_required
-@requires_role('company_admin', 'dispatcher')
+@requires_functionality('cancel_invoices')
 def invoice_cancel_view(request, pk):
     """Annul an invoice with mandatory reason (invoices are NEVER deleted)."""
     invoice = get_object_or_404(Invoice.objects.select_related('shipment'), pk=pk)
@@ -245,7 +254,7 @@ def invoice_cancel_view(request, pk):
 
 @login_required
 @tenant_required
-@requires_role('company_admin', 'dispatcher')
+@requires_functionality('process_invoice_payments')
 def invoice_pay_view(request, pk):
     """Mark a pending (COD) invoice as paid with audit trail."""
     invoice = get_object_or_404(Invoice.objects.select_related('shipment'), pk=pk)
@@ -266,7 +275,7 @@ def invoice_pay_view(request, pk):
 
 @login_required
 @tenant_required
-@requires_role('company_admin', 'dispatcher')
+@requires_functionality('edit_invoices')
 def invoice_reissue_view(request, pk):
     """Issue a new sequential invoice replacing a cancelled one."""
     invoice = get_object_or_404(Invoice.objects.select_related('shipment'), pk=pk)
@@ -292,3 +301,119 @@ def invoice_reissue_view(request, pk):
         except ValueError as exc:
             messages.error(request, str(exc))
     return redirect('logistics:invoice_detail', pk=invoice.pk)
+
+
+@login_required
+@tenant_required
+@requires_functionality('process_invoice_payments')
+def api_invoice_payment_info_view(request, pk):
+    """Return full invoice + payment history + methods/banks metadata for the Procesar Pago modal."""
+    invoice = get_object_or_404(
+        Invoice.objects.select_related('shipment', 'branch').prefetch_related('payments'),
+        pk=pk,
+    )
+    if not _invoice_allowed_for_user(request.user, invoice):
+        return JsonResponse({'error': 'No tienes permisos para acceder a esta factura.'}, status=403)
+
+    base_total_usd = (invoice.subtotal_usd + invoice.iva_usd + invoice.postal_stamp_usd).quantize(Decimal('0.01'))
+    base_total_bs = (invoice.subtotal_bs + invoice.iva_bs + invoice.postal_stamp_bs).quantize(Decimal('0.01'))
+
+    return JsonResponse({
+        'id': invoice.pk,
+        'invoice_number': invoice.invoice_number,
+        'control_number': invoice.control_number,
+        'client_name': invoice.client_name,
+        'client_document': invoice.client_document,
+        'state': invoice.state,
+        'state_display': invoice.get_state_display(),
+        'payment_method': invoice.payment_method,
+        'exchange_rate_value': str(invoice.exchange_rate_value),
+        'base_total_bs': str(base_total_bs),
+        'base_total_usd': str(base_total_usd),
+        'igtf_rate_pct': str(Invoice.IGTF_RATE_PCT),
+        'igtf_bs': str(invoice.igtf_bs),
+        'igtf_usd': str(invoice.igtf_usd),
+        'total_bs': str(invoice.total_bs),
+        'total_usd': str(invoice.total_usd),
+        'paid_bs': str(invoice.paid_amount_bs),
+        'paid_usd': str(invoice.paid_amount_usd),
+        'residual_bs': str(invoice.residual_bs),
+        'residual_usd': str(invoice.residual_usd),
+        'allow_partial_payments': True,
+        'payment_methods': [
+            {
+                'code': code,
+                'label': label,
+                'bank_required': InvoicePayment.method_requires_bank(code),
+                'is_cash': code in InvoicePayment.CASH_METHODS,
+                'applies_igtf': code == 'usd_cash',
+            }
+            for code, label in Invoice.PAYMENT_METHOD_CHOICES
+        ],
+        'banks': InvoicePayment.BANK_CHOICES,
+        'existing_payments': [
+            {
+                'id': p.pk,
+                'payment_method': p.payment_method,
+                'payment_method_display': p.get_payment_method_display(),
+                'bank_name': p.bank_name,
+                'reference': p.reference,
+                'payment_date': p.payment_date.strftime('%Y-%m-%d'),
+                'amount_bs': str(p.amount_bs),
+                'amount_usd': str(p.amount_usd),
+            }
+            for p in invoice.payments.all()
+        ],
+    })
+
+
+@login_required
+@tenant_required
+@requires_functionality('process_invoice_payments')
+def api_check_payment_reference_view(request):
+    """Check if a payment reference already exists on any active invoice payment in the tenant."""
+    ref = (request.GET.get('reference') or '').strip()
+    if not ref:
+        return JsonResponse({'exists': False})
+    exists = InvoicePayment.objects.filter(reference__iexact=ref).exclude(invoice__state='cancel').exists()
+    return JsonResponse({'exists': exists})
+
+
+@login_required
+@tenant_required
+@requires_functionality('process_invoice_payments')
+def api_process_invoice_payment_view(request, pk):
+    """Process single, split, or partial payments from the Procesar Pago modal."""
+    if request.method != 'POST':
+        return JsonResponse({'error': 'Método HTTP no permitido.'}, status=405)
+
+    invoice = get_object_or_404(Invoice.objects.select_related('shipment'), pk=pk)
+    if not _invoice_allowed_for_user(request.user, invoice):
+        return JsonResponse({'error': 'No tienes permisos para registrar pagos en otras sucursales.'}, status=403)
+
+    try:
+        payload = json.loads(request.body.decode('utf-8') or '{}')
+    except (ValueError, UnicodeDecodeError):
+        return JsonResponse({'error': 'Formato JSON inválido.'}, status=400)
+
+    payments_data = payload.get('payments', [])
+    note = (payload.get('note') or '').strip()
+
+    try:
+        updated = process_invoice_payments(invoice, request.user, payments_data, note=note)
+    except ValueError as exc:
+        return JsonResponse({'error': str(exc)}, status=400)
+
+    return JsonResponse({
+        'success': True,
+        'invoice_id': updated.pk,
+        'invoice_number': updated.invoice_number,
+        'state': updated.state,
+        'state_display': updated.get_state_display(),
+        'total_bs': str(updated.total_bs),
+        'total_usd': str(updated.total_usd),
+        'paid_bs': str(updated.paid_amount_bs),
+        'paid_usd': str(updated.paid_amount_usd),
+        'residual_bs': str(updated.residual_bs),
+        'residual_usd': str(updated.residual_usd),
+    })

@@ -3,8 +3,11 @@
   const mapEl = document.getElementById('driver-route-map');
   if (mapEl) {
     const stops = JSON.parse(document.getElementById('driver-stops-data')?.textContent || '[]');
+    const meta = JSON.parse(document.getElementById('driver-map-meta')?.textContent || '{}');
     const coords = JSON.parse(document.getElementById('driver-route-coords')?.textContent || '[]');
-    const center = stops.length ? [Number(stops[0].lng), Number(stops[0].lat)] : [-66.879, 10.488];
+    const center = (meta.origin && meta.origin.lng != null)
+      ? [Number(meta.origin.lng), Number(meta.origin.lat)]
+      : (stops.length ? [Number(stops[0].lng), Number(stops[0].lat)] : [-66.879, 10.488]);
     const map = UrbanMap.createMap(mapEl, {
       center,
       zoom: 13.5,
@@ -19,15 +22,43 @@
       });
       coords.forEach((c) => lngLatPairs.push([Number(c[1]), Number(c[0])]));
     }
+    if (meta.origin && meta.origin.lat != null && meta.origin.lng != null) {
+      const originColor = (UrbanMap.COLORS && UrbanMap.COLORS.originMint) || '#2ec99b';
+      const originEl = UrbanMap.makeRideryPin(`Origen: ${meta.origin.city}`, originColor, false);
+      new maplibregl.Marker({ element: originEl })
+        .setLngLat([Number(meta.origin.lng), Number(meta.origin.lat)])
+        .setPopup(new maplibregl.Popup({ offset: 18 }).setHTML(`<strong>Origen</strong><br>${meta.origin.name} (${meta.origin.code})`))
+        .addTo(map);
+      lngLatPairs.push([Number(meta.origin.lng), Number(meta.origin.lat)]);
+    }
     stops.forEach((st) => {
       if (st.lat == null || st.lng == null) return;
-      new maplibregl.Marker({
-        element: UrbanMap.makePinEl(String(st.order), st.completed ? '#2ec99b' : '#df1c67'),
-      })
+      const destColor = (UrbanMap.COLORS && UrbanMap.COLORS.destMagenta) || '#df1c67';
+      const mintColor = (UrbanMap.COLORS && UrbanMap.COLORS.originMint) || '#2ec99b';
+      const pinEl = st.is_relay_stop
+        ? UrbanMap.makeRideryPin(`Relevo: ${st.recipient}`, '#7c3aed', false)
+        : UrbanMap.makeRideryPin(`Destino #${st.order}`, st.completed ? mintColor : destColor, !st.completed);
+      new maplibregl.Marker({ element: pinEl })
         .setLngLat([Number(st.lng), Number(st.lat)])
-        .setPopup(new maplibregl.Popup({ offset: 18 }).setHTML(`<strong>#${st.order} ${st.tracking_code}</strong><br>${st.recipient}`))
+        .setPopup(new maplibregl.Popup({ offset: 18 }).setHTML(
+          st.is_relay_stop
+            ? `<strong>Relevo (Fin de tu tramo)</strong><br>${st.recipient}<br><span style="font-size:11px;color:#64748b;">Guía ${st.tracking_code}</span>`
+            : `<strong>#${st.order} ${st.tracking_code}</strong><br>${st.recipient}`
+        ))
         .addTo(map);
       lngLatPairs.push([Number(st.lng), Number(st.lat)]);
+    });
+    (meta.final_destinations || []).forEach((dest) => {
+      if (dest.lat == null || dest.lng == null) return;
+      const destColor = (UrbanMap.COLORS && UrbanMap.COLORS.destMagenta) || '#df1c67';
+      const destEl = UrbanMap.makeRideryPin(`Destino: ${dest.city}`, destColor, true);
+      new maplibregl.Marker({ element: destEl })
+        .setLngLat([Number(dest.lng), Number(dest.lat)])
+        .setPopup(new maplibregl.Popup({ offset: 18 }).setHTML(
+          `<strong>Destino Final (No incluido en tu tramo)</strong><br>${dest.name} (${dest.code})`
+        ))
+        .addTo(map);
+      lngLatPairs.push([Number(dest.lng), Number(dest.lat)]);
     });
     if (lngLatPairs.length) {
       UrbanMap.fitLngLatBounds(map, lngLatPairs, { padding: 45 });

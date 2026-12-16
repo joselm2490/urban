@@ -27,6 +27,8 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         if Organization.objects.exists():
+            from logistics.services.permissions import sync_functionality_catalog
+            sync_functionality_catalog()
             self._ensure_national_offices_and_demo_fields()
             self.stdout.write(self.style.SUCCESS('Datos demo y oficinas nacionales actualizados.'))
             return
@@ -58,13 +60,8 @@ class Command(BaseCommand):
         )
 
         # 2. Functionalities
-        grp_ops, _ = FunctionalityGroup.objects.get_or_create(name='Operaciones', defaults={'order': 1})
-        for codename, name in [
-            ('create_shipment', 'Registrar Envíos'),
-            ('optimize_routes', 'Optimizar Rutas TSP'),
-            ('confirm_delivery', 'Confirmar Entregas'),
-        ]:
-            Functionality.objects.get_or_create(codename=codename, defaults={'group': grp_ops, 'name': name})
+        from logistics.services.permissions import sync_functionality_catalog
+        sync_functionality_catalog()
 
         # 3. Super Admin SaaS
         superadmin, created = User.objects.get_or_create(

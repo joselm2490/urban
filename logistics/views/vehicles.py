@@ -1,7 +1,7 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import get_object_or_404, redirect, render
-from logistics.decorators import requires_role, tenant_required
+from logistics.decorators import requires_functionality, tenant_required
 from logistics.forms import VehicleForm
 from logistics.models import Vehicle
 
@@ -14,7 +14,7 @@ def _scoped_branch(user):
 
 @login_required
 @tenant_required
-@requires_role('company_admin')
+@requires_functionality('manage_vehicles')
 def vehicle_list_view(request):
     user_branch = _scoped_branch(request.user)
     vehicles = Vehicle.objects.select_related('home_branch', 'assigned_driver').all()
@@ -25,7 +25,7 @@ def vehicle_list_view(request):
 
 @login_required
 @tenant_required
-@requires_role('company_admin')
+@requires_functionality('manage_vehicles')
 def vehicle_create_view(request):
     user_branch = _scoped_branch(request.user)
     if request.method == 'POST':
@@ -47,7 +47,7 @@ def vehicle_create_view(request):
 
 @login_required
 @tenant_required
-@requires_role('company_admin')
+@requires_functionality('manage_vehicles')
 def vehicle_update_view(request, pk):
     user_branch = _scoped_branch(request.user)
     if user_branch:

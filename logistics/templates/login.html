@@ -73,13 +73,13 @@
           </div>
         </div>
 
-        <!-- Filter Toggle: Hubs vs All 36 Branches -->
+        <!-- Filter Toggle: Hubs vs All Branches -->
         <div class="flex items-center gap-1.5 text-[10px]">
           <button type="button" id="btn-filter-hubs"
-            class="px-2.5 py-1 rounded-lg bg-white/25 text-white font-extrabold border border-white/25 cursor-pointer transition">Principales
+            class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-sky-100 font-semibold border border-white/15 cursor-pointer transition">Principales
             / Centros de Acopio</button>
           <button type="button" id="btn-filter-all"
-            class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-sky-100 font-semibold border border-white/15 cursor-pointer transition">Todas
+            class="px-2.5 py-1 rounded-lg bg-white/25 text-white font-extrabold border border-white/25 cursor-pointer transition">Todas
             las Oficinas</button>
         </div>
 
@@ -166,7 +166,7 @@
     const btnFilterAll = document.getElementById('btn-filter-all');
 
     let currentIdx = 0;
-    let showAllBranches = false;
+    let showAllBranches = true;
 
     if (btnFilterHubs && btnFilterAll) {
       const hubsCount = slides.filter((s) => s.branch_level === 'principal' || s.branch_level === 'primary').length;
@@ -243,8 +243,8 @@
             ? 'px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-white text-sky-900 shadow-sm cursor-pointer transition'
             : 'px-2.5 py-1 rounded-full text-[10px] font-semibold bg-white/10 hover:bg-white/20 text-sky-100 border border-white/15 cursor-pointer transition';
           pill.textContent = s.is_principal
-            ? `${s.city} ★`
-            : (s.is_franchise ? `${s.city} (Afil.)` : (s.branch_level === 'primary' ? `${s.city} • Dist.` : s.city));
+            ? `${s.name} ★`
+            : (s.is_franchise ? `${s.name} (Afil.)` : s.name);
           pill.addEventListener('click', () => {
             currentIdx = idx;
             renderSlide();
@@ -254,11 +254,6 @@
       }
 
       containerEl.innerHTML = '';
-
-      // ONLY Principal has the single global Administrador button (full width)
-      if (slide.is_principal && slide.admin_user) {
-        containerEl.appendChild(makeRoleBtn('Administrador', slide.admin_user, slide.title, true));
-      }
 
       // 2-column grid: Row 1 Gerente 1 & 2, Row 2 Taquilla 1 & 2, Row 3 Repartidor 1 & 2
       const grid = document.createElement('div');

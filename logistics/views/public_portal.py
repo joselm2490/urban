@@ -317,6 +317,8 @@ def api_sync_exchange_rate(request):
         return JsonResponse({'success': False, 'error': 'Método no permitido.'}, status=405)
     if not request.user.is_authenticated:
         return JsonResponse({'success': False, 'error': 'Autenticación requerida.'}, status=401)
+    if not request.user.has_functionality('sync_exchange_rate'):
+        return JsonResponse({'success': False, 'error': 'No tienes permisos para sincronizar la tasa cambiaria.'}, status=403)
 
     from logistics.services.currency import recalculate_pending_shipments_bs, sync_usd_rate
     rate_obj, from_api = sync_usd_rate(force=True)

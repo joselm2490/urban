@@ -75,6 +75,14 @@
           <span class="text-xs text-slate-400 block">Sucursal Emisora</span>
           <span class="font-bold text-slate-900">{{ invoice.branch.name|default:"Agencia Principal" }}</span>
           <div class="text-xs text-slate-500">{{ invoice.branch.code|default:"" }}</div>
+          {% with attended_by=invoice.create_by|default:shipment.create_by %}
+          {% if attended_by %}
+          <div class="text-xs text-slate-600 mt-1">
+            Atendido por: <strong>{{ attended_by.display_name }}</strong>
+            {% if attended_by.worker_code %}<span class="font-mono text-sky-700">({{ attended_by.worker_code }})</span>{% endif %}
+          </div>
+          {% endif %}
+          {% endwith %}
         </div>
       </div>
 
@@ -164,6 +172,36 @@
         <strong class="text-slate-900">Observaciones:</strong> {{ invoice.notes }}
       </div>
       {% endif %}
+
+      {% if payments %}
+      <div class="mt-4 rounded-xl border border-emerald-200 bg-emerald-50/40 p-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+          <h4 class="font-bold text-slate-900 text-xs uppercase tracking-wider flex items-center gap-1.5">
+            <span class="material-symbols-outlined text-base text-emerald-700">payments</span>Pagos y Abonos Registrados
+          </h4>
+          {% if invoice.state == 'draft' %}
+          <span class="text-xs font-mono font-bold text-amber-700 bg-amber-100 px-2.5 py-0.5 rounded-full">
+            Abonado: {{ invoice.paid_amount_bs|money_bs }} • Resta: {{ invoice.residual_bs|money_bs }}
+          </span>
+          {% endif %}
+        </div>
+        <div class="space-y-1.5">
+          {% for pay in payments %}
+          <div class="flex flex-wrap items-center justify-between gap-2 bg-white border border-emerald-100 rounded-lg px-3 py-2 text-xs">
+            <div>
+              <span class="font-bold text-slate-900">{{ pay.get_payment_method_display }}</span>
+              {% if pay.bank_name %}<span class="text-slate-500"> • {{ pay.bank_name }}</span>{% endif %}
+              {% if pay.reference %}<span class="font-mono text-slate-600"> • Ref: {{ pay.reference }}</span>{% endif %}
+              <span class="text-slate-400"> • {{ pay.payment_date|date:"d/m/Y" }}</span>
+            </div>
+            <div class="font-mono font-bold text-emerald-700">
+              {{ pay.amount_bs|money_bs }} <span class="text-[11px] text-slate-500 font-normal">({{ pay.amount_usd|money:active_tenant.currency_symbol }})</span>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
     </div>
 
     <!-- Operational Actions Card (Pay / Annul — NEVER Delete!) -->
@@ -175,16 +213,25 @@
       </div>
       <div class="flex flex-wrap items-center gap-2">
         {% if invoice.state == 'draft' %}
-        <button type="button" onclick="document.getElementById('pay-modal').classList.remove('hidden')" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow">
-          <span class="material-symbols-outlined text-base">payments</span>Registrar Pago
+        <button type="button" onclick="openSinglePaymentModal({{ invoice.pk }})" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow cursor-pointer">
+          <span class="material-symbols-outlined text-base">payments</span>Procesar Pago
         </button>
         {% endif %}
+        {% if invoice.can_edit %}
         <a href="{% url 'logistics:invoice_edit' invoice.pk %}" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold">
           <span class="material-symbols-outlined text-base">edit_note</span>Editar con Trazabilidad
         </a>
+        {% endif %}
+        {% if invoice.can_cancel %}
         <button type="button" onclick="document.getElementById('annul-modal').classList.remove('hidden')" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow">
           <span class="material-symbols-outlined text-base">block</span>Anular Factura
         </button>
+        {% endif %}
+        {% if invoice.is_locked_by_route %}
+        <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 border border-slate-200 text-slate-600 text-xs font-bold">
+          <span class="material-symbols-outlined text-sm">lock</span>Factura Bloqueada (Guía en ruta / pagada en origen)
+        </span>
+        {% endif %}
       </div>
     </div>
     {% endif %}
@@ -220,10 +267,6 @@
             {% for key, diff in log.changes_json.items %}
             <div class="text-[11px] text-slate-700 flex flex-wrap items-center gap-1">
               <span class="font-semibold text-slate-800">{{ diff.label|default:key }}:</span>
-              {% if diff.old %}
-              <span class="line-through text-rose-600 bg-rose-50 px-1.5 py-0.5 rounded">{{ diff.old }}</span>
-              <span class="text-slate-400">→</span>
-              {% endif %}
               <span class="font-semibold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded">{{ diff.new }}</span>
             </div>
             {% endfor %}
@@ -273,39 +316,7 @@
   </div>
 </div>
 
-<!-- Modal: Registrar Pago (COD) -->
-<div id="pay-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
-  <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 border border-slate-200">
-    <div class="flex items-center gap-3 mb-3">
-      <div class="w-10 h-10 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center">
-        <span class="material-symbols-outlined">payments</span>
-      </div>
-      <div>
-        <h3 class="font-extrabold text-slate-900">Registrar Cobro de Factura</h3>
-        <p class="text-xs text-slate-500">{{ invoice.invoice_number }} — Total base: {{ invoice.total_usd|money:active_tenant.currency_symbol }}</p>
-      </div>
-    </div>
-    <form method="post" action="{% url 'logistics:invoice_pay' invoice.pk %}" class="space-y-4">
-      {% csrf_token %}
-      <div>
-        <label class="block text-xs font-bold text-slate-700 mb-1">Método de Pago</label>
-        <select name="payment_method">
-          {% for code, label in payment_method_choices %}
-          <option value="{{ code }}" {% if invoice.payment_method == code %}selected{% endif %}>{{ label }}</option>
-          {% endfor %}
-        </select>
-      </div>
-      <div>
-        <label class="block text-xs font-bold text-slate-700 mb-1">Referencia / Observación de Cobro</label>
-        <input type="text" name="payment_note" placeholder="Ej: Pago Móvil ref. 849201 confirmado en taquilla" />
-      </div>
-      <div class="flex items-center justify-end gap-2 pt-2">
-        <button type="button" onclick="document.getElementById('pay-modal').classList.add('hidden')" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-50">Cancelar</button>
-        <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow">Confirmar Pago</button>
-      </div>
-    </form>
-  </div>
-</div>
+{% include "includes/single_payment_modal.html" %}
 
 <!-- Modal: Reemitir Factura -->
 <div id="reissue-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">

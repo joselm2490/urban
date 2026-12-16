@@ -12,7 +12,13 @@
   <section class="text-white" style="background: linear-gradient(125deg, #006BB1 0%, #004b87 100%);">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 py-7 flex flex-wrap items-center justify-between gap-4">
       <div>
-        <div class="text-[11px] font-bold uppercase tracking-wider text-sky-200">Cotizador Oficial de Envíos Nacionales</div>
+        <div class="flex flex-wrap items-center gap-2.5">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-sky-200">Cotizador Oficial de Envíos Nacionales</div>
+          <span class="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-white/15 border border-white/20 text-xs font-semibold text-white" title="{{ current_usd_rate_source }} ({{ current_usd_rate_date }})">
+            <span class="material-symbols-outlined text-sm text-emerald-300">currency_exchange</span>
+            Tasa Oficial BCV: <strong class="text-emerald-200">Bs. {{ current_usd_rate_display }}</strong> / USD $
+          </span>
+        </div>
         <h1 class="text-2xl sm:text-3xl font-black tracking-tight text-white mt-0.5">Consulta de Precios por Peso (kg)</h1>
         <p class="text-xs sm:text-sm text-sky-100/90 mt-1">Tarifas por Peso en Kilogramos y Zona Nacional • Retiro en Oficina • Contado o COD • USD y Bolívares</p>
       </div>

@@ -1,0 +1,434 @@
+{% extends "base.html" %}
+{% block title %}Jerarquías de Oficinas{% endblock %}
+{% block page_title %}Jerarquías de Oficinas y Centros de Acopio{% endblock %}
+{% block page_subtitle %}Visualiza y organiza fácilmente qué sucursales dependen de cada Centro de Acopio{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+  <!-- Corporate Header Banner matching urban palette -->
+  <div class="rounded-3xl p-5 sm:p-6 text-white shadow-lg flex flex-wrap items-center justify-between gap-4" style="background: linear-gradient(125deg, var(--color-primary) 0%, #052c52 100%);">
+    <div class="flex items-center gap-3.5">
+      <div class="w-11 h-11 rounded-2xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0">
+        <span class="material-symbols-outlined text-2xl text-sky-200">account_tree</span>
+      </div>
+      <div>
+        <h2 class="text-lg sm:text-xl font-black tracking-tight text-white">Red Jerárquica Hub &amp; Spoke</h2>
+        <p class="text-xs text-sky-100/90 mt-0.5">
+          <strong>Arrastra y suelta</strong> una oficina sobre otra para hacerla su <strong>hija</strong>, o suéltala en la zona de <strong>Nivel 1 / Nivel 2</strong> para cambiar su nivel.
+        </p>
+      </div>
+    </div>
+    <div class="flex flex-wrap items-center gap-2 text-[11px] font-extrabold">
+      <span class="px-3 py-1 rounded-full bg-white/15 border border-white/25 text-white">Principal: {{ principal_branches|length }}</span>
+      <span class="px-3 py-1 rounded-full bg-emerald-400/20 border border-emerald-300/40 text-emerald-100">Acopios: {{ acopio_branches|length }}</span>
+      <span class="px-3 py-1 rounded-full bg-sky-400/20 border border-sky-300/40 text-sky-100">Sucursales: {{ secondary_branches|length }}</span>
+    </div>
+  </div>
+
+  <!-- Visual Org-Chart Container -->
+  <div class="card-elevation p-5 sm:p-8 overflow-x-auto">
+    <div class="min-w-[680px] space-y-0">
+
+      <!-- NIVEL 1: OFICINA PRINCIPAL -->
+      <div class="flex items-start gap-4" data-drop-level="principal">
+        <div class="w-16 shrink-0 pt-5 text-xs font-extrabold uppercase tracking-wider" style="color: var(--color-primary);">Nivel 1</div>
+        <div class="flex-1 flex flex-col items-center rounded-2xl p-2 transition-all" data-level-zone="principal">
+          {% for p in principal_branches %}
+          <div draggable="true"
+            data-branch-id="{{ p.pk }}"
+            data-branch-name="{{ p.name }}"
+            data-branch-level="{{ p.branch_level }}"
+            data-drop-parent="{{ p.pk }}"
+            class="w-full max-w-md rounded-2xl border-2 bg-white p-4 shadow-sm flex items-center justify-between gap-3 cursor-grab active:cursor-grabbing transition-all"
+            style="border-color: var(--color-primary);">
+            <div class="flex items-center gap-3">
+              <span class="material-symbols-outlined text-slate-300 text-lg shrink-0">drag_indicator</span>
+              <div class="w-11 h-11 rounded-xl text-white flex items-center justify-center shrink-0 shadow-xs" style="background: var(--color-primary);">
+                <span class="material-symbols-outlined text-2xl">corporate_fare</span>
+              </div>
+              <div>
+                <div class="text-[10px] font-extrabold uppercase tracking-wider" style="color: var(--color-primary);">Oficina Principal</div>
+                <div class="font-extrabold text-slate-900 text-sm">{{ p.name }} <span class="font-mono text-xs text-slate-500">({{ p.code }})</span></div>
+                <div class="text-xs text-slate-500">{{ p.city }}, {{ p.state }}</div>
+              </div>
+            </div>
+            <button type="button"
+              onclick="openHierarchyModal({{ p.pk }}, '{{ p.name|escapejs }}', '{{ p.branch_level }}', '{{ p.parent_hub_id|default:'' }}')"
+              class="px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-sky-50 hover:border-sky-300 text-slate-700 text-xs font-bold cursor-pointer shrink-0 transition">
+              Cambiar
+            </button>
+          </div>
+          {% empty %}
+          <div class="rounded-2xl border border-dashed border-amber-300 bg-amber-50/60 px-6 py-4 text-xs text-amber-900 font-semibold">
+            No hay Oficina Principal configurada. Haz clic en <strong>Cambiar</strong> en cualquier oficina para asignarla.
+          </div>
+          {% endfor %}
+
+          <!-- Vertical connector from Nivel 1 down to Nivel 2 -->
+          {% if acopio_branches or principal_branches %}
+          <div class="w-0.5 h-6 bg-slate-300"></div>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- NIVEL 2: ACOPIOS ESTADALES + SUCURSALES DIRECTAS DE PRINCIPAL -->
+      <div class="flex items-start gap-4" data-drop-level="primary" data-default-principal="{% if principal_branches %}{{ principal_branches.0.pk }}{% endif %}">
+        <div class="w-16 shrink-0 pt-8 text-xs font-extrabold text-slate-500 uppercase tracking-wider">Nivel 2</div>
+        <div class="flex-1 rounded-2xl p-2 transition-all" data-level-zone="primary">
+          <!-- Horizontal connector bar across Nivel 2 nodes -->
+          <div class="border-t-2 border-slate-300 mx-12"></div>
+
+          <div class="flex flex-wrap items-start justify-center gap-6">
+            <!-- Acopios Estadales (with their own Nivel 3 branches hanging underneath) -->
+            {% for acopio in acopio_branches %}
+            <div class="flex flex-col items-center">
+              <div class="w-0.5 h-5 bg-slate-300"></div>
+              <div draggable="true"
+                data-branch-id="{{ acopio.pk }}"
+                data-branch-name="{{ acopio.name }}"
+                data-branch-level="{{ acopio.branch_level }}"
+                data-drop-parent="{{ acopio.pk }}"
+                class="w-72 rounded-2xl border-2 border-emerald-300 bg-white p-4 shadow-sm space-y-2.5 cursor-grab active:cursor-grabbing transition-all">
+                <div class="flex items-start gap-2.5">
+                  <span class="material-symbols-outlined text-slate-300 text-lg shrink-0 mt-0.5">drag_indicator</span>
+                  <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                    <span class="material-symbols-outlined text-2xl">hub</span>
+                  </div>
+                  <div class="min-w-0">
+                    <div class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-700">Centro de Acopio Estadal</div>
+                    <div class="font-extrabold text-slate-900 text-sm leading-tight">{{ acopio.name }}</div>
+                    <div class="text-[11px] text-slate-500 mt-0.5">{{ acopio.city }}, {{ acopio.state }} • <span class="font-mono">{{ acopio.code }}</span></div>
+                  </div>
+                </div>
+                <div class="flex justify-end">
+                  <button type="button"
+                    onclick="openHierarchyModal({{ acopio.pk }}, '{{ acopio.name|escapejs }}', '{{ acopio.branch_level }}', '{{ acopio.parent_hub_id|default:'' }}')"
+                    class="px-3 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold cursor-pointer">
+                    Cambiar
+                  </button>
+                </div>
+              </div>
+
+              <!-- Nivel 3 Children hanging directly under this Acopio -->
+              {% if acopio.direct_children %}
+              <div class="w-0.5 h-6 bg-slate-300"></div>
+              <div class="relative flex flex-col items-center">
+                {% if acopio.direct_children|length > 1 %}
+                <div class="border-t-2 border-slate-300 w-[calc(100%-8rem)]"></div>
+                {% endif %}
+                <div class="flex flex-wrap items-start justify-center gap-4">
+                  {% for child in acopio.direct_children %}
+                  <div class="flex flex-col items-center">
+                    <div class="w-0.5 h-5 bg-slate-300"></div>
+                    <div draggable="true"
+                      data-branch-id="{{ child.pk }}"
+                      data-branch-name="{{ child.name }}"
+                      data-branch-level="{{ child.branch_level }}"
+                      class="w-52 rounded-xl border border-slate-300 bg-white p-3.5 shadow-xs space-y-2 text-center cursor-grab active:cursor-grabbing transition-all">
+                      <div>
+                        <div class="flex items-center justify-center gap-1">
+                          <span class="material-symbols-outlined text-slate-300 text-sm">drag_indicator</span>
+                          <span class="font-extrabold text-slate-900 text-xs">{{ child.name }}</span>
+                        </div>
+                        <div class="text-[11px] font-mono text-slate-400">{{ child.code }}</div>
+                        <div class="text-[11px] text-slate-500 mt-0.5">{{ child.city }}, {{ child.state }}</div>
+                      </div>
+                      <button type="button"
+                        onclick="openHierarchyModal({{ child.pk }}, '{{ child.name|escapejs }}', '{{ child.branch_level }}', '{{ child.parent_hub_id|default:'' }}')"
+                        class="w-full py-1.5 rounded-lg border border-slate-300 bg-slate-50 hover:bg-sky-50 hover:border-sky-300 text-slate-700 text-xs font-bold cursor-pointer transition">
+                        Cambiar
+                      </button>
+                    </div>
+                  </div>
+                  {% endfor %}
+                </div>
+              </div>
+              {% endif %}
+            </div>
+            {% endfor %}
+
+            <!-- Direct Secondary Branches under Principal (e.g. La Guaira, Maiquetía) -->
+            {% for p in principal_branches %}
+              {% for ch in p.direct_children %}
+                {% if ch.branch_level == 'secondary' %}
+                <div class="flex flex-col items-center">
+                  <div class="w-0.5 h-5 bg-slate-300"></div>
+                  <div draggable="true"
+                    data-branch-id="{{ ch.pk }}"
+                    data-branch-name="{{ ch.name }}"
+                    data-branch-level="{{ ch.branch_level }}"
+                    class="w-56 rounded-2xl border border-slate-300 bg-white p-4 shadow-sm space-y-2.5 cursor-grab active:cursor-grabbing transition-all">
+                    <div class="flex items-start justify-between gap-2">
+                      <div>
+                        <div class="flex items-center gap-1">
+                          <span class="material-symbols-outlined text-slate-300 text-sm">drag_indicator</span>
+                          <span class="font-extrabold text-slate-900 text-xs">{{ ch.name }}</span>
+                        </div>
+                        <div class="text-[11px] font-mono text-slate-400">{{ ch.code }}</div>
+                        <div class="text-[11px] text-slate-500 mt-0.5">{{ ch.city }}, {{ ch.state }}</div>
+                      </div>
+                      <span class="material-symbols-outlined text-lg text-sky-600">storefront</span>
+                    </div>
+                    <button type="button"
+                      onclick="openHierarchyModal({{ ch.pk }}, '{{ ch.name|escapejs }}', '{{ ch.branch_level }}', '{{ ch.parent_hub_id|default:'' }}')"
+                      class="w-full py-1.5 rounded-lg border border-slate-300 bg-slate-50 hover:bg-sky-50 hover:border-sky-300 text-slate-700 text-xs font-bold cursor-pointer transition">
+                      Cambiar
+                    </button>
+                  </div>
+                </div>
+                {% endif %}
+              {% endfor %}
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+
+      <!-- NIVEL 3 LABEL INDICATOR (if any Acopio has children) -->
+      {% if acopio_branches %}
+      <div class="flex items-center gap-4 pt-2">
+        <div class="w-16 shrink-0 text-xs font-extrabold text-slate-400 uppercase tracking-wider">Nivel 3</div>
+        <div class="text-[11px] text-slate-400 italic">Sucursales hijas conectadas directamente debajo de su Centro de Acopio Estadal.</div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Unassigned Branches Warning (if any) -->
+  {% for b in secondary_branches %}
+    {% if not b.parent_hub_id %}
+    {% if forloop.first %}
+    <div class="rounded-2xl border-2 border-amber-300 bg-amber-50/70 p-5 space-y-3">
+      <div class="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-amber-900">
+        <span class="material-symbols-outlined text-lg text-amber-600">warning</span>
+        <span>Sucursales sin Acopio Padre asignado</span>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+    {% endif %}
+        <div draggable="true"
+          data-branch-id="{{ b.pk }}"
+          data-branch-name="{{ b.name }}"
+          data-branch-level="{{ b.branch_level }}"
+          class="bg-white border border-amber-200 rounded-xl p-3.5 space-y-2.5 shadow-xs cursor-grab active:cursor-grabbing">
+          <div>
+            <div class="font-extrabold text-slate-900 text-xs">{{ b.name }} <span class="font-mono text-slate-400">({{ b.code }})</span></div>
+            <div class="text-[11px] text-slate-500">{{ b.city }}, {{ b.state }}</div>
+          </div>
+          <button type="button"
+            onclick="openHierarchyModal({{ b.pk }}, '{{ b.name|escapejs }}', '{{ b.branch_level }}', '')"
+            class="w-full py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold cursor-pointer transition">
+            Asignar
+          </button>
+        </div>
+    {% if forloop.last %}
+      </div>
+    </div>
+    {% endif %}
+    {% endif %}
+  {% endfor %}
+</div>
+
+<!-- Simple 1-Office Hierarchy Edit Modal -->
+<div id="hierarchy-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+  <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden">
+    <div class="px-5 py-4 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
+      <div>
+        <h3 class="font-extrabold text-slate-900 text-base">Configurar Jerarquía</h3>
+        <p id="hm-branch-name" class="text-xs text-slate-500 font-semibold"></p>
+      </div>
+      <button type="button" onclick="closeHierarchyModal()" class="text-slate-400 hover:text-slate-700 p-1 rounded-full cursor-pointer">
+        <span class="material-symbols-outlined">close</span>
+      </button>
+    </div>
+
+    <form method="post" class="p-5 space-y-4">
+      {% csrf_token %}
+      <input type="hidden" name="branch_id" id="hm-branch-id" value="" />
+
+      <div class="space-y-2">
+        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider">1. ¿Qué tipo de oficina es?</label>
+        <label class="flex items-start gap-2.5 p-3 rounded-xl border border-slate-200 hover:border-amber-400 cursor-pointer has-[:checked]:border-amber-500 has-[:checked]:bg-amber-50/50">
+          <input type="radio" name="branch_level" value="principal" onchange="onHmLevelChange()" class="mt-0.5 accent-amber-600" />
+          <div class="text-xs">
+            <div class="font-extrabold text-slate-900">Oficina Principal</div>
+            <div class="text-slate-500">Sede central nacional (ej. Caracas).</div>
+          </div>
+        </label>
+        <label class="flex items-start gap-2.5 p-3 rounded-xl border border-slate-200 hover:border-emerald-400 cursor-pointer has-[:checked]:border-emerald-500 has-[:checked]:bg-emerald-50/50">
+          <input type="radio" name="branch_level" value="primary" onchange="onHmLevelChange()" class="mt-0.5 accent-emerald-600" />
+          <div class="text-xs">
+            <div class="font-extrabold text-slate-900">Oficina Estadal (Centro de Acopio)</div>
+            <div class="text-slate-500">Recibe envíos de otras sedes y los distribuye a sus sucursales hijas.</div>
+          </div>
+        </label>
+        <label class="flex items-start gap-2.5 p-3 rounded-xl border border-slate-200 hover:border-sky-400 cursor-pointer has-[:checked]:border-sky-500 has-[:checked]:bg-sky-50/50">
+          <input type="radio" name="branch_level" value="secondary" onchange="onHmLevelChange()" class="mt-0.5 accent-sky-600" />
+          <div class="text-xs">
+            <div class="font-extrabold text-slate-900">Sucursal Hija</div>
+            <div class="text-slate-500">Recibe su mercancía a través de su Centro de Acopio padre.</div>
+          </div>
+        </label>
+      </div>
+
+      <div id="hm-parent-container">
+        <label for="hm-parent-select" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+          2. ¿De qué Acopio / Oficina depende?
+        </label>
+        <select name="parent_hub_id" id="hm-parent-select" class="w-full">
+          <option value="">— Ninguno —</option>
+          {% for cand in parent_candidates %}
+          <option value="{{ cand.pk }}">{{ cand.name }} ({{ cand.state }})</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+        <button type="button" onclick="closeHierarchyModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-50 cursor-pointer">
+          Cancelar
+        </button>
+        <button type="submit" class="px-5 py-2 rounded-xl text-white text-xs font-bold shadow cursor-pointer hover:opacity-95 transition" style="background: var(--color-primary);">
+          Guardar Cambios
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+  function onHmLevelChange() {
+    const checked = document.querySelector('#hierarchy-modal input[name="branch_level"]:checked');
+    const parentBox = document.getElementById('hm-parent-container');
+    const parentSel = document.getElementById('hm-parent-select');
+    if (!checked || !parentBox) return;
+    if (checked.value === 'principal') {
+      parentBox.classList.add('hidden');
+      if (parentSel) parentSel.value = '';
+    } else {
+      parentBox.classList.remove('hidden');
+    }
+  }
+
+  function openHierarchyModal(branchId, branchName, level, parentId) {
+    document.getElementById('hm-branch-id').value = branchId;
+    document.getElementById('hm-branch-name').textContent = branchName;
+    document.querySelectorAll('#hierarchy-modal input[name="branch_level"]').forEach((r) => {
+      r.checked = r.value === level;
+    });
+    const sel = document.getElementById('hm-parent-select');
+    if (sel) {
+      Array.from(sel.options).forEach((opt) => {
+        opt.disabled = (String(opt.value) === String(branchId));
+      });
+      sel.value = parentId ? String(parentId) : '';
+    }
+    onHmLevelChange();
+    document.getElementById('hierarchy-modal').classList.remove('hidden');
+  }
+
+  function closeHierarchyModal() {
+    document.getElementById('hierarchy-modal').classList.add('hidden');
+  }
+
+  // Native Drag & Drop: Drop onto an office -> make child; Drop onto a level zone -> promote to that level
+  (function initHierarchyDragDrop() {
+    let draggedId = null;
+
+    function getCookie(name) {
+      const value = `; ${document.cookie}`;
+      const parts = value.split(`; ${name}=`);
+      if (parts.length === 2) return parts.pop().split(';').shift();
+      return '';
+    }
+
+    async function saveHierarchyDrop(branchId, level, parentHubId) {
+      const body = new URLSearchParams();
+      body.set('branch_id', String(branchId));
+      body.set('branch_level', level);
+      body.set('parent_hub_id', parentHubId ? String(parentHubId) : '');
+
+      try {
+        const resp = await fetch(window.location.pathname, {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+            'X-CSRFToken': getCookie('csrftoken'),
+            'X-Requested-With': 'XMLHttpRequest',
+          },
+          body: body.toString(),
+        });
+        const data = await resp.json();
+        if (!resp.ok || !data.success) {
+          alert(data.error || 'No se pudo actualizar la jerarquía.');
+          return;
+        }
+        window.location.reload();
+      } catch (e) {
+        alert('Error de conexión al guardar la jerarquía.');
+      }
+    }
+
+    document.querySelectorAll('[draggable="true"][data-branch-id]').forEach((card) => {
+      card.addEventListener('dragstart', (e) => {
+        draggedId = card.dataset.branchId;
+        card.classList.add('opacity-50');
+        if (e.dataTransfer) {
+          e.dataTransfer.effectAllowed = 'move';
+          e.dataTransfer.setData('text/plain', draggedId);
+        }
+      });
+      card.addEventListener('dragend', () => {
+        draggedId = null;
+        card.classList.remove('opacity-50');
+        document.querySelectorAll('.ring-2.ring-sky-500').forEach((el) => {
+          el.classList.remove('ring-2', 'ring-sky-500', 'bg-sky-50/70');
+        });
+      });
+    });
+
+    // Drop ONTO another office (Principal or Acopio) -> becomes its child (secondary)
+    document.querySelectorAll('[data-drop-parent]').forEach((targetCard) => {
+      targetCard.addEventListener('dragover', (e) => {
+        if (!draggedId || draggedId === targetCard.dataset.dropParent) return;
+        e.preventDefault();
+        e.stopPropagation();
+        targetCard.classList.add('ring-2', 'ring-sky-500', 'bg-sky-50/70');
+      });
+      targetCard.addEventListener('dragleave', () => {
+        targetCard.classList.remove('ring-2', 'ring-sky-500', 'bg-sky-50/70');
+      });
+      targetCard.addEventListener('drop', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        targetCard.classList.remove('ring-2', 'ring-sky-500', 'bg-sky-50/70');
+        const targetId = targetCard.dataset.dropParent;
+        if (!draggedId || draggedId === targetId) return;
+        saveHierarchyDrop(draggedId, 'secondary', targetId);
+      });
+    });
+
+    // Drop INTO a Level Zone (Nivel 1 = principal, Nivel 2 = primary / Acopio Estadal)
+    document.querySelectorAll('[data-drop-level]').forEach((levelRow) => {
+      const zone = levelRow.querySelector('[data-level-zone]');
+      if (!zone) return;
+      zone.addEventListener('dragover', (e) => {
+        if (!draggedId) return;
+        e.preventDefault();
+        zone.classList.add('ring-2', 'ring-sky-500', 'bg-sky-50/70');
+      });
+      zone.addEventListener('dragleave', (e) => {
+        if (!zone.contains(e.relatedTarget)) {
+          zone.classList.remove('ring-2', 'ring-sky-500', 'bg-sky-50/70');
+        }
+      });
+      zone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        zone.classList.remove('ring-2', 'ring-sky-500', 'bg-sky-50/70');
+        if (!draggedId) return;
+        const level = levelRow.dataset.dropLevel;
+        const defaultPrincipal = levelRow.dataset.defaultPrincipal || '';
+        saveHierarchyDrop(draggedId, level, level === 'primary' ? defaultPrincipal : '');
+      });
+    });
+  })();
+</script>
+{% endblock %}

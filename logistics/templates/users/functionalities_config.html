@@ -1,0 +1,662 @@
+{% extends 'base.html' %}
+{% load static functionality_tags %}
+
+{% block title %}Configuración de Funcionalidades{% endblock %}
+{% block page_title %}Configuración de Funcionalidades{% endblock %}
+{% block page_subtitle %}Gestione y asigne permisos granulares a los usuarios del sistema{% endblock %}
+
+{% block content %}
+<div class="space-y-6 w-full">
+    {% csrf_token %}
+
+    <!-- Top Header & Live Search -->
+    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 w-full">
+        <div>
+            <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+                <span class="material-symbols-outlined text-2xl" style="color: var(--color-primary);">settings_accessibility</span>
+                Usuarios y Permisos Granulares
+            </h2>
+            <p class="text-sm text-slate-500">Haga clic en cualquier usuario para habilitar o revocar sus funcionalidades en tiempo real.</p>
+        </div>
+        <div class="w-full max-w-md">
+            <div class="relative w-full">
+                <span class="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400">search</span>
+                <input
+                    type="text"
+                    id="user-search"
+                    value="{{ search_query|default:'' }}"
+                    placeholder="Buscar por nombre, usuario, código o correo..."
+                    class="w-full h-11 bg-white border border-slate-200 rounded-xl pl-11 pr-4 text-sm text-slate-900 focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 transition shadow-sm"
+                    oninput="filterUsers(this.value)"
+                />
+            </div>
+        </div>
+    </div>
+
+    <!-- Filter KPI Cards + Pagination -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:flex xl:flex-nowrap items-stretch gap-4 w-full">
+        <!-- Todos -->
+        <button
+            type="button"
+            onclick="setCategoryFilter('todos')"
+            id="filter-todos"
+            class="flex-1 w-full text-left px-5 py-4 rounded-xl border flex items-center justify-between gap-4 shadow-sm transition-all cursor-pointer"
+        >
+            <div class="flex items-center gap-3">
+                <span class="material-symbols-outlined text-3xl filter-icon">groups</span>
+                <span class="text-xs font-bold uppercase tracking-wider filter-label">Todos los Usuarios</span>
+            </div>
+            <h4 class="text-3xl font-extrabold filter-count">{{ total_users }}</h4>
+        </button>
+
+        <!-- Administración -->
+        <button
+            type="button"
+            onclick="setCategoryFilter('administrativo')"
+            id="filter-administrativo"
+            class="flex-1 w-full text-left px-5 py-4 rounded-xl border flex items-center justify-between gap-4 shadow-sm transition-all cursor-pointer"
+        >
+            <div class="flex items-center gap-3">
+                <span class="material-symbols-outlined text-3xl filter-icon">admin_panel_settings</span>
+                <span class="text-xs font-bold uppercase tracking-wider filter-label">Administración</span>
+            </div>
+            <h4 class="text-3xl font-extrabold filter-count">{{ count_admin }}</h4>
+        </button>
+
+        <!-- Operaciones + Paginator -->
+        <div class="flex-1 w-full md:col-span-2 lg:col-span-1 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+            <button
+                type="button"
+                onclick="setCategoryFilter('operativo')"
+                id="filter-operativo"
+                class="flex-1 w-full text-left px-5 py-4 rounded-xl border flex items-center justify-between gap-4 shadow-sm transition-all cursor-pointer"
+            >
+                <div class="flex items-center gap-3">
+                    <span class="material-symbols-outlined text-3xl filter-icon">local_shipping</span>
+                    <span class="text-xs font-bold uppercase tracking-wider filter-label">Operaciones</span>
+                </div>
+                <h4 class="text-3xl font-extrabold filter-count">{{ count_ops }}</h4>
+            </button>
+
+            <div class="flex gap-2 shrink-0 justify-end sm:justify-start items-center">
+                <span id="page-indicator" class="text-xs text-slate-600 font-semibold px-2.5 py-1.5 bg-slate-100 rounded-lg border border-slate-200 select-none">
+                    1 / {{ initial_total_pages|default:1 }}
+                </span>
+                <button
+                    type="button"
+                    id="prev-page"
+                    onclick="prevPage()"
+                    class="w-10 h-10 rounded-full border border-slate-200 flex items-center justify-center text-slate-600 hover:bg-slate-100 transition disabled:opacity-30 disabled:cursor-not-allowed bg-white shadow-sm"
+                >
+                    <span class="material-symbols-outlined">chevron_left</span>
+                </button>
+                <button
+                    type="button"
+                    id="next-page"
+                    onclick="nextPage()"
+                    class="w-10 h-10 rounded-full border border-slate-200 flex items-center justify-center text-slate-600 hover:bg-slate-100 transition disabled:opacity-30 disabled:cursor-not-allowed bg-white shadow-sm"
+                >
+                    <span class="material-symbols-outlined">chevron_right</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Users Grid -->
+    <div class="relative w-full">
+        <div id="slider-track" class="w-full transition-opacity duration-200"></div>
+        <div id="empty-users" class="hidden flex-col items-center justify-center py-16 text-slate-400 bg-white rounded-2xl border border-slate-200">
+            <span class="material-symbols-outlined text-5xl mb-2">group_off</span>
+            <p class="text-sm font-medium">No se encontraron usuarios con esos criterios.</p>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Assign Functionalities -->
+<div id="func-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div id="func-modal-content" class="bg-white rounded-2xl shadow-2xl w-full max-w-6xl max-h-[90vh] flex flex-col overflow-hidden transform scale-95 opacity-0 transition-all duration-200">
+        <!-- Modal Header -->
+        <div class="px-6 py-4 border-b border-slate-200 bg-slate-50 flex justify-between items-center shrink-0">
+            <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+                <span class="material-symbols-outlined" style="color: var(--color-primary);">settings_accessibility</span>
+                Asignar Funcionalidades y Permisos
+            </h3>
+            <button type="button" onclick="closeFuncModal()" class="p-1 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-slate-100 transition">
+                <span class="material-symbols-outlined">close</span>
+            </button>
+        </div>
+
+        <!-- Modal Body -->
+        <div class="p-6 flex-1 overflow-y-auto space-y-5">
+            <!-- Selected User Banner -->
+            <div class="bg-blue-50/80 border border-blue-200/70 p-4 rounded-xl flex flex-wrap items-center justify-between gap-4">
+                <div class="flex items-center gap-3 min-w-0">
+                    <div id="modal-user-avatar" class="w-11 h-11 rounded-full flex items-center justify-center text-white font-bold uppercase shrink-0" style="background: var(--color-primary);">
+                        U
+                    </div>
+                    <div class="min-w-0">
+                        <h4 id="modal-user-username" class="text-base font-bold text-slate-900 truncate">@usuario</h4>
+                        <p id="modal-user-fullname" class="text-xs text-slate-600 truncate">Nombre completo</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span id="modal-selected-count" class="px-3 py-1 rounded-full text-xs font-bold bg-white border border-blue-200 text-blue-800">
+                        0 seleccionados
+                    </span>
+                    <button type="button" onclick="toggleAllFuncs(true)" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 transition">
+                        Marcar todos
+                    </button>
+                    <button type="button" onclick="toggleAllFuncs(false)" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 transition">
+                        Limpiar
+                    </button>
+                </div>
+            </div>
+
+            <div id="modal-superadmin-note" class="hidden bg-amber-50 border border-amber-200 text-amber-900 px-4 py-3 rounded-xl text-xs flex items-center gap-2">
+                <span class="material-symbols-outlined text-amber-600 text-lg">shield_person</span>
+                <span>Este usuario es <strong>Super Admin SaaS</strong>: conserva acceso global a la plataforma, aunque puede registrar sus permisos asignados aquí.</span>
+            </div>
+
+            <div id="modal-error-banner" class="hidden bg-rose-50 border border-rose-200 text-rose-800 px-4 py-3 rounded-xl text-xs font-medium flex items-center gap-2">
+                <span class="material-symbols-outlined text-rose-600 text-lg">error</span>
+                <span id="modal-error-text"></span>
+            </div>
+
+            <!-- Search Functionalities -->
+            <div class="relative w-full">
+                <span class="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400">search</span>
+                <input
+                    type="text"
+                    id="func-search"
+                    placeholder="Buscar permiso, código o grupo..."
+                    class="w-full h-11 bg-white border border-slate-200 rounded-xl pl-11 pr-4 text-sm text-slate-900 focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 transition"
+                    oninput="filterFuncs(this.value)"
+                />
+            </div>
+
+            <!-- Grouped Functionalities Checkboxes -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                {% for group in functionalities_json %}
+                <div class="func-group bg-slate-50/70 border border-slate-200 rounded-xl p-4 space-y-2">
+                    <div class="flex items-center justify-between border-b border-slate-200 pb-2 mb-2">
+                        <h5 class="text-sm font-bold text-slate-900">{{ group.name }}</h5>
+                        <label class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-500 cursor-pointer select-none">
+                            <input type="checkbox" class="group-toggle-checkbox w-3.5 h-3.5 rounded border-slate-300" onchange="toggleGroupFuncs(this)" />
+                            <span>Todo</span>
+                        </label>
+                    </div>
+                    <div class="space-y-1">
+                        {% for func in group.functionalities %}
+                        <label class="func-label flex items-start gap-2.5 p-1.5 rounded-lg hover:bg-white transition cursor-pointer" title="{{ func.description }}" data-codename="{{ func.codename }}">
+                            <input
+                                type="checkbox"
+                                value="{{ func.codename }}"
+                                class="func-checkbox mt-0.5 w-4 h-4 rounded border-slate-300 text-blue-700 focus:ring-blue-600"
+                                onchange="syncGroupCheckbox(this)"
+                            />
+                            <span class="text-xs leading-snug text-slate-800">
+                                <span class="font-medium block">{{ func.name }}</span>
+                                {% if func.description %}
+                                <span class="text-[11px] text-slate-500 block">{{ func.description }}</span>
+                                {% endif %}
+                            </span>
+                        </label>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% empty %}
+                <div class="col-span-full text-center py-8 text-sm text-slate-500">
+                    No hay funcionalidades disponibles para asignar.
+                </div>
+                {% endfor %}
+            </div>
+
+            {% if request.user|has_functionality:'view_change_history' %}
+            <!-- Audit History -->
+            <div class="border-t border-slate-200 pt-4">
+                <h4 class="text-sm font-bold text-slate-900 mb-2 flex items-center gap-2">
+                    <span class="material-symbols-outlined text-lg" style="color: var(--color-primary);">history</span>
+                    Historial de Cambios de Permisos
+                </h4>
+                <div class="bg-slate-900 text-slate-100 rounded-xl p-4 font-mono text-xs leading-relaxed max-h-48 overflow-y-auto whitespace-pre-wrap" id="func-history-container">
+                    Cargando historial...
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Modal Footer -->
+        <div class="px-6 py-4 border-t border-slate-200 bg-slate-50 flex justify-end gap-3 shrink-0">
+            <button type="button" onclick="closeFuncModal()" class="px-4 py-2 border border-slate-300 rounded-xl text-sm font-semibold text-slate-700 hover:bg-slate-100 transition">
+                Cancelar
+            </button>
+            <button type="button" id="save-func-btn" onclick="saveFuncModal()" class="px-5 py-2 text-white rounded-xl text-sm font-semibold shadow hover:brightness-110 transition flex items-center gap-2" style="background: var(--color-primary);">
+                <span class="material-symbols-outlined text-lg animate-spin hidden" id="save-func-spinner">progress_activity</span>
+                <span>Guardar Cambios</span>
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Success Modal -->
+<div id="success-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[60] hidden items-center justify-center p-4">
+    <div id="success-modal-content" class="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-6 text-center space-y-3 transform scale-95 opacity-0 transition-all duration-200">
+        <div class="w-12 h-12 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto">
+            <span class="material-symbols-outlined text-2xl">check_circle</span>
+        </div>
+        <h3 class="text-lg font-bold text-slate-900">¡Permisos actualizados!</h3>
+        <p class="text-sm text-slate-600">Las funcionalidades del usuario han sido guardadas correctamente.</p>
+        <button type="button" onclick="closeSuccessModal()" class="w-full py-2.5 text-white rounded-xl font-semibold text-sm shadow hover:brightness-110 transition" style="background: var(--color-primary);">
+            Entendido
+        </button>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{{ initial_users_json|json_script:"initial-users-data" }}
+<script>
+    let currentCategory = '{{ active_category|default:"todos"|escapejs }}';
+    let currentSearchQuery = '{{ search_query|default:""|escapejs }}';
+    let currentPage = 1;
+    let totalPages = {{ initial_total_pages|default:1 }};
+    let totalCount = {{ initial_total_count|default:0 }};
+    let isLoading = false;
+    let searchDebounceTimer = null;
+    let currentUserId = null;
+
+    const getItemsPerPage = () => {
+        if (window.innerWidth >= 1280) return 8;
+        if (window.innerWidth >= 1024) return 6;
+        if (window.innerWidth >= 640) return 4;
+        return 2;
+    };
+
+    let itemsPerPage = getItemsPerPage();
+
+    function applyFilterCardStyles() {
+        ['todos', 'administrativo', 'operativo'].forEach(cat => {
+            const btn = document.getElementById(`filter-${cat}`);
+            if (!btn) return;
+            const active = cat === currentCategory;
+            const icon = btn.querySelector('.filter-icon');
+            const label = btn.querySelector('.filter-label');
+            const count = btn.querySelector('.filter-count');
+
+            if (active) {
+                btn.style.background = 'var(--color-primary)';
+                btn.style.borderColor = 'var(--color-primary)';
+                btn.classList.remove('bg-white', 'border-slate-200', 'text-slate-900', 'hover:border-blue-500');
+                btn.classList.add('text-white');
+                if (icon) { icon.style.color = '#ffffff'; }
+                if (label) { label.classList.remove('text-slate-500'); label.classList.add('text-white'); }
+                if (count) { count.style.color = '#ffffff'; }
+            } else {
+                btn.style.background = '';
+                btn.style.borderColor = '';
+                btn.classList.add('bg-white', 'border-slate-200', 'text-slate-900', 'hover:border-blue-500');
+                btn.classList.remove('text-white');
+                if (icon) { icon.style.color = 'var(--color-primary)'; }
+                if (label) { label.classList.add('text-slate-500'); label.classList.remove('text-white'); }
+                if (count) { count.style.color = 'var(--color-primary)'; }
+            }
+        });
+    }
+
+    window.addEventListener('resize', () => {
+        const nextSize = getItemsPerPage();
+        if (nextSize !== itemsPerPage) {
+            itemsPerPage = nextSize;
+            currentPage = 1;
+            fetchUsers(1);
+        }
+    });
+
+    document.addEventListener('DOMContentLoaded', () => {
+        applyFilterCardStyles();
+        try {
+            const initialUsers = JSON.parse(document.getElementById('initial-users-data').textContent || '[]');
+            renderCards(initialUsers);
+        } catch (e) {
+            console.error('Error parsing initial users:', e);
+            fetchUsers(1);
+        }
+    });
+
+    window.setCategoryFilter = function(category) {
+        currentCategory = category;
+        applyFilterCardStyles();
+        currentPage = 1;
+        fetchUsers(1);
+    };
+
+    window.filterUsers = function(query) {
+        currentSearchQuery = query.trim();
+        if (searchDebounceTimer) clearTimeout(searchDebounceTimer);
+        searchDebounceTimer = setTimeout(() => {
+            currentPage = 1;
+            fetchUsers(1);
+        }, 250);
+    };
+
+    async function fetchUsers(page = 1) {
+        if (isLoading) return;
+        isLoading = true;
+
+        const track = document.getElementById('slider-track');
+        if (track) track.classList.add('opacity-50', 'pointer-events-none');
+
+        const params = new URLSearchParams({
+            ajax: '1',
+            category: currentCategory,
+            search: currentSearchQuery,
+            page: page,
+            page_size: getItemsPerPage(),
+        });
+
+        try {
+            const res = await fetch(`{% url 'logistics:functionality_config_list' %}?${params.toString()}`, {
+                headers: { 'X-Requested-With': 'XMLHttpRequest' },
+            });
+            if (res.ok) {
+                const data = await res.json();
+                if (data.success) {
+                    currentPage = data.page;
+                    totalPages = data.total_pages;
+                    totalCount = data.total_count;
+                    renderCards(data.users);
+                }
+            }
+        } catch (e) {
+            console.error('Error fetching users:', e);
+        } finally {
+            isLoading = false;
+            if (track) track.classList.remove('opacity-50', 'pointer-events-none');
+        }
+    }
+
+    function escapeHtml(str) {
+        return String(str || '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    function renderCards(users) {
+        const track = document.getElementById('slider-track');
+        const emptyEl = document.getElementById('empty-users');
+        if (!track) return;
+        track.innerHTML = '';
+
+        if (!users || users.length === 0) {
+            if (emptyEl) {
+                emptyEl.classList.remove('hidden');
+                emptyEl.classList.add('flex');
+            }
+            updatePaginationUI();
+            return;
+        }
+        if (emptyEl) {
+            emptyEl.classList.add('hidden');
+            emptyEl.classList.remove('flex');
+        }
+
+        const gridDiv = document.createElement('div');
+        gridDiv.className = 'w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4';
+
+        users.forEach(user => {
+            const card = document.createElement('div');
+            card.className = 'group bg-white p-4 rounded-xl shadow-sm border border-slate-200 hover:border-blue-500 hover:shadow-md transition-all cursor-pointer flex flex-col justify-between gap-3 relative';
+            card.addEventListener('click', () => openFuncModal(user));
+
+            const statusBadge = user.is_active
+                ? ''
+                : '<span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 text-[10px] font-bold">Inactivo</span>';
+
+            card.innerHTML = `
+                <div class="flex justify-between items-start gap-2">
+                    <div class="flex items-start gap-3 min-w-0">
+                        <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-800 flex items-center justify-center font-bold text-base uppercase shrink-0">
+                            ${escapeHtml(user.first_letter)}
+                        </div>
+                        <div class="min-w-0">
+                            <h4 class="font-bold text-slate-900 truncate text-sm leading-tight flex items-center gap-1.5">
+                                <span>@${escapeHtml(user.username)}</span>
+                                ${statusBadge}
+                            </h4>
+                            <p class="text-xs text-slate-600 truncate mt-0.5">${escapeHtml(user.full_name)}</p>
+                            <p class="text-[11px] text-slate-400 truncate">${escapeHtml(user.email)}</p>
+                        </div>
+                    </div>
+                    <button type="button" class="w-8 h-8 shrink-0 rounded-full border border-blue-200 text-blue-700 flex items-center justify-center group-hover:bg-blue-700 group-hover:text-white transition-colors">
+                        <span class="material-symbols-outlined text-[17px]">settings</span>
+                    </button>
+                </div>
+                <div class="flex items-center justify-between pt-2 border-t border-slate-100 text-[11px]">
+                    <span class="text-slate-500 truncate pr-2">${escapeHtml(user.branch_label)}</span>
+                    <span class="px-2 py-0.5 rounded-full bg-blue-50 text-blue-800 font-semibold shrink-0">
+                        ${user.is_super_admin ? 'Global' : `${user.permissions_count} permisos`}
+                    </span>
+                </div>
+            `;
+            gridDiv.appendChild(card);
+        });
+
+        track.appendChild(gridDiv);
+        updatePaginationUI();
+    }
+
+    function updatePaginationUI() {
+        const prevBtn = document.getElementById('prev-page');
+        const nextBtn = document.getElementById('next-page');
+        const pageIndicator = document.getElementById('page-indicator');
+        if (prevBtn) prevBtn.disabled = currentPage <= 1;
+        if (nextBtn) nextBtn.disabled = currentPage >= totalPages;
+        if (pageIndicator) pageIndicator.textContent = `${currentPage} / ${totalPages}`;
+    }
+
+    window.prevPage = function() {
+        if (currentPage > 1 && !isLoading) fetchUsers(currentPage - 1);
+    };
+
+    window.nextPage = function() {
+        if (currentPage < totalPages && !isLoading) fetchUsers(currentPage + 1);
+    };
+
+    const modal = document.getElementById('func-modal');
+    const modalContent = document.getElementById('func-modal-content');
+    const successModal = document.getElementById('success-modal');
+    const successModalContent = document.getElementById('success-modal-content');
+
+    function updateSelectedCount() {
+        const count = document.querySelectorAll('.func-checkbox:checked').length;
+        const badge = document.getElementById('modal-selected-count');
+        if (badge) badge.textContent = `${count} seleccionado${count === 1 ? '' : 's'}`;
+        document.querySelectorAll('.func-group').forEach(group => {
+            const boxes = Array.from(group.querySelectorAll('.func-checkbox'));
+            const toggle = group.querySelector('.group-toggle-checkbox');
+            if (toggle && boxes.length) {
+                toggle.checked = boxes.every(b => b.checked);
+                toggle.indeterminate = !toggle.checked && boxes.some(b => b.checked);
+            }
+        });
+    }
+
+    window.syncGroupCheckbox = function() {
+        updateSelectedCount();
+    };
+
+    window.toggleGroupFuncs = function(groupCheckbox) {
+        const group = groupCheckbox.closest('.func-group');
+        if (!group) return;
+        group.querySelectorAll('.func-checkbox').forEach(cb => {
+            cb.checked = groupCheckbox.checked;
+        });
+        updateSelectedCount();
+    };
+
+    window.toggleAllFuncs = function(checked) {
+        document.querySelectorAll('.func-checkbox').forEach(cb => {
+            cb.checked = checked;
+        });
+        updateSelectedCount();
+    };
+
+    function showModalError(msg) {
+        const banner = document.getElementById('modal-error-banner');
+        const text = document.getElementById('modal-error-text');
+        if (banner && text) {
+            text.textContent = msg;
+            banner.classList.remove('hidden');
+        }
+    }
+
+    function hideModalError() {
+        const banner = document.getElementById('modal-error-banner');
+        if (banner) banner.classList.add('hidden');
+    }
+
+    window.openFuncModal = async function(user) {
+        currentUserId = user.id;
+        hideModalError();
+
+        document.getElementById('modal-user-username').textContent = '@' + user.username;
+        document.getElementById('modal-user-fullname').textContent = `${user.full_name} • ${user.branch_label}`;
+        document.getElementById('modal-user-avatar').textContent = user.first_letter || 'U';
+
+        const superNote = document.getElementById('modal-superadmin-note');
+        if (superNote) {
+            superNote.classList.toggle('hidden', !user.is_super_admin);
+        }
+
+        const searchInput = document.getElementById('func-search');
+        if (searchInput) {
+            searchInput.value = '';
+            filterFuncs('');
+        }
+
+        document.querySelectorAll('.func-checkbox').forEach(cb => { cb.checked = false; });
+        updateSelectedCount();
+
+        const historyEl = document.getElementById('func-history-container');
+        if (historyEl) historyEl.textContent = 'Cargando historial...';
+
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        setTimeout(() => {
+            modalContent.classList.remove('scale-95', 'opacity-0');
+            modalContent.classList.add('scale-100', 'opacity-100');
+        }, 10);
+
+        try {
+            const response = await fetch(`/users/api/${user.id}/functionalities/`, {
+                headers: { 'X-Requested-With': 'XMLHttpRequest' },
+            });
+            const data = await response.json();
+            if (response.ok && data.success) {
+                (data.functionalities || []).forEach(code => {
+                    const cb = document.querySelector(`.func-checkbox[value="${CSS.escape(code)}"]`);
+                    if (cb) cb.checked = true;
+                });
+                updateSelectedCount();
+                if (historyEl) historyEl.textContent = data.history || 'No hay registros previos.';
+            } else {
+                showModalError(data.error || 'No se pudieron cargar las funcionalidades del usuario.');
+            }
+        } catch (err) {
+            console.error('Error loading user functionalities:', err);
+            showModalError('Error de conexión al cargar los permisos.');
+            if (historyEl) historyEl.textContent = 'Error al cargar el historial.';
+        }
+    };
+
+    window.filterFuncs = function(query) {
+        const q = query.toLowerCase().trim();
+        document.querySelectorAll('.func-group').forEach(group => {
+            const groupTitle = (group.querySelector('h5')?.textContent || '').toLowerCase();
+            let hasVisible = false;
+            group.querySelectorAll('.func-label').forEach(label => {
+                const text = label.textContent.toLowerCase();
+                const code = (label.dataset.codename || '').toLowerCase();
+                const matches = !q || text.includes(q) || groupTitle.includes(q) || code.includes(q);
+                label.style.display = matches ? 'flex' : 'none';
+                if (matches) hasVisible = true;
+            });
+            group.style.display = hasVisible ? 'block' : 'none';
+        });
+    };
+
+    window.closeFuncModal = function() {
+        modalContent.classList.remove('scale-100', 'opacity-100');
+        modalContent.classList.add('scale-95', 'opacity-0');
+        setTimeout(() => {
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            currentUserId = null;
+        }, 200);
+    };
+
+    window.showSuccessModal = function() {
+        successModal.classList.remove('hidden');
+        successModal.classList.add('flex');
+        setTimeout(() => {
+            successModalContent.classList.remove('scale-95', 'opacity-0');
+            successModalContent.classList.add('scale-100', 'opacity-100');
+        }, 10);
+    };
+
+    window.closeSuccessModal = function() {
+        successModalContent.classList.remove('scale-100', 'opacity-100');
+        successModalContent.classList.add('scale-95', 'opacity-0');
+        setTimeout(() => {
+            successModal.classList.add('hidden');
+            successModal.classList.remove('flex');
+            window.location.reload();
+        }, 200);
+    };
+
+    window.saveFuncModal = async function() {
+        if (!currentUserId) return;
+        hideModalError();
+
+        const btn = document.getElementById('save-func-btn');
+        const spinner = document.getElementById('save-func-spinner');
+        const selected = Array.from(document.querySelectorAll('.func-checkbox:checked')).map(cb => cb.value);
+        const csrfInput = document.querySelector('[name=csrfmiddlewaretoken]');
+
+        btn.disabled = true;
+        if (spinner) spinner.classList.remove('hidden');
+
+        try {
+            const response = await fetch(`/users/api/${currentUserId}/functionalities/`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': csrfInput ? csrfInput.value : '',
+                    'X-Requested-With': 'XMLHttpRequest',
+                },
+                body: JSON.stringify({ functionalities: selected }),
+            });
+            const data = await response.json();
+            if (response.ok && data.success) {
+                closeFuncModal();
+                showSuccessModal();
+            } else {
+                showModalError(data.error || 'Error al guardar los permisos.');
+            }
+        } catch (err) {
+            console.error(err);
+            showModalError('Ocurrió un error al guardar las funcionalidades.');
+        } finally {
+            btn.disabled = false;
+            if (spinner) spinner.classList.add('hidden');
+        }
+    };
+
+    modal.addEventListener('click', (e) => {
+        if (e.target === modal) closeFuncModal();
+    });
+</script>
+{% endblock %}

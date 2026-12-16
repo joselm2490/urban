@@ -6,6 +6,7 @@
 {% block content %}
 <form method="post" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
   {% csrf_token %}
+  <input type="hidden" name="enforce_piece_scan" value="1" />
   <div class="lg:col-span-5 card-elevation p-6 space-y-4">
     <div>
       <label class="block text-xs font-semibold text-slate-700 mb-1">Nombre de la Ruta *</label>
@@ -18,24 +19,41 @@
       </div>
       <div>
         <label class="block text-xs font-semibold text-slate-700 mb-1">Sucursal de Salida</label>
+        {% if locked_origin_branch %}
+        <input type="hidden" name="origin_branch" value="{{ locked_origin_branch.id }}" />
+        <div class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm font-semibold text-slate-800 flex items-center justify-between">
+          <span>{{ locked_origin_branch.name }}</span>
+          <span class="font-mono text-xs text-slate-500">{{ locked_origin_branch.code }}</span>
+        </div>
+        {% else %}
         <select name="origin_branch">
           {% for b in branches %}<option value="{{ b.id }}" {% if preselected_origin_branch == b.id %}selected{% endif %}>{{ b.name }}</option>{% endfor %}
         </select>
+        {% endif %}
       </div>
+    </div>
+    <div>
+      <label class="block text-xs font-semibold text-slate-700 mb-1">Sucursal Destino del Tramo / Relevo</label>
+      <select name="to_branch" id="route-to-branch" onchange="filterShipmentsByDestination()">
+        <option value="">Corredor Multi-Parada (todas las oficinas — agrupa manifiestos por parada)</option>
+        {% for tb in target_branches %}
+        <option value="{{ tb.id }}">{{ tb.name }} ({{ tb.code }})</option>
+        {% endfor %}
+      </select>
     </div>
     <div class="grid grid-cols-2 gap-3">
       <div>
-        <label class="block text-xs font-semibold text-slate-700 mb-1">Repartidor</label>
-        <select name="driver">
+        <label class="block text-xs font-semibold text-slate-700 mb-1">Repartidor *</label>
+        <select name="driver" required>
           <option value="">Seleccionar...</option>
-          {% for d in drivers %}<option value="{{ d.id }}">{{ d.display_name }}</option>{% endfor %}
+          {% for d in drivers %}<option value="{{ d.id }}">{{ d.display_name }}{% if d.worker_code %} ({{ d.worker_code }}){% endif %}</option>{% endfor %}
         </select>
       </div>
       <div>
         <label class="block text-xs font-semibold text-slate-700 mb-1">Vehículo</label>
         <select name="vehicle">
           <option value="">Seleccionar...</option>
-          {% for v in vehicles %}<option value="{{ v.id }}">{{ v.plate }} ({{ v.get_vehicle_type_display }})</option>{% endfor %}
+          {% for v in vehicles %}<option value="{{ v.id }}">{% if v.vehicle_code %}{{ v.vehicle_code }} • {% endif %}{{ v.plate }} ({{ v.get_vehicle_type_display }})</option>{% endfor %}
         </select>
       </div>
     </div>
@@ -44,28 +62,114 @@
       <span class="text-xs font-semibold text-emerald-900">Optimizar automáticamente con OSRM Trip (TSP) al crear</span>
     </label>
     <button type="submit" class="w-full py-3 rounded-xl text-white font-bold text-sm shadow" style="background: var(--color-primary);">
-      Crear Ruta Multi-Parada
+      Confirmar Carga, Ruta y Manifiesto
     </button>
   </div>
 
-  <div class="lg:col-span-7 card-elevation p-6">
-    <h2 class="font-bold text-slate-900 mb-3">Envíos Disponibles para Incluir ({{ pending_shipments|length }})</h2>
-    <div class="divide-y divide-slate-100 max-h-[420px] overflow-y-auto">
+  <div class="lg:col-span-7 card-elevation p-6 space-y-3">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <h2 class="font-bold text-slate-900">Envíos Disponibles en Oficina (<span id="route-avail-count">{{ pending_shipments|length }}</span>)</h2>
+      <span class="text-[11px] text-slate-500">Confirma las piezas al subirlas a la unidad</span>
+    </div>
+    <div class="flex gap-2">
+      <input type="text" id="route-quick-scan" placeholder="Pistolear / escribir código de pieza (ej: EXP-00001-P1) y Enter..." class="font-mono text-xs uppercase flex-1" />
+      <button type="button" onclick="quickCheckRoutePiece()" class="px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shrink-0 cursor-pointer">Confirmar Pieza</button>
+    </div>
+    <div id="route-scan-feedback" class="hidden text-xs font-semibold px-3 py-1.5 rounded-lg"></div>
+    <div class="divide-y divide-slate-100 max-h-[440px] overflow-y-auto" id="route-shipments-list">
       {% for s in pending_shipments %}
-      <label class="flex items-start gap-3 py-3 cursor-pointer hover:bg-slate-50 px-2 rounded-lg">
-        <input type="checkbox" name="shipment_ids" value="{{ s.id }}" class="mt-1 rounded text-primary" />
-        <div class="flex-1 min-w-0">
-          <div class="flex items-center justify-between">
-            <span class="font-bold text-sm text-slate-900">{{ s.tracking_code }} — {{ s.recipient_name }}</span>
-            <span class="text-xs font-semibold text-slate-500">{{ s.weight_kg }} kg</span>
+      <div class="py-3 px-2 rounded-lg hover:bg-slate-50 space-y-2 route-shipment-row" data-next-hop-id="{{ s.recommended_next_hop.id|default:'' }}" data-shipment-id="{{ s.id }}">
+        <label class="flex items-start gap-3 cursor-pointer">
+          <input type="checkbox" name="shipment_ids" value="{{ s.id }}" data-shipment-cb="{{ s.id }}" onchange="toggleShipmentPieces({{ s.id }}, this.checked)" class="mt-1 rounded text-primary" />
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-bold text-sm text-slate-900">{{ s.tracking_code }} — {{ s.recipient_name }}</span>
+              <span class="text-xs font-semibold text-slate-500">{{ s.weight_kg }} kg</span>
+            </div>
+            <div class="text-xs text-slate-500 truncate">
+              Destino final: {{ s.destination_branch.name|default:s.destination_address }}
+              {% if s.recommended_next_hop %}
+              • <strong class="text-sky-700">Próximo tramo: {{ s.recommended_next_hop.name }} ({{ s.recommended_next_hop.code }})</strong>
+              {% endif %}
+            </div>
           </div>
-          <div class="text-xs text-slate-500 truncate">{{ s.destination_address }}</div>
+        </label>
+        {% if s.pieces.all %}
+        <div class="flex flex-wrap gap-1.5 pl-7">
+          {% for p in s.pieces.all %}
+          <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-[11px] font-semibold text-slate-700 cursor-pointer">
+            <input type="checkbox" name="piece_ids" value="{{ p.id }}" data-piece-code="{{ p.piece_code|upper }}" data-parent-shipment="{{ s.id }}" {% if p.status == 'loaded' %}checked{% endif %} class="rounded text-sky-600" />
+            <span class="font-mono">{{ p.piece_code }}</span>
+            <span class="text-slate-400">({{ p.weight_kg }} kg)</span>
+          </label>
+          {% endfor %}
         </div>
-      </label>
+        {% endif %}
+      </div>
       {% empty %}
-      <p class="text-sm text-slate-400 py-8 text-center">No hay envíos pendientes por asignar.</p>
+      <p class="text-sm text-slate-400 py-8 text-center">No hay envíos pendientes en custodia de esta oficina.</p>
       {% endfor %}
+      <p id="route-empty-filter-msg" class="hidden text-sm text-slate-400 py-8 text-center">
+        No hay envíos pendientes cuyo próximo tramo sea la sucursal destino seleccionada.
+      </p>
     </div>
   </div>
 </form>
+
+<script>
+  function filterShipmentsByDestination() {
+    const sel = document.getElementById('route-to-branch');
+    const targetId = sel ? sel.value : '';
+    const rows = document.querySelectorAll('.route-shipment-row');
+    let visible = 0;
+    rows.forEach((row) => {
+      const hopId = row.getAttribute('data-next-hop-id') || '';
+      const show = !targetId || hopId === targetId;
+      row.classList.toggle('hidden', !show);
+      if (show) {
+        visible += 1;
+      } else {
+        const shipId = row.getAttribute('data-shipment-id');
+        const shipCb = document.querySelector(`input[data-shipment-cb="${shipId}"]`);
+        if (shipCb) shipCb.checked = false;
+        toggleShipmentPieces(shipId, false);
+      }
+    });
+    const countEl = document.getElementById('route-avail-count');
+    if (countEl) countEl.textContent = String(visible);
+    const emptyMsg = document.getElementById('route-empty-filter-msg');
+    if (emptyMsg) emptyMsg.classList.toggle('hidden', visible > 0 || rows.length === 0);
+  }
+  function toggleShipmentPieces(shipId, checked) {
+    document.querySelectorAll(`input[data-parent-shipment="${shipId}"]`).forEach((cb) => {
+      cb.checked = checked;
+    });
+  }
+  function quickCheckRoutePiece() {
+    const inp = document.getElementById('route-quick-scan');
+    const fb = document.getElementById('route-scan-feedback');
+    const code = (inp ? inp.value : '').trim().toUpperCase();
+    if (!code) return;
+    const pieceCb = document.querySelector(`input[data-piece-code="${code}"]`);
+    if (!pieceCb) {
+      fb.textContent = `No se encontró la pieza ${code} en la lista disponible.`;
+      fb.className = 'text-xs font-semibold px-3 py-1.5 rounded-lg bg-rose-50 text-rose-700 border border-rose-200';
+      return;
+    }
+    pieceCb.checked = true;
+    const shipId = pieceCb.getAttribute('data-parent-shipment');
+    const shipCb = document.querySelector(`input[data-shipment-cb="${shipId}"]`);
+    if (shipCb) shipCb.checked = true;
+    fb.textContent = `Pieza ${code} confirmada y marcada para despacho.`;
+    fb.className = 'text-xs font-semibold px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200';
+    inp.value = '';
+    inp.focus();
+  }
+  document.getElementById('route-quick-scan')?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      quickCheckRoutePiece();
+    }
+  });
+</script>
 {% endblock %}

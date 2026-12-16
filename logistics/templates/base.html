@@ -1,4 +1,4 @@
-{% load static %}
+{% load static functionality_tags %}
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -38,6 +38,17 @@
         </a>
       </div>
 
+      {% if request.user.branch %}
+      <div class="px-4 py-2.5 border-b border-white/10 bg-black/15 flex items-center gap-2.5">
+        <span class="material-symbols-outlined text-lg text-emerald-300 shrink-0">storefront</span>
+        <div class="min-w-0">
+          <div class="text-[10px] uppercase tracking-wider text-sky-200/75 font-semibold">Sucursal Conectada</div>
+          <div class="text-xs font-extrabold text-white truncate">{{ request.user.branch.name }}</div>
+          <div class="text-[10px] font-mono text-emerald-300 font-bold">{{ request.user.branch.code }} • {{ request.user.branch.city }}</div>
+        </div>
+      </div>
+      {% endif %}
+
       {% if is_super_admin and available_tenants %}
       <div class="px-4 py-3 border-b border-white/10 bg-black/15">
         <form method="post" action="{% url 'logistics:saas_switch_tenant' %}">
@@ -56,10 +67,12 @@
       {% endif %}
 
       <nav class="flex-1 px-3 py-4 space-y-1 text-sm overflow-y-auto">
+        {% if is_super_admin or request.user|has_functionality:'operate_branch' %}
         <a href="{% url 'logistics:dashboard' %}" class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-slate-800/80 transition">
           <span class="material-symbols-outlined text-[20px] text-sky-400">dashboard</span>
           <span>Panel Principal</span>
         </a>
+        {% endif %}
 
         {% if is_super_admin %}
         <div class="pt-3 pb-1 px-3 text-[10px] font-semibold uppercase tracking-wider text-sky-200/70">Red URBAN (Afiliados)</div>
@@ -72,6 +85,10 @@
           <span class="material-symbols-outlined text-[20px] text-violet-400">domain</span>
           <span>Clientes Alquiler SaaS</span>
         </a>
+        <a href="{% url 'logistics:functionality_config_list' %}" class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-slate-800/80 transition">
+          <span class="material-symbols-outlined text-[20px] text-amber-300">settings_accessibility</span>
+          <span>Config. Funcionalidades</span>
+        </a>
         <a href="/admin/" class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-slate-800/80 transition">
           <span class="material-symbols-outlined text-[20px] text-slate-400">admin_panel_settings</span>
           <span>Admin Unfold</span>
@@ -79,13 +96,8 @@
         {% endif %}
 
         {% if active_tenant %}
-          {% if is_dispatcher %}
-          <div class="pt-3 pb-1 px-3 text-[10px] font-semibold uppercase tracking-wider text-sky-200/70">Sistema por Sucursal</div>
-          <a href="{% url 'logistics:my_branch' %}" class="flex items-center gap-3 px-3 py-2 rounded-lg bg-sky-500/20 border border-sky-300/20 text-white font-semibold hover:bg-sky-500/30 transition">
-            <span class="material-symbols-outlined text-[20px] text-emerald-300">storefront</span>
-            <span class="truncate">{% if request.user.branch %}{{ request.user.branch.name }}{% else %}Mi Sucursal / Operación{% endif %}</span>
-          </a>
           {% if is_super_admin and available_branches %}
+          <div class="pt-3 pb-1 px-3 text-[10px] font-semibold uppercase tracking-wider text-sky-200/70">Sistema por Sucursal</div>
           <div class="px-2 pt-1 pb-2">
             <select onchange="if(this.value) window.location.href=this.value;" class="!bg-white/10 !border-white/20 !text-white !text-xs !py-1.5 !rounded-lg">
               <option value="" class="text-slate-900">Cambiar de sucursal...</option>
@@ -96,54 +108,90 @@
           </div>
           {% endif %}
 
+          {% if request.user|has_functionality:'create_shipment,view_shipments,view_invoices,operate_warehouse,view_routes,optimize_routes,access_driver_app' %}
           <div class="pt-2 pb-1 px-3 text-[10px] font-semibold uppercase tracking-wider text-slate-400">{% if is_super_admin %}Operaciones Globales{% else %}Operaciones de Sucursal{% endif %}</div>
+          {% endif %}
+          {% if request.user|has_functionality:'create_shipment' %}
           <a href="{% url 'logistics:shipment_create' %}" class="flex items-center gap-3 px-3 py-2 rounded-lg bg-blue-900/60 text-white font-medium hover:bg-blue-800/80 transition">
             <span class="material-symbols-outlined text-[20px] text-sky-300">add_box</span>
             <span>Nuevo Envío / Cotizador</span>
           </a>
+          {% endif %}
+          {% if request.user|has_functionality:'view_shipments' %}
           <a href="{% url 'logistics:shipment_list' %}" class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-slate-800/80 transition">
             <span class="material-symbols-outlined text-[20px] text-slate-300">inventory_2</span>
             <span>Guías y Envíos</span>
           </a>
+          {% endif %}
+          {% if request.user|has_functionality:'view_invoices' %}
           <a href="{% url 'logistics:invoice_list' %}" class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-slate-800/80 transition">
             <span class="material-symbols-outlined text-[20px] text-amber-300">receipt_long</span>
             <span>Facturas Fiscales</span>
           </a>
+          {% endif %}
+          {% if request.user|has_functionality:'operate_warehouse' %}
+          <a href="{% url 'logistics:warehouse_portal' %}" class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-slate-800/80 transition">
+            <span class="material-symbols-outlined text-[20px] text-cyan-300">warehouse</span>
+            <span>Depósito y Custodia</span>
+          </a>
+          {% endif %}
+          {% if request.user|has_functionality:'view_routes,optimize_routes' %}
           <a href="{% url 'logistics:route_list' %}" class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-slate-800/80 transition">
             <span class="material-symbols-outlined text-[20px] text-emerald-400">alt_route</span>
             <span>Rutas y Optimización TSP</span>
           </a>
           {% endif %}
-
+          {% if request.user|has_functionality:'access_driver_app' and is_driver or is_super_admin %}
           <a href="{% url 'logistics:driver_dashboard' %}" class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-slate-800/80 transition">
             <span class="material-symbols-outlined text-[20px] text-amber-400">delivery_dining</span>
             <span>App Repartidor</span>
           </a>
+          {% endif %}
 
-          {% if is_company_admin %}
-          <div class="pt-3 pb-1 px-3 text-[10px] font-semibold uppercase tracking-wider text-slate-400">{% if is_super_admin %}Configuración Empresa{% else %}Gestión de Mi Sucursal{% endif %}</div>
-          {% if is_super_admin %}
+          {% if request.user|has_functionality:'view_branch_hierarchies,manage_branches,manage_affiliates,manage_tariffs,manage_vehicles,manage_users,manage_functionalities' %}
+          <div class="pt-3 pb-1 px-3 text-[10px] font-semibold uppercase tracking-wider text-slate-400">{% if is_super_admin %}Configuración Empresa{% else %}Gestión y Configuración{% endif %}</div>
+          {% if request.user|has_functionality:'view_branch_hierarchies' %}
+          <a href="{% url 'logistics:branch_hierarchies' %}" class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-slate-800/80 transition">
+            <span class="material-symbols-outlined text-[20px] text-sky-300">account_tree</span>
+            <span>Jerarquías</span>
+          </a>
+          {% endif %}
+          {% if request.user|has_functionality:'manage_branches' %}
           <a href="{% url 'logistics:branch_list' %}" class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-slate-800/80 transition">
             <span class="material-symbols-outlined text-[20px] text-slate-300">storefront</span>
             <span>Sucursales / Agencias</span>
           </a>
+          {% endif %}
+          {% if request.user|has_functionality:'manage_affiliates' %}
           <a href="{% url 'logistics:branch_affiliates' %}" class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-slate-800/80 transition">
             <span class="material-symbols-outlined text-[20px] text-emerald-400">handshake</span>
             <span>Afiliados / Franquicias</span>
           </a>
+          {% endif %}
+          {% if request.user|has_functionality:'manage_tariffs' %}
           <a href="{% url 'logistics:tariff_list' %}" class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-slate-800/80 transition">
             <span class="material-symbols-outlined text-[20px] text-slate-300">payments</span>
             <span>Tarifas Peso/Km</span>
           </a>
           {% endif %}
+          {% if request.user|has_functionality:'manage_vehicles' %}
           <a href="{% url 'logistics:vehicle_list' %}" class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-slate-800/80 transition">
             <span class="material-symbols-outlined text-[20px] text-slate-300">directions_car</span>
             <span>{% if is_super_admin %}Flota de Vehículos{% else %}Vehículos de Mi Sucursal{% endif %}</span>
           </a>
+          {% endif %}
+          {% if request.user|has_functionality:'manage_users' %}
           <a href="{% url 'logistics:user_list' %}" class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-slate-800/80 transition">
             <span class="material-symbols-outlined text-[20px] text-slate-300">group</span>
-            <span>{% if is_super_admin %}Equipo y Roles{% else %}Personal de Mi Sucursal{% endif %}</span>
+            <span>{% if is_super_admin %}Equipo y Usuarios{% else %}Personal de Mi Sucursal{% endif %}</span>
           </a>
+          {% endif %}
+          {% if not is_super_admin and request.user|has_functionality:'manage_functionalities' %}
+          <a href="{% url 'logistics:functionality_config_list' %}" class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-slate-800/80 transition">
+            <span class="material-symbols-outlined text-[20px] text-amber-300">settings_accessibility</span>
+            <span>Config. Funcionalidades</span>
+          </a>
+          {% endif %}
           {% endif %}
         {% endif %}
       </nav>
@@ -152,7 +200,8 @@
         <div class="flex items-center justify-between gap-2">
           <div class="min-w-0">
             <p class="text-xs font-bold text-white truncate">{{ request.user.display_name }}</p>
-            <p class="text-[11px] text-sky-200/80 truncate">{{ request.user.role_display }}{% if request.user.branch %} • {{ request.user.branch.code }}{% endif %}</p>
+            <p class="text-[11px] text-sky-200/80 truncate">{{ request.user.role_display }}</p>
+            <p class="text-[10px] font-mono text-emerald-300/90 truncate">{% if request.user.branch %}{{ request.user.branch.code }}{% endif %}{% if request.user.branch and request.user.worker_code %} • {% endif %}{{ request.user.worker_code|default:"" }}</p>
           </div>
           <form method="post" action="{% url 'logout' %}">
             {% csrf_token %}
@@ -172,16 +221,24 @@
           <p class="text-xs text-slate-500">{% block page_subtitle %}Gestión logística multi-tenant con PostGIS y OSRM{% endblock %}</p>
         </div>
         <div class="flex flex-wrap items-center gap-2.5">
+          {% if request.user.branch %}
+          <div class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-50 border border-sky-200 text-sky-900 text-xs font-semibold shadow-sm">
+            <span class="material-symbols-outlined text-base text-sky-600">storefront</span>
+            <span>{{ request.user.branch.name }} <span class="font-mono font-bold text-sky-700">({{ request.user.branch.code }})</span></span>
+          </div>
+          {% endif %}
           <!-- Tasa del Día (BCV) -->
+          {% if is_super_admin or request.user.role != 'driver' %}
           <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs font-semibold shadow-sm" title="Fuente: {{ current_usd_rate_source }} ({{ current_usd_rate_date }})">
             <span class="material-symbols-outlined text-base text-emerald-600">currency_exchange</span>
             <span>Tasa del Día: <strong id="header-usd-rate-display">Bs. {{ current_usd_rate_display }}</strong> / $</span>
-            {% if is_dispatcher %}
+            {% if request.user|has_functionality:'sync_exchange_rate' %}
             <button type="button" id="btn-sync-bcv" data-sync-url="{% url 'logistics:api_sync_exchange_rate' %}" title="Actualizar tasa BCV y recalcular envíos en Bs." class="ml-1 p-1 rounded-lg hover:bg-emerald-200/70 text-emerald-700 transition">
               <span class="material-symbols-outlined text-sm">sync</span>
             </button>
             {% endif %}
           </div>
+          {% endif %}
           {% block header_actions %}{% endblock %}
         </div>
       </header>

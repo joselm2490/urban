@@ -1,3 +1,4 @@
+import re
 from decimal import Decimal
 from django.conf import settings
 from django.core.exceptions import PermissionDenied
@@ -196,12 +197,59 @@ class Invoice(TenantScopedModel):
         return self.state == 'cancel'
 
     @property
+    def is_locked_by_route(self):
+        """Paid/prepaid invoices cannot be edited or annulled once the shipment leaves 'created'."""
+        return bool(
+            self.shipment_id
+            and self.shipment.status != 'created'
+            and (self.state == 'paid' or self.shipment.payment_modality == 'prepaid')
+        )
+
+    @property
     def can_edit(self):
-        return self.state != 'cancel'
+        return self.state != 'cancel' and not self.is_locked_by_route
 
     @property
     def can_cancel(self):
-        return self.state != 'cancel'
+        return self.state != 'cancel' and not self.is_locked_by_route
+
+    @property
+    def paid_amount_bs(self):
+        """Total amount paid in Bs. across recorded InvoicePayment rows (or full total for legacy paid invoices)."""
+        if hasattr(self, '_prefetched_objects_cache') and 'payments' in self._prefetched_objects_cache:
+            total = sum((p.amount_bs for p in self._prefetched_objects_cache['payments']), Decimal('0.00'))
+        else:
+            total = self.payments.aggregate(total=models.Sum('amount_bs'))['total'] or Decimal('0.00')
+        if total == Decimal('0.00') and self.state == 'paid':
+            return q2(self.total_bs)
+        return q2(total)
+
+    @property
+    def paid_amount_usd(self):
+        """Total amount paid in USD across recorded InvoicePayment rows (or full total for legacy paid invoices)."""
+        if hasattr(self, '_prefetched_objects_cache') and 'payments' in self._prefetched_objects_cache:
+            total = sum((p.amount_usd for p in self._prefetched_objects_cache['payments']), Decimal('0.00'))
+        else:
+            total = self.payments.aggregate(total=models.Sum('amount_usd'))['total'] or Decimal('0.00')
+        if total == Decimal('0.00') and self.state == 'paid':
+            return q2(self.total_usd)
+        return q2(total)
+
+    @property
+    def residual_bs(self):
+        """Remaining unpaid balance in Bs."""
+        if self.state == 'cancel':
+            return Decimal('0.00')
+        rem = q2(self.total_bs - self.paid_amount_bs)
+        return rem if rem > Decimal('0.00') else Decimal('0.00')
+
+    @property
+    def residual_usd(self):
+        """Remaining unpaid balance in USD."""
+        if self.state == 'cancel':
+            return Decimal('0.00')
+        rem = q2(self.total_usd - self.paid_amount_usd)
+        return rem if rem > Decimal('0.00') else Decimal('0.00')
 
     def recalculate_igtf_and_totals(self):
         """Recompute IGTF (3% for foreign-currency cash) and final USD/Bs. totals."""
@@ -277,6 +325,7 @@ class InvoiceAuditLog(TenantScopedModel):
         ('created', 'Emisión de Factura'),
         ('edited', 'Modificación de Datos'),
         ('synced_shipment', 'Actualización desde Paquete'),
+        ('partial_payment', 'Abono / Pago Parcial'),
         ('paid', 'Registro de Pago'),
         ('cancelled', 'Anulación de Factura'),
         ('reissued', 'Reemisión por Anulación'),
@@ -308,10 +357,122 @@ class InvoiceAuditLog(TenantScopedModel):
     class Meta(TenantScopedModel.Meta):
         verbose_name = "Registro de Trazabilidad de Factura"
         verbose_name_plural = "Trazabilidad de Facturas"
-        ordering = ['-create_date', '-id']
+        ordering = ['create_date', 'id']
 
     def delete(self, *args, **kwargs):
         raise PermissionDenied("Los registros de trazabilidad fiscal son inmutables y no pueden eliminarse.")
 
     def __str__(self):
         return f"{self.invoice.invoice_number} • {self.get_action_display()} ({self.actor_name})"
+
+
+class InvoicePayment(TenantScopedModel):
+    """
+    Individual payment line (abono or full settlement) applied to an Invoice.
+    Supports split/multi-method payments and partial payments (abonos) with reference validation.
+    """
+
+    ELECTRONIC_METHODS = ('bolivares_transfer', 'pago_movil', 'punto_venta')
+    CASH_METHODS = ('bolivares_cash', 'usd_cash')
+
+    BANK_CHOICES = [
+        'Banesco',
+        'Banco de Venezuela',
+        'Banco Mercantil',
+        'BBVA Provincial',
+        'Banco Nacional de Crédito (BNC)',
+        'Bancamiga',
+        'Banco Exterior',
+        'Banco Fondo Común (BFC)',
+        'Banplus',
+        'Banco Plaza',
+        'Banco Activo',
+        'Banco del Tesoro',
+        'Banco Bicentenario',
+        '100% Banco',
+        'Mi Banco',
+    ]
+
+    invoice = models.ForeignKey(
+        Invoice,
+        on_delete=models.PROTECT,
+        related_name='payments',
+        verbose_name="Factura",
+    )
+    payment_method = models.CharField(
+        max_length=30,
+        choices=Invoice.PAYMENT_METHOD_CHOICES,
+        verbose_name="Método de Pago",
+    )
+    bank_name = models.CharField(
+        max_length=120,
+        blank=True,
+        default='',
+        verbose_name="Banco Destino",
+    )
+    reference = models.CharField(
+        max_length=30,
+        blank=True,
+        default='',
+        db_index=True,
+        verbose_name="Referencia / Nro. Operación",
+    )
+    payment_date = models.DateField(
+        default=timezone.localdate,
+        verbose_name="Fecha de Pago",
+    )
+    amount_bs = models.DecimalField(
+        max_digits=16,
+        decimal_places=2,
+        default=Decimal('0.00'),
+        verbose_name="Monto Cobrado (Bs.)",
+    )
+    amount_usd = models.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+        default=Decimal('0.00'),
+        verbose_name="Equivalente (USD)",
+    )
+    notes = models.TextField(blank=True, default='', verbose_name="Observación")
+
+    objects = NoDeleteInvoiceManager()
+    all_objects = NoDeleteAllInvoiceManager()
+
+    class Meta(TenantScopedModel.Meta):
+        verbose_name = "Pago / Abono de Factura"
+        verbose_name_plural = "Pagos y Abonos de Facturas"
+        ordering = ['payment_date', 'id']
+        indexes = [
+            models.Index(fields=['tenant', 'reference']),
+            models.Index(fields=['invoice', 'id']),
+        ]
+
+    @classmethod
+    def method_requires_bank(cls, payment_method):
+        return payment_method in cls.ELECTRONIC_METHODS
+
+    @classmethod
+    def validate_reference_format(cls, payment_method, reference):
+        """
+        Validate reference format matching municipal-management rules:
+        - Cash methods: mandatory, 1-16 alphanumeric chars (letters and/or numbers).
+        - Electronic methods: mandatory, 6-20 numeric digits.
+        """
+        ref = (reference or '').strip()
+        if payment_method in cls.CASH_METHODS:
+            if not ref or not re.match(r'^[a-zA-Z0-9]{1,16}$', ref):
+                raise ValueError(
+                    "Para pagos en efectivo, la referencia debe ser alfanumérica y de hasta 16 caracteres."
+                )
+            return ref
+        if not ref or not re.match(r'^\d{6,20}$', ref):
+            raise ValueError(
+                "La referencia bancaria debe ser numérica y tener entre 6 y 20 dígitos."
+            )
+        return ref
+
+    def delete(self, *args, **kwargs):
+        raise PermissionDenied("Los registros de pago fiscales son inmutables y no pueden eliminarse.")
+
+    def __str__(self):
+        return f"{self.invoice.invoice_number} • {self.get_payment_method_display()} • Bs. {self.amount_bs:.2f}"

@@ -8,7 +8,7 @@ from django.db import transaction
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
-from logistics.decorators import requires_role, tenant_required
+from logistics.decorators import requires_functionality, tenant_required
 from logistics.models import DeliveryRoute, DispatchManifest, RouteStop, Shipment, ShipmentEvent
 from logistics.services.custody import (
     driver_confirm_manifest_departure,
@@ -21,10 +21,29 @@ from logistics.utils.decimal_utils import q2
 
 @login_required
 @tenant_required
-@requires_role('driver', 'company_admin', 'dispatcher', 'warehouse')
+@requires_functionality('access_driver_app')
 def driver_dashboard_view(request):
     """Simplified mobile-first delivery & inter-branch leg dashboard for drivers."""
     user = request.user
+    # Batch Dispatch Manifests assigned to this driver (pre-trip checklist, in-transit, awaiting depositario, completed)
+    manifests_qs = (
+        DispatchManifest.objects.select_related('from_branch', 'to_branch', 'driver', 'vehicle', 'created_by', 'received_by')
+        .prefetch_related('legs__shipment__destination_branch', 'legs__shipment__pieces')
+    )
+    if user.role == 'driver':
+        manifests_qs = manifests_qs.filter(driver=user)
+    active_manifests = list(
+        manifests_qs.filter(status__in=['pending_driver_check', 'in_transit', 'driver_arrived']).order_by('-create_date')[:15]
+    )
+    completed_manifests = list(
+        manifests_qs.filter(status__in=['completed', 'completed_with_issues']).order_by('-received_at', '-write_date')[:10]
+    )
+    manifest_shipment_ids = {
+        leg.shipment_id
+        for m in active_manifests
+        for leg in m.legs.all()
+    }
+
     routes_qs = DeliveryRoute.objects.select_related('origin_branch', 'vehicle', 'driver').prefetch_related(
         'stops__shipment__destination_branch',
         'stops__shipment__target_branch',
@@ -36,9 +55,19 @@ def driver_dashboard_view(request):
         routes_qs = routes_qs.filter(driver=user)
 
     active_route = routes_qs.order_by('-route_date', '-id').first()
-    stops = list(active_route.stops.all().order_by('sequence_order')) if active_route else []
+    raw_stops = list(active_route.stops.all().order_by('sequence_order')) if active_route else []
+    done_statuses = ('at_relay_branch', 'at_destination_branch', 'delivered', 'cancelled', 'returned_to_origin')
+    stops = [
+        st for st in raw_stops
+        if st.shipment_id not in manifest_shipment_ids
+        and not st.completed
+        and st.shipment.status not in done_statuses
+    ]
+    if active_route and not active_manifests and not stops:
+        active_route = None
+        raw_stops = []
 
-    route_shipment_ids = {s.shipment_id for s in stops}
+    route_shipment_ids = {s.shipment_id for s in raw_stops} | manifest_shipment_ids
     direct_shipments_qs = (
         Shipment.objects.select_related('origin_branch', 'destination_branch', 'target_branch')
         .prefetch_related('legs__from_branch', 'legs__to_branch')
@@ -73,48 +102,80 @@ def driver_dashboard_view(request):
             'shipment_id': st.shipment_id,
             'order': st.sequence_order,
             'tracking_code': st.shipment.tracking_code,
-            'recipient': st.shipment.recipient_name,
-            'phone': st.shipment.recipient_phone,
-            'address': st.shipment.destination_address,
-            'lat': st.shipment.destination_lat,
-            'lng': st.shipment.destination_lng,
+            'recipient': st.target_branch.name if st.target_branch else st.shipment.recipient_name,
+            'phone': '' if st.target_branch else st.shipment.recipient_phone,
+            'address': st.target_branch.address if st.target_branch else st.shipment.destination_address,
+            'lat': st.target_branch.latitude if st.target_branch else st.shipment.destination_lat,
+            'lng': st.target_branch.longitude if st.target_branch else st.shipment.destination_lng,
             'completed': st.completed or st.shipment.status == 'delivered',
+            'is_relay_stop': bool(
+                st.target_branch_id
+                and st.shipment.destination_branch_id
+                and st.target_branch_id != st.shipment.destination_branch_id
+            ),
         }
-        for st in stops
+        for st in raw_stops
     ]
 
-    pending_stops = sum(1 for st in stops if not st.completed and st.shipment.status != 'delivered')
+    origin_b = (
+        (active_route.origin_branch if active_route else None)
+        or (active_manifests[0].from_branch if active_manifests else None)
+    )
+    final_dest_map = {}
+    for st in raw_stops:
+        db = st.shipment.destination_branch
+        if db and db.latitude is not None and db.longitude is not None:
+            if not st.target_branch_id or st.target_branch_id != db.id:
+                final_dest_map[db.id] = {
+                    'name': db.name,
+                    'code': db.code,
+                    'city': db.city,
+                    'lat': db.latitude,
+                    'lng': db.longitude,
+                }
+    driver_map_meta = {
+        'origin': {
+            'name': origin_b.name,
+            'code': origin_b.code,
+            'city': origin_b.city,
+            'lat': origin_b.latitude,
+            'lng': origin_b.longitude,
+        } if (origin_b and origin_b.latitude is not None and origin_b.longitude is not None) else None,
+        'final_destinations': list(final_dest_map.values()),
+    }
 
-    # Batch Dispatch Manifests assigned to this driver (pre-trip checklist, in-transit, awaiting depositario, completed)
-    manifests_qs = (
-        DispatchManifest.objects.select_related('from_branch', 'to_branch', 'driver', 'vehicle', 'created_by', 'received_by')
-        .prefetch_related('legs__shipment__destination_branch', 'legs__shipment__pieces')
+    pending_stops = sum(1 for st in stops if not st.completed and st.shipment.status != 'delivered')
+    pending_manifest_legs = sum(m.legs.count() for m in active_manifests)
+
+    from logistics.models import Vehicle
+    assigned_vehicle = (
+        (active_manifests[0].vehicle if active_manifests and active_manifests[0].vehicle else None)
+        or (active_route.vehicle if active_route and active_route.vehicle else None)
+        or Vehicle.objects.filter(assigned_driver=user, active=True).first()
     )
-    if user.role == 'driver':
-        manifests_qs = manifests_qs.filter(driver=user)
-    active_manifests = list(
-        manifests_qs.filter(status__in=['pending_driver_check', 'in_transit', 'driver_arrived']).order_by('-create_date')[:15]
-    )
-    completed_manifests = list(
-        manifests_qs.filter(status__in=['completed', 'completed_with_issues']).order_by('-received_at', '-write_date')[:10]
-    )
+    active_tab = (request.GET.get('tab') or 'active').strip()
+    if active_tab not in ('active', 'history'):
+        active_tab = 'active'
 
     return render(request, 'driver/driver_dashboard.html', {
+        'active_tab': active_tab,
+        'assigned_vehicle': assigned_vehicle,
         'active_route': active_route,
         'stops': stops,
         'stops_json': stops_json,
+        'driver_map_meta': driver_map_meta,
         'route_coords': active_route.get_route_coords_latlng() if active_route else [],
         'direct_shipments': direct_shipments,
         'active_manifests': active_manifests,
         'completed_manifests': completed_manifests,
-        'delivered_today_count': delivered_today.count(),
-        'pending_stops_count': pending_stops + len(direct_shipments),
+        'delivered_today_count': delivered_today.count() + len(completed_manifests),
+        'pending_stops_count': pending_manifest_legs + pending_stops + len(direct_shipments),
     })
 
 
 @login_required
 @tenant_required
-@requires_role('driver', 'company_admin', 'dispatcher', 'warehouse')
+@requires_functionality('access_driver_app')
 def driver_report_arrival_view(request, pk):
     """
     Driver reports arrival at the target branch's dock.
@@ -145,7 +206,7 @@ def driver_report_arrival_view(request, pk):
 
 @login_required
 @tenant_required
-@requires_role('driver', 'company_admin', 'dispatcher')
+@requires_functionality('confirm_delivery')
 def api_driver_confirm_delivery(request, pk):
     """
     Confirm direct door-to-door delivery with digital signature and/or proof photo.
@@ -181,6 +242,7 @@ def api_driver_confirm_delivery(request, pk):
         now = timezone.now()
         shipment.status = 'delivered'
         shipment.delivered_at = now
+        shipment.delivered_by = request.user
         shipment.received_by_name = received_by
         shipment.delivery_notes = notes
         shipment.remaining_distance_km = Decimal('0.00')
@@ -229,7 +291,7 @@ def api_driver_confirm_delivery(request, pk):
 
 @login_required
 @tenant_required
-@requires_role('driver', 'company_admin', 'dispatcher')
+@requires_functionality('confirm_delivery')
 def api_driver_update_position(request, pk):
     """Push real-time GPS position from driver's device, updating PostGIS and SSE listeners."""
     if request.method != 'POST':
@@ -261,7 +323,7 @@ def api_driver_update_position(request, pk):
 
 @login_required
 @tenant_required
-@requires_role('driver', 'company_admin', 'dispatcher', 'warehouse')
+@requires_functionality('access_driver_app')
 def driver_confirm_manifest_view(request, pk):
     """POST: Driver checks every package inside the vehicle and formally starts the manifest trip."""
     if request.method != 'POST':
@@ -289,7 +351,7 @@ def driver_confirm_manifest_view(request, pk):
 
 @login_required
 @tenant_required
-@requires_role('driver', 'company_admin', 'dispatcher', 'warehouse')
+@requires_functionality('access_driver_app')
 def driver_arrive_manifest_view(request, pk):
     """POST: Driver reports arrival of the manifest at the destination branch dock (pending Depositario check)."""
     if request.method != 'POST':

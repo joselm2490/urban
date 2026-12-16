@@ -15,16 +15,6 @@
 </head>
 <body class="min-h-screen flex flex-col bg-slate-50 text-slate-900 font-sans">
 
-  <!-- Top BCV Official Exchange Rate Strip -->
-  <div style="background:#004b87;" class="text-white text-xs">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2 flex items-center justify-end">
-      <span class="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-white/15 border border-white/20 font-semibold" title="{{ current_usd_rate_source }} ({{ current_usd_rate_date }})">
-        <span class="material-symbols-outlined text-sm text-emerald-300">currency_exchange</span>
-        Tasa Oficial BCV: <strong class="text-emerald-200">Bs. {{ current_usd_rate_display }}</strong> / USD $
-      </span>
-    </div>
-  </div>
-
   <!-- Main Clean Corporate Navigation Bar -->
   <header class="bg-white border-b border-slate-200 sticky top-0 z-40 shadow-sm">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-between gap-4">
@@ -122,9 +112,11 @@
             <span class="material-symbols-outlined text-base text-sky-300">mail</span>
             atencionalcliente@urban.logistica
           </li>
+          {% if request.user.is_authenticated or request.resolver_match.url_name == 'public_price_calculator' %}
           <li class="pt-2 text-[11px] text-emerald-300 font-semibold">
             Tasa Oficial BCV ({{ current_usd_rate_date }}): Bs. {{ current_usd_rate_display }} / $
           </li>
+          {% endif %}
         </ul>
       </div>
     </div>

@@ -45,42 +45,16 @@
             <div class="text-xs font-extrabold uppercase tracking-wide" style="color:#006BB1;">Mapa de Recorrido en Vivo</div>
             <div class="text-[11px] text-slate-500">Recorrido por carretera en tiempo real</div>
           </div>
-
-          <div class="flex items-center gap-2">
-            <button id="btn-simulate-truck" type="button" class="btn-ridery-mint inline-flex items-center gap-1.5 px-5 py-2 text-xs">
-              <span class="material-symbols-outlined text-base">play_arrow</span>
-              Simular recorrido del camión
-            </button>
-            <button id="btn-reset-sim" type="button" title="Reiniciar simulación" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 flex items-center justify-center transition">
-              <span class="material-symbols-outlined text-base">replay</span>
-            </button>
-          </div>
         </div>
 
         <div id="public-tracking-map" class="w-full" style="height: 460px; min-height: 460px;"></div>
 
-        <!-- Progress Bar & Live ETA Strip -->
+        <!-- Estimated Arrival Strip -->
         <div class="p-6 bg-white border-t border-slate-100">
-          <div class="flex items-center justify-between text-xs mb-2">
-            <span class="font-bold text-slate-700">Progreso del Recorrido</span>
-            <span id="trk-progress-label" class="font-extrabold" style="color:#006BB1;">{{ shipment.progress_percentage }}%</span>
-          </div>
-          <div class="w-full h-3 rounded-full bg-slate-100 overflow-hidden border border-slate-200/70">
-            <div id="trk-progress-bar" class="h-full rounded-full transition-all duration-300" style="width: {{ shipment.progress_percentage }}%; background: linear-gradient(90deg, #006BB1, #00b876);"></div>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-5 pt-5 border-t border-slate-100 text-center">
-            <div class="p-3 rounded-2xl bg-slate-50 border border-slate-100">
-              <div class="text-[10px] uppercase text-slate-500 font-bold tracking-wider">Distancia Restante</div>
-              <div id="trk-rem-km" class="text-xl font-black text-slate-900 mt-0.5">{{ shipment.remaining_distance_km }} km</div>
-            </div>
-            <div class="p-3 rounded-2xl bg-sky-50 border border-sky-100">
+          <div class="text-center">
+            <div class="p-3.5 rounded-2xl bg-sky-50 border border-sky-100">
               <div class="text-[10px] uppercase text-sky-700 font-bold tracking-wider">Tiempo Estimado de Llegada</div>
-              <div id="trk-rem-eta" class="text-xl font-black mt-0.5" style="color:#006BB1;">{{ shipment.remaining_eta_min }} min</div>
-            </div>
-            <div class="p-3 rounded-2xl bg-slate-50 border border-slate-100">
-              <div class="text-[10px] uppercase text-slate-500 font-bold tracking-wider">Repartidor / Unidad</div>
-              <div id="trk-driver" class="text-sm font-extrabold text-slate-800 mt-1.5 truncate">{{ shipment.assigned_driver.display_name|default:"Por asignar" }}</div>
+              <div id="trk-rem-eta" class="text-xl font-black mt-0.5" style="color:#006BB1;">{{ initial_payload.estimated_days_label|default:"1 a 2 días hábiles" }}</div>
             </div>
           </div>
         </div>
@@ -95,16 +69,11 @@
           <h2 class="font-extrabold text-slate-900 text-sm uppercase tracking-wide">Detalles del Paquete</h2>
         </div>
         <div class="text-xs space-y-2.5 text-slate-600">
-          <div class="flex justify-between gap-2"><span class="text-slate-500">Remitente</span><strong class="text-slate-900 text-right">{{ shipment.sender_name }}{% if shipment.sender_document %} <span class="block text-[11px] font-mono font-normal text-slate-500">C.I.: {{ shipment.sender_document }}</span>{% endif %}</strong></div>
-          <div class="flex justify-between gap-2"><span class="text-slate-500">Titular / Destinatario</span><strong class="text-slate-900 text-right">{{ shipment.recipient_name }}{% if shipment.recipient_document %} <span class="block text-[11px] font-mono font-normal text-slate-500">C.I.: {{ shipment.recipient_document }}</span>{% endif %}</strong></div>
-          <div class="flex justify-between gap-2"><span class="text-slate-500">Pago</span><strong class="text-slate-900 text-right">{{ shipment.get_payment_modality_display }}</strong></div>
-          <div class="flex justify-between gap-2"><span class="text-slate-500">Entrega</span><strong class="text-slate-900 text-right">{{ shipment.get_delivery_modality_display }}</strong></div>
-          <div class="flex justify-between gap-2"><span class="text-slate-500">Peso</span><strong class="text-right" style="color:#006BB1;">{{ shipment.weight_kg }} kg</strong></div>
-          <div class="pt-3 border-t border-slate-100">
+          <div>
             <span class="text-[11px] font-bold uppercase text-emerald-700 block">Origen</span>
             <span class="text-slate-700">{{ shipment.origin_address }}</span>
           </div>
-          <div>
+          <div class="pt-2 border-t border-slate-100">
             <span class="text-[11px] font-bold uppercase block" style="color:#df1c67;">Destino</span>
             <span class="text-slate-900 font-semibold">{{ shipment.destination_address }}</span>
           </div>

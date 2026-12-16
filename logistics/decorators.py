@@ -11,6 +11,7 @@ def _is_ajax_or_api(request):
     return (
         request.headers.get('x-requested-with') == 'XMLHttpRequest'
         or request.path.startswith('/api/')
+        or '/api/' in request.path
         or request.content_type == 'application/json'
     )
 
@@ -51,26 +52,25 @@ def tenant_required(view_func):
 
 
 def requires_functionality(codename, strict=False, allow_superuser=True):
-    """Granular functionality guard mirroring municipal-management."""
+    """
+    Granular permission guard based on User.functionalities (no role bypass).
+    Super Admin bypasses only when allow_superuser=True.
+    """
     def decorator(view_func):
         @wraps(view_func)
         def _wrapped(request, *args, **kwargs):
+            from logistics.services.permissions import user_has_functionality
+
             user = request.user
             if not user.is_authenticated:
+                if _is_ajax_or_api(request):
+                    return JsonResponse({'success': False, 'error': 'Autenticación requerida.'}, status=401)
                 return redirect('login')
-            if allow_superuser and user.is_super_admin:
-                return view_func(request, *args, **kwargs)
-            if not strict and user.role == 'company_admin':
-                return view_func(request, *args, **kwargs)
-            if isinstance(codename, (list, tuple, set)):
-                has_perm = user.functionalities.filter(codename__in=codename).exists()
-            else:
-                has_perm = user.functionalities.filter(codename=codename).exists()
-            if has_perm:
+            if user_has_functionality(user, codename, allow_superuser=allow_superuser):
                 return view_func(request, *args, **kwargs)
             if _is_ajax_or_api(request):
-                return JsonResponse({'success': False, 'error': 'No tienes la funcionalidad requerida.'}, status=403)
-            messages.error(request, 'No tienes la funcionalidad requerida para acceder a este módulo.')
+                return JsonResponse({'success': False, 'error': 'No tienes permisos para realizar esta acción.'}, status=403)
+            messages.error(request, 'No tienes permisos para acceder a este módulo.')
             return redirect('logistics:dashboard')
         return _wrapped
     return decorator

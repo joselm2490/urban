@@ -19,9 +19,9 @@ class TariffRuleAdmin(ModelAdmin):
 
 @admin.register(Vehicle)
 class VehicleAdmin(ModelAdmin):
-    list_display = ('plate', 'brand_model', 'tenant', 'vehicle_type', 'max_capacity_kg', 'assigned_driver', 'status', 'active')
+    list_display = ('vehicle_code', 'plate', 'brand_model', 'tenant', 'vehicle_type', 'max_capacity_kg', 'assigned_driver', 'status', 'active')
     list_filter = ('tenant', 'vehicle_type', 'status', 'active')
-    search_fields = ('plate', 'brand_model')
+    search_fields = ('vehicle_code', 'plate', 'brand_model')
 
 
 @admin.register(Sequence)
