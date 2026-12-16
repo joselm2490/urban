@@ -541,14 +541,28 @@
       document.getElementById('q-total').textContent = `${sym}${q.total_price.toFixed(2)}`;
       const bsEl = document.getElementById('q-total-bs');
       if (bsEl) bsEl.textContent = UrbanUI.formatBs(q.total_price_bs);
-      const fpoLabel = q.fpo_applicable ? 'Franqueo Postal (8%)' : 'Franqueo Postal (Exento ≥30 kg)';
+      const fpoLabel = q.fpo_applicable ? 'Franqueo Postal (8% flete base)' : 'Franqueo Postal (Exento ≥30 kg)';
       document.getElementById('q-breakdown').innerHTML = `
-        <span>Flete: <strong>${sym}${q.freight_total.toFixed(2)}</strong> (${UrbanUI.formatBs(q.freight_total_bs)})</span>
-        <span>Protección (${q.insurance_rate_pct}%): <strong>${sym}${q.insurance_fee.toFixed(2)}</strong></span>
-        <span>Subtotal: <strong>${sym}${q.subtotal.toFixed(2)}</strong></span>
-        <span>IVA (16%): <strong>${sym}${q.iva_fee.toFixed(2)}</strong></span>
-        <span>${fpoLabel}: <strong>${sym}${q.postal_stamp_fee.toFixed(2)}</strong></span>
-        <span class="text-emerald-300">Tasa BCV: <strong>Bs. ${q.exchange_rate_display}/$</strong></span>
+        <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+          <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+            <span class="text-[10px] font-mono uppercase tracking-wider text-slate-400">1. Cargos:</span>
+            <span>Flete: <strong class="text-white">${sym}${q.freight_total.toFixed(2)}</strong> <span class="text-slate-400">(${UrbanUI.formatBs(q.freight_total_bs)})</span></span>
+            <span class="text-slate-500">+</span>
+            <span>Protección (${q.insurance_rate_pct}%): <strong class="text-white">${sym}${q.insurance_fee.toFixed(2)}</strong></span>
+          </div>
+          <div class="px-2 py-0.5 rounded-md bg-white/10 border border-white/15 text-white">
+            <span class="text-slate-300">Subtotal (Base Imponible):</span> <strong class="font-mono">${sym}${q.subtotal.toFixed(2)}</strong>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 pt-1.5 border-t border-white/10">
+          <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+            <span class="text-[10px] font-mono uppercase tracking-wider text-slate-400">2. Impuestos (+ al Subtotal):</span>
+            <span>+ IVA (16%): <strong class="text-white">${sym}${q.iva_fee.toFixed(2)}</strong></span>
+            <span class="text-slate-500">•</span>
+            <span>+ ${fpoLabel}: <strong class="text-white">${sym}${q.postal_stamp_fee.toFixed(2)}</strong></span>
+          </div>
+          <span class="text-emerald-300">Tasa BCV: <strong>Bs. ${q.exchange_rate_display}/$</strong></span>
+        </div>
       `;
       if (q.nearest_branch) {
         document.getElementById('q-nearest-branch').textContent = `Retiro en Oficina • Tarifa por Peso (kg)`;
