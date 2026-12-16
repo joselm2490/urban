@@ -106,7 +106,7 @@
     <a href="?state=paid{% if q %}&q={{ q|urlencode }}{% endif %}{% if date_from %}&date_from={{ date_from }}{% endif %}{% if date_to %}&date_to={{ date_to }}{% endif %}{% if payment_modality %}&payment_modality={{ payment_modality }}{% endif %}{% if branch_filter %}&branch_id={{ branch_filter }}{% endif %}{% if operator_filter %}&operator_id={{ operator_filter }}{% endif %}"
       class="group bg-white rounded-2xl border p-4 flex items-center gap-3.5 shadow-xs transition-all duration-150 cursor-pointer hover:-translate-y-1 hover:shadow-lg hover:bg-emerald-50/70 hover:ring-2 hover:ring-emerald-500/60 {% if state_filter == 'paid' %}ring-2 ring-emerald-600 bg-emerald-50/50{% endif %}" style="border-color:#E2E0D8;">
       <div class="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 flex items-center justify-center shrink-0">
-        <span class="material-symbols-outlined text-xl">payments</span>
+        <span class="material-symbols-outlined text-xl">account_balance_wallet</span>
       </div>
       <div class="min-w-0 flex-1">
         <div class="flex items-center justify-between gap-1">
@@ -122,7 +122,7 @@
     <a href="?state=draft{% if q %}&q={{ q|urlencode }}{% endif %}{% if date_from %}&date_from={{ date_from }}{% endif %}{% if date_to %}&date_to={{ date_to }}{% endif %}{% if payment_modality %}&payment_modality={{ payment_modality }}{% endif %}{% if branch_filter %}&branch_id={{ branch_filter }}{% endif %}{% if operator_filter %}&operator_id={{ operator_filter }}{% endif %}"
       class="group bg-white rounded-2xl border p-4 flex items-center gap-3.5 shadow-xs transition-all duration-150 cursor-pointer hover:-translate-y-1 hover:shadow-lg hover:bg-amber-50/70 hover:ring-2 hover:ring-amber-500/60 {% if state_filter == 'draft' %}ring-2 ring-amber-500 bg-amber-50/50{% endif %}" style="border-color:#E2E0D8;">
       <div class="w-10 h-10 rounded-xl bg-amber-50 border border-amber-200 text-amber-700 flex items-center justify-center shrink-0">
-        <span class="material-symbols-outlined text-xl">schedule</span>
+        <span class="material-symbols-outlined text-xl">pending_actions</span>
       </div>
       <div class="min-w-0 flex-1">
         <div class="flex items-center justify-between gap-1">
@@ -138,7 +138,7 @@
     <a href="?state=cancel{% if q %}&q={{ q|urlencode }}{% endif %}{% if date_from %}&date_from={{ date_from }}{% endif %}{% if date_to %}&date_to={{ date_to }}{% endif %}{% if payment_modality %}&payment_modality={{ payment_modality }}{% endif %}{% if branch_filter %}&branch_id={{ branch_filter }}{% endif %}{% if operator_filter %}&operator_id={{ operator_filter }}{% endif %}"
       class="group bg-white rounded-2xl border p-4 flex items-center gap-3.5 shadow-xs transition-all duration-150 cursor-pointer hover:-translate-y-1 hover:shadow-lg hover:bg-rose-50/70 hover:ring-2 hover:ring-rose-500/60 {% if state_filter == 'cancel' %}ring-2 ring-rose-500 bg-rose-50/50{% endif %}" style="border-color:#E2E0D8;">
       <div class="w-10 h-10 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 flex items-center justify-center shrink-0">
-        <span class="material-symbols-outlined text-xl">block</span>
+        <span class="material-symbols-outlined text-xl">cancel</span>
       </div>
       <div class="min-w-0 flex-1">
         <div class="flex items-center justify-between gap-1">
@@ -153,8 +153,8 @@
     <!-- Transacciones / Todas -->
     <a href="?{% if q %}q={{ q|urlencode }}{% endif %}{% if date_from %}&date_from={{ date_from }}{% endif %}{% if date_to %}&date_to={{ date_to }}{% endif %}{% if payment_modality %}&payment_modality={{ payment_modality }}{% endif %}{% if branch_filter %}&branch_id={{ branch_filter }}{% endif %}{% if operator_filter %}&operator_id={{ operator_filter }}{% endif %}"
       class="group bg-white rounded-2xl border p-4 flex items-center gap-3.5 shadow-xs transition-all duration-150 cursor-pointer hover:-translate-y-1 hover:shadow-lg hover:bg-orange-50/60 hover:ring-2 hover:ring-[#FF4D00]/70 {% if not state_filter %}ring-2 ring-[#FF4D00] bg-orange-50/40{% endif %}" style="border-color:#E2E0D8;">
-      <div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style="background:#141517; color:#FF4D00;">
-        <span class="material-symbols-outlined text-xl">receipt_long</span>
+      <div class="w-10 h-10 rounded-xl bg-orange-50 border border-orange-200 flex items-center justify-center shrink-0" style="color:#FF4D00;">
+        <span class="material-symbols-outlined text-xl">summarize</span>
       </div>
       <div class="min-w-0 flex-1">
         <div class="flex items-center justify-between gap-1">
