@@ -5,7 +5,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from logistics.utils.geo import GeoPoint as Point
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import Count, Q
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -57,23 +57,44 @@ def shipment_list_view(request):
     if dest_branch_filter.isdigit():
         qs = qs.filter(destination_branch_id=int(dest_branch_filter))
 
-    in_progress_statuses = [
-        'created', 'assigned', 'in_transit', 'at_relay_branch', 'at_destination_branch', 'out_for_delivery'
-    ]
-    issue_statuses = ['damaged_return', 'returned_to_origin', 'failed', 'cancelled']
-
     kpi_base = qs
     total_count = kpi_base.count()
-    delivered_count = kpi_base.filter(status='delivered').count()
-    in_progress_count = kpi_base.filter(status__in=in_progress_statuses).count()
-    issues_count = kpi_base.filter(status__in=issue_statuses).count()
+    counts_by_status = {
+        row['status']: row['c']
+        for row in kpi_base.values('status').annotate(c=Count('id'))
+    }
 
-    if group_filter == 'delivered':
-        qs = qs.filter(status='delivered')
-    elif group_filter == 'in_progress':
-        qs = qs.filter(status__in=in_progress_statuses)
-    elif group_filter == 'issues':
-        qs = qs.filter(status__in=issue_statuses)
+    status_meta = {
+        'created': ('Taquilla', 'receipt_long', '#475569'),
+        'assigned': ('Asignado', 'alt_route', '#D97706'),
+        'in_transit': ('En Tránsito', 'local_shipping', 'var(--color-primary)'),
+        'at_relay_branch': ('En Relevo', 'hub', '#52525B'),
+        'out_for_delivery': ('En Ruta Dest.', 'delivery_dining', '#D97706'),
+        'at_destination_branch': ('Por Retirar', 'storefront', '#0D9488'),
+        'delivered': ('Entregado', 'check_circle', 'var(--color-success)'),
+        'damaged_return': ('Dev. Daño', 'report_problem', '#DC2626'),
+        'returned_to_origin': ('Dev. Origen', 'keyboard_return', '#DC2626'),
+        'failed': ('Fallida', 'error', '#DC2626'),
+        'cancelled': ('Cancelado', 'cancel', '#DC2626'),
+    }
+    status_cards = [{
+        'code': '',
+        'label': 'Total Guías',
+        'full_label': 'Todas las guías',
+        'icon': 'inventory_2',
+        'color': 'var(--color-primary)',
+        'count': total_count,
+    }]
+    for code, full_label in Shipment.STATUS_CHOICES:
+        short_label, icon, color = status_meta.get(code, (full_label, 'package_2', '#475569'))
+        status_cards.append({
+            'code': code,
+            'label': short_label,
+            'full_label': full_label,
+            'icon': icon,
+            'color': color,
+            'count': counts_by_status.get(code, 0),
+        })
 
     if status_filter:
         qs = qs.filter(status=status_filter)
@@ -94,7 +115,6 @@ def shipment_list_view(request):
         'shipments': qs[:100],
         'filtered_count': filtered_count,
         'status_filter': status_filter,
-        'group_filter': group_filter,
         'q': q,
         'date_from': date_from,
         'date_to': date_to,
@@ -104,10 +124,7 @@ def shipment_list_view(request):
         'status_choices': Shipment.STATUS_CHOICES,
         'payment_modality_choices': Shipment.PAYMENT_MODALITY_CHOICES,
         'branch_choices': branch_choices,
-        'total_count': total_count,
-        'delivered_count': delivered_count,
-        'in_progress_count': in_progress_count,
-        'issues_count': issues_count,
+        'status_cards': status_cards,
     })
 
 
