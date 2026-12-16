@@ -139,10 +139,7 @@
             {% endif %}
             <tr class="border-y-2" style="background:#F6F5F0; border-color:#D8D5CB;">
               <td class="px-4 py-2.5">
-                <div class="font-bold text-slate-900 flex items-center gap-2">
-                  <span>Subtotal / Base Imponible</span>
-                  <span class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-white border text-slate-600" style="border-color:#D8D5CB;">= Cargos</span>
-                </div>
+                <div class="font-bold text-slate-900">Subtotal / Base Imponible</div>
                 <div class="text-[11px] text-slate-500">Suma de Flete{% if invoice.insurance_usd > 0 %} + Protección{% endif %} (base para impuestos)</div>
               </td>
               <td class="px-4 py-2.5 text-right font-mono font-bold text-slate-900">{{ invoice.subtotal_usd|money:active_tenant.currency_symbol }}</td>
