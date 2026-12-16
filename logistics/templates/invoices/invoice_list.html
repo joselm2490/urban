@@ -37,63 +37,70 @@
       </div>
     </div>
 
-    <div id="inv-filters-body" class="hidden sm:block pt-3.5 space-y-3.5">
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3 items-end">
-        <div>
+    <div id="inv-filters-body" class="hidden sm:block pt-3.5 space-y-3">
+      <!-- Row 1: Rango de Fechas -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:flex lg:items-end gap-3">
+        <div class="lg:w-44">
           <label for="id_date_from" class="block font-mono text-[10px] font-bold uppercase text-slate-500 mb-1">Desde</label>
           <input type="date" id="id_date_from" name="date_from" value="{{ date_from }}" class="!rounded-xl !py-2 !bg-[#FAF9F6] text-xs" />
         </div>
-        <div>
+        <div class="lg:w-44">
           <label for="id_date_to" class="block font-mono text-[10px] font-bold uppercase text-slate-500 mb-1">Hasta</label>
           <input type="date" id="id_date_to" name="date_to" value="{{ date_to }}" class="!rounded-xl !py-2 !bg-[#FAF9F6] text-xs" />
         </div>
-        <div>
-          <label class="block font-mono text-[10px] font-bold uppercase text-slate-500 mb-1">Modalidad</label>
-          <select name="payment_modality" class="!rounded-xl !py-2 !bg-[#FAF9F6] text-xs">
-            <option value="">Todas</option>
-            {% for code, label in payment_modality_choices %}
-            <option value="{{ code }}" {% if payment_modality == code %}selected{% endif %}>{{ label }}</option>
-            {% endfor %}
-          </select>
-        </div>
-        <div>
-          <label class="block font-mono text-[10px] font-bold uppercase text-slate-500 mb-1">Sucursal Emisora</label>
-          <select name="branch_id" class="!rounded-xl !py-2 !bg-[#FAF9F6] text-xs">
-            <option value="">Todas las sucursales</option>
-            {% for b in branch_choices %}
-            <option value="{{ b.id }}" {% if branch_filter == b.id|stringformat:"s" %}selected{% endif %}>{{ b.name }} ({{ b.code }})</option>
-            {% endfor %}
-          </select>
-        </div>
-        <div>
-          <label class="block font-mono text-[10px] font-bold uppercase text-slate-500 mb-1">Operador</label>
-          <select name="operator_id" class="!rounded-xl !py-2 !bg-[#FAF9F6] text-xs">
-            <option value="">Todos</option>
-            {% for op in operator_choices %}
-            <option value="{{ op.id }}" {% if operator_filter == op.id|stringformat:"s" %}selected{% endif %}>{{ op.display_name }}</option>
-            {% endfor %}
-          </select>
-        </div>
-        <div>
-          <label class="block font-mono text-[10px] font-bold uppercase text-slate-500 mb-1">Estado Fiscal</label>
-          <select name="state" class="!rounded-xl !py-2 !bg-[#FAF9F6] text-xs">
-            <option value="">Todos los estados</option>
-            {% for code, label in state_choices %}
-            <option value="{{ code }}" {% if state_filter == code %}selected{% endif %}>{{ label }}</option>
-            {% endfor %}
-          </select>
-        </div>
       </div>
 
-      <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2 pt-1">
-        <a href="{% url 'logistics:invoice_list' %}" class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl border text-xs font-semibold text-slate-700 bg-[#FAF9F6] hover:bg-slate-100 transition" style="border-color:#E2E0D8;">
-          <span class="material-symbols-outlined text-base text-slate-500">restart_alt</span>
-          Restablecer
-        </a>
-        <button type="submit" class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-5 py-2 rounded-xl text-white text-xs font-bold shadow-xs transition hover:opacity-95 cursor-pointer" style="background:var(--color-primary);">
-          <span class="material-symbols-outlined text-base">filter_alt</span>
-          Aplicar Filtros
-        </button>
+      <!-- Row 2: Selectores + Botones alineados a la derecha -->
+      <div class="flex flex-col lg:flex-row lg:items-end gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 flex-1">
+          <div>
+            <label class="block font-mono text-[10px] font-bold uppercase text-slate-500 mb-1">Modalidad</label>
+            <select name="payment_modality" class="!rounded-xl !py-2 !bg-[#FAF9F6] text-xs">
+              <option value="">Todas</option>
+              {% for code, label in payment_modality_choices %}
+              <option value="{{ code }}" {% if payment_modality == code %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div>
+            <label class="block font-mono text-[10px] font-bold uppercase text-slate-500 mb-1">Sucursal Emisora</label>
+            <select name="branch_id" class="!rounded-xl !py-2 !bg-[#FAF9F6] text-xs">
+              <option value="">Todas las sucursales</option>
+              {% for b in branch_choices %}
+              <option value="{{ b.id }}" {% if branch_filter == b.id|stringformat:"s" %}selected{% endif %}>{{ b.name }} ({{ b.code }})</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div>
+            <label class="block font-mono text-[10px] font-bold uppercase text-slate-500 mb-1">Operador</label>
+            <select name="operator_id" class="!rounded-xl !py-2 !bg-[#FAF9F6] text-xs">
+              <option value="">Todos</option>
+              {% for op in operator_choices %}
+              <option value="{{ op.id }}" {% if operator_filter == op.id|stringformat:"s" %}selected{% endif %}>{{ op.display_name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div>
+            <label class="block font-mono text-[10px] font-bold uppercase text-slate-500 mb-1">Estado Fiscal</label>
+            <select name="state" class="!rounded-xl !py-2 !bg-[#FAF9F6] text-xs">
+              <option value="">Todos los estados</option>
+              {% for code, label in state_choices %}
+              <option value="{{ code }}" {% if state_filter == code %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+
+        <div class="flex flex-col-reverse sm:flex-row sm:items-center gap-2 shrink-0">
+          <a href="{% url 'logistics:invoice_list' %}" class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl border text-xs font-semibold text-slate-700 bg-[#FAF9F6] hover:bg-slate-100 transition" style="border-color:#E2E0D8;">
+            <span class="material-symbols-outlined text-base text-slate-500">restart_alt</span>
+            Restablecer
+          </a>
+          <button type="submit" class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-5 py-2 rounded-xl text-white text-xs font-bold shadow-xs transition hover:opacity-95 cursor-pointer" style="background:var(--color-primary);">
+            <span class="material-symbols-outlined text-base">filter_alt</span>
+            Aplicar Filtros
+          </button>
+        </div>
       </div>
     </div>
   </div>
