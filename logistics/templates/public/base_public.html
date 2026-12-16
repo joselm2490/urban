@@ -31,21 +31,19 @@
   <header class="sticky top-0 z-40 text-white border-b" style="background:#141517; border-color:#26282C;">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
       <a href="{% url 'logistics:public_home' %}" class="flex items-center gap-3 group shrink-0">
-        <div class="w-9 h-9 rounded-lg flex items-center justify-center text-white shadow-sm transition-colors" style="background:#FF4D00;">
-          <svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4">
-            <path d="M4 7h11l5 5v5H4V7z" />
-            <path d="M15 7v5h5" />
-            <circle cx="8.5" cy="17.5" r="2" fill="#141517" stroke="white" stroke-width="1.5"/>
-            <circle cx="16.5" cy="17.5" r="2" fill="#141517" stroke="white" stroke-width="1.5"/>
+        <div class="w-10 h-10 rounded-lg flex items-center justify-center border shadow-sm transition-colors" style="background:#1A1B1E; border-color:#26282C;">
+          <svg viewBox="0 0 40 32" class="w-7 h-6">
+            <path d="M18.5 4H24.8L21.5 18.5L29.5 27H22.8L16 19.2Z" fill="#FFFFFF"/>
+            <path d="M4.5 4H12.2L10 17.5C9.5 20.5 11.2 22 14 20.8L30.8 4H37.8L18.6 24.5C15 28.2 6.8 27.6 5.8 20.4L7.8 9.2L4.5 4Z" fill="#FF4D00"/>
           </svg>
         </div>
         <div>
           <div class="flex items-center gap-2">
             <span class="font-display font-bold text-white text-lg tracking-tight leading-none">
-              URBI<span style="color:#FF4D00;">KARGO</span>
+              Urbi<span style="color:#FF4D00;">Kargo</span>
             </span>
             <span class="hidden sm:inline-block px-1.5 py-0.5 text-[9px] font-mono font-bold uppercase tracking-widest rounded border" style="background:#26282C; color:#E2E0D8; border-color:#26282C;">
-              FREIGHT OS
+              LOGÍSTICA URBANA
             </span>
           </div>
           <div class="font-mono text-[10px] mt-0.5 truncate max-w-[130px] sm:max-w-none" style="color:#C5C2B6;">
@@ -112,15 +110,16 @@
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 text-xs">
       <div class="space-y-3">
         <div class="flex items-center gap-2.5">
-          <div class="w-8 h-8 rounded-lg flex items-center justify-center text-white" style="background:#FF4D00;">
-            <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4">
-              <path d="M4 7h11l5 5v5H4V7z" />
-              <path d="M15 7v5h5" />
-              <circle cx="8.5" cy="17.5" r="2" fill="#141517" stroke="white" stroke-width="1.5"/>
-              <circle cx="16.5" cy="17.5" r="2" fill="#141517" stroke="white" stroke-width="1.5"/>
+          <div class="w-9 h-9 rounded-lg flex items-center justify-center border" style="background:#1A1B1E; border-color:#26282C;">
+            <svg viewBox="0 0 40 32" class="w-6 h-5">
+              <path d="M18.5 4H24.8L21.5 18.5L29.5 27H22.8L16 19.2Z" fill="#FFFFFF"/>
+              <path d="M4.5 4H12.2L10 17.5C9.5 20.5 11.2 22 14 20.8L30.8 4H37.8L18.6 24.5C15 28.2 6.8 27.6 5.8 20.4L7.8 9.2L4.5 4Z" fill="#FF4D00"/>
             </svg>
           </div>
-          <span class="font-display text-lg font-bold text-white tracking-tight">URBI<span style="color:#FF4D00;">KARGO</span></span>
+          <div>
+            <span class="font-display text-lg font-bold text-white tracking-tight block leading-none">Urbi<span style="color:#FF4D00;">Kargo</span></span>
+            <span class="font-mono text-[9px] tracking-widest text-slate-400 uppercase">Logística Urbana</span>
+          </div>
         </div>
         <p class="text-slate-400 leading-relaxed">
           Infraestructura logística nacional, oficinas y telemetría en tiempo real en toda Venezuela.
