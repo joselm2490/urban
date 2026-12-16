@@ -157,7 +157,6 @@
             <th class="px-5 py-3">Guía</th>
             <th class="px-4 py-3">Fecha / Hora</th>
             <th class="px-4 py-3">Remitente → Titular</th>
-            <th class="px-4 py-3">Ruta / Peso</th>
             <th class="px-4 py-3">Estado</th>
             <th class="px-4 py-3 text-right">Costo</th>
             <th class="px-5 py-3 text-right">Acciones</th>
@@ -168,7 +167,7 @@
           <tr class="hover:bg-[#FAF9F6] transition-colors">
             <td class="px-5 py-3.5 whitespace-nowrap">
               <a href="{% url 'logistics:shipment_detail' s.pk %}" class="font-mono font-bold hover:underline" style="color:var(--color-primary);">{{ s.tracking_code }}</a>
-              <div class="text-[11px] text-slate-400">{{ s.get_payment_modality_display }}</div>
+              <div class="text-[11px] text-slate-400">{% if s.payment_modality == 'cod' %}COD{% else %}Prepagado{% endif %}</div>
             </td>
             <td class="px-4 py-3.5 whitespace-nowrap text-xs text-slate-600">
               <div class="font-semibold text-slate-800">{{ s.create_date|date:"d M Y" }}</div>
@@ -181,10 +180,6 @@
                 {{ s.recipient_name }}{% if s.recipient_document %} <span class="text-[11px] font-mono text-slate-500">({{ s.recipient_document }})</span>{% endif %}
               </div>
               <div class="text-[11px] text-slate-500 truncate max-w-md">{{ s.destination_address }}</div>
-            </td>
-            <td class="px-4 py-3.5 whitespace-nowrap text-xs text-slate-600">
-              <div>{{ s.distance_km }} km • {{ s.estimated_duration_min }} min</div>
-              <div class="text-slate-400">{{ s.weight_kg }} kg</div>
             </td>
             <td class="px-4 py-3.5 whitespace-nowrap">
               <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full border {{ s.status|status_badge }}">{{ s.get_status_display }}</span>
@@ -219,7 +214,7 @@
             </td>
           </tr>
           {% empty %}
-          <tr><td colspan="7" class="p-8 text-center text-slate-400">No se encontraron envíos con estos criterios.</td></tr>
+          <tr><td colspan="6" class="p-8 text-center text-slate-400">No se encontraron envíos con estos criterios.</td></tr>
           {% endfor %}
         </tbody>
       </table>
