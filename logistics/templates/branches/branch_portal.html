@@ -2,8 +2,8 @@
 {% load logistics_tags functionality_tags %}
 
 {% block title %}Sistema {{ branch.name }}{% endblock %}
-{% block page_title %}{{ branch.name }} ({{ branch.code }}){% endblock %}
-{% block page_subtitle %}Sistema Operativo de Sucursal • {{ branch.city }}, {{ branch.state }} • {{ branch.address }}{% endblock %}
+{% block page_title %}Estadísticas{% endblock %}
+{% block page_subtitle %}Resumen de operaciones y recaudación para el período actual.{% endblock %}
 
 {% block header_actions %}
 {% if request.user|has_functionality:'create_shipment' %}
@@ -24,11 +24,6 @@
 <div class="space-y-6">
   <!-- Estadísticas & Resumen del Período -->
   <section class="space-y-4">
-    <div>
-      <h3 class="font-display text-lg font-bold" style="color:var(--color-secondary);">Estadísticas</h3>
-      <p class="text-xs text-slate-500">Resumen de operaciones y recaudación para el período actual.</p>
-    </div>
-
     <!-- Top 4 Clean KPI Cards -->
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
       <div class="bg-white rounded-2xl border p-4 shadow-xs space-y-3 flex flex-col justify-between" style="border-color:#E2E0D8;">
