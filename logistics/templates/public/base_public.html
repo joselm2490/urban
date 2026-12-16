@@ -4,51 +4,86 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>{% block title %}UrbiKargo Envíos Nacionales{% endblock %} | UrbiKargo</title>
+  <title>{% block title %}UrbiKargo{% endblock %} • Infraestructura Logística</title>
   <link rel="icon" type="image/svg+xml" href="{% static 'favicon.svg' %}" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght@400;500;600;700" rel="stylesheet" />
   {% block extra_head %}{% endblock %}
   <link rel="stylesheet" href="{% static 'css/output.css' %}?v={{ static_build_version }}" />
   <style>
-    h1, h2, h3, .font-display { font-family: 'Plus Jakarta Sans', 'Inter', sans-serif; }
+    body { background-color: #F6F5F0; color: #141517; font-family: 'Inter', sans-serif; }
+    h1, h2, h3, .font-display { font-family: 'Space Grotesk', 'Inter', sans-serif; }
+    .font-mono { font-family: 'JetBrains Mono', monospace; }
+    .bg-architectural-grid {
+      background-color: #F6F5F0;
+      background-image:
+        linear-gradient(to right, rgba(226, 224, 216, 0.55) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(226, 224, 216, 0.55) 1px, transparent 1px);
+      background-size: 40px 40px;
+    }
   </style>
 </head>
-<body class="min-h-screen flex flex-col bg-slate-50 text-slate-800 antialiased font-sans">
+<body class="min-h-screen flex flex-col antialiased">
 
-  <!-- Main Clean Corporate Navigation Bar -->
-  <header class="bg-white/95 backdrop-blur-md border-b border-slate-200/80 sticky top-0 z-40 shadow-sm">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-      <a href="{% url 'logistics:public_home' %}" class="flex items-center gap-2.5 group shrink-0">
-        <div class="w-9 h-9 rounded-xl flex items-center justify-center text-white font-black shadow-sm group-hover:scale-105 transition-transform" style="background: linear-gradient(135deg, #4f46e5 0%, #4338ca 100%);">
-          <span class="material-symbols-outlined text-xl">inventory_2</span>
+  <!-- Global Navigation Bar (30% Obsidian #141517 + 10% Signal #FF4D00) -->
+  <header class="sticky top-0 z-40 text-white border-b" style="background:#141517; border-color:#26282C;">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+      <a href="{% url 'logistics:public_home' %}" class="flex items-center gap-3 group shrink-0">
+        <div class="w-9 h-9 rounded-lg flex items-center justify-center text-white shadow-sm transition-colors" style="background:#FF4D00;">
+          <svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4">
+            <path d="M4 7h11l5 5v5H4V7z" />
+            <path d="M15 7v5h5" />
+            <circle cx="8.5" cy="17.5" r="2" fill="#141517" stroke="white" stroke-width="1.5"/>
+            <circle cx="16.5" cy="17.5" r="2" fill="#141517" stroke="white" stroke-width="1.5"/>
+          </svg>
         </div>
-        <div class="flex flex-col leading-none">
-          <span class="font-display font-extrabold text-slate-900 text-xl tracking-tight">Urbi<span style="color:#4f46e5;">Kargo</span></span>
-          <span class="text-[10px] font-bold uppercase tracking-widest text-slate-400 mt-0.5">Live Logistics</span>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-display font-bold text-white text-lg tracking-tight leading-none">
+              URBI<span style="color:#FF4D00;">KARGO</span>
+            </span>
+            <span class="hidden sm:inline-block px-1.5 py-0.5 text-[9px] font-mono font-bold uppercase tracking-widest rounded border" style="background:#26282C; color:#E2E0D8; border-color:#26282C;">
+              FREIGHT OS
+            </span>
+          </div>
+          <div class="font-mono text-[10px] mt-0.5" style="color:#C5C2B6;">
+            urbikargo.ve<span style="color:#FF4D00;" class="font-bold">{{ request.path }}</span>
+          </div>
         </div>
       </a>
 
       {% with cur=request.resolver_match.url_name %}
-      <nav class="hidden lg:flex items-center gap-6 text-xs font-bold uppercase tracking-wide text-slate-600">
-        <a href="{% url 'logistics:public_home' %}" class="{% if cur == 'public_home' %}text-indigo-600 underline underline-offset-8 decoration-2{% else %}hover:text-indigo-600{% endif %} transition">Inicio</a>
-        <a href="{% url 'logistics:public_tracking_search' %}" class="{% if cur == 'public_tracking_search' or cur == 'public_tracking_detail' %}text-indigo-600 underline underline-offset-8 decoration-2{% else %}hover:text-indigo-600{% endif %} transition">Rastreo de Envíos</a>
-        <a href="{% url 'logistics:public_price_calculator' %}" class="{% if cur == 'public_price_calculator' %}text-indigo-600 underline underline-offset-8 decoration-2{% else %}hover:text-indigo-600{% endif %} transition">Calcular un Precio</a>
-        <a href="{% url 'logistics:public_office_locator' %}" class="{% if cur == 'public_office_locator' %}text-indigo-600 underline underline-offset-8 decoration-2{% else %}hover:text-indigo-600{% endif %} transition">Encuentra tu Oficina</a>
+      <nav class="hidden lg:flex items-center gap-1 p-1 rounded-xl border" style="background:#1A1B1E; border-color:#26282C;">
+        <a href="{% url 'logistics:public_home' %}" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 {% if cur == 'public_home' %}bg-white text-slate-950 font-bold{% else %}text-slate-300 hover:text-white{% endif %}">
+          <span class="material-symbols-outlined text-sm" style="color:#FF4D00;">grid_view</span>
+          <span>Inicio</span>
+        </a>
+        <a href="{% url 'logistics:public_tracking_search' %}" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 {% if cur == 'public_tracking_search' or cur == 'public_tracking_detail' %}bg-white text-slate-950 font-bold{% else %}text-slate-300 hover:text-white{% endif %}">
+          <span class="material-symbols-outlined text-sm" style="color:#FF4D00;">radar</span>
+          <span>Rastreo GPS</span>
+        </a>
+        <a href="{% url 'logistics:public_price_calculator' %}" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 {% if cur == 'public_price_calculator' %}bg-white text-slate-950 font-bold{% else %}text-slate-300 hover:text-white{% endif %}">
+          <span class="material-symbols-outlined text-sm" style="color:#FF4D00;">calculate</span>
+          <span>Cotizador</span>
+        </a>
+        <a href="{% url 'logistics:public_office_locator' %}" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 {% if cur == 'public_office_locator' %}bg-white text-slate-950 font-bold{% else %}text-slate-300 hover:text-white{% endif %}">
+          <span class="material-symbols-outlined text-sm" style="color:#FF4D00;">location_on</span>
+          <span>Oficinas & Hubs</span>
+        </a>
       </nav>
       {% endwith %}
 
-      <div class="flex items-center gap-2.5 shrink-0">
+      <div class="flex items-center gap-2 shrink-0">
         {% block header_right_extra %}{% endblock %}
         {% if user.is_authenticated %}
-        <a href="{% url 'logistics:dashboard' %}" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-white text-xs font-bold shadow-sm transition hover:opacity-95" style="background: linear-gradient(135deg, #4f46e5 0%, #4338ca 100%);">
+        <a href="{% url 'logistics:dashboard' %}" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-white text-xs font-bold transition hover:opacity-90" style="background:#FF4D00;">
           <span class="material-symbols-outlined text-base">dashboard</span>
           Ir a mi Panel
         </a>
         {% else %}
-        <a href="{% url 'login' %}" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-white text-xs font-bold shadow-sm transition hover:opacity-95" style="background: linear-gradient(135deg, #4f46e5 0%, #4338ca 100%);">
+        <a href="{% url 'login' %}" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-white text-xs font-bold transition hover:opacity-90" style="background:#FF4D00;">
           <span class="material-symbols-outlined text-base">person</span>
           Iniciar Sesión
         </a>
@@ -57,11 +92,11 @@
     </div>
 
     <!-- Mobile Compact Sub-Nav -->
-    <div class="lg:hidden border-t border-slate-100 px-4 py-2 flex items-center gap-4 overflow-x-auto text-[11px] font-bold uppercase text-slate-600">
-      <a href="{% url 'logistics:public_home' %}" class="whitespace-nowrap {% if nav_active == 'home' %}text-indigo-600{% endif %}">Inicio</a>
-      <a href="{% url 'logistics:public_tracking_search' %}" class="whitespace-nowrap {% if nav_active == 'track' %}text-indigo-600{% endif %}">Rastreo</a>
-      <a href="{% url 'logistics:public_price_calculator' %}" class="whitespace-nowrap {% if nav_active == 'calc' %}text-indigo-600{% endif %}">Cotizador</a>
-      <a href="{% url 'logistics:public_office_locator' %}" class="whitespace-nowrap {% if nav_active == 'offices' %}text-indigo-600{% endif %}">Oficinas</a>
+    <div class="lg:hidden border-t px-4 py-2 flex items-center gap-2 overflow-x-auto text-[11px] font-bold" style="background:#1A1B1E; border-color:#26282C;">
+      <a href="{% url 'logistics:public_home' %}" class="whitespace-nowrap px-3 py-1 rounded-lg {% if nav_active == 'home' %}text-white{% else %}text-slate-300{% endif %}" {% if nav_active == 'home' %}style="background:#FF4D00;"{% endif %}>Inicio</a>
+      <a href="{% url 'logistics:public_tracking_search' %}" class="whitespace-nowrap px-3 py-1 rounded-lg {% if nav_active == 'track' %}text-white{% else %}text-slate-300{% endif %}" {% if nav_active == 'track' %}style="background:#FF4D00;"{% endif %}>Rastreo</a>
+      <a href="{% url 'logistics:public_price_calculator' %}" class="whitespace-nowrap px-3 py-1 rounded-lg {% if nav_active == 'calc' %}text-white{% else %}text-slate-300{% endif %}" {% if nav_active == 'calc' %}style="background:#FF4D00;"{% endif %}>Cotizador</a>
+      <a href="{% url 'logistics:public_office_locator' %}" class="whitespace-nowrap px-3 py-1 rounded-lg {% if nav_active == 'offices' %}text-white{% else %}text-slate-300{% endif %}" {% if nav_active == 'offices' %}style="background:#FF4D00;"{% endif %}>Oficinas</a>
     </div>
   </header>
 
@@ -71,23 +106,28 @@
   </div>
 
   <!-- Corporate Footer -->
-  <footer id="ayuda" style="background: linear-gradient(180deg, #1e1b4b 0%, #0f172a 100%);" class="text-slate-200 mt-12">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 text-xs">
+  <footer id="ayuda" style="background:#141517; border-color:#26282C;" class="text-slate-200 mt-auto border-t">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 text-xs">
       <div class="space-y-3">
         <div class="flex items-center gap-2.5">
-          <div class="w-8 h-8 rounded-lg flex items-center justify-center text-white" style="background: linear-gradient(135deg, #4f46e5 0%, #4338ca 100%);">
-            <span class="material-symbols-outlined text-lg">inventory_2</span>
+          <div class="w-8 h-8 rounded-lg flex items-center justify-center text-white" style="background:#FF4D00;">
+            <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4">
+              <path d="M4 7h11l5 5v5H4V7z" />
+              <path d="M15 7v5h5" />
+              <circle cx="8.5" cy="17.5" r="2" fill="#141517" stroke="white" stroke-width="1.5"/>
+              <circle cx="16.5" cy="17.5" r="2" fill="#141517" stroke="white" stroke-width="1.5"/>
+            </svg>
           </div>
-          <span class="font-display text-lg font-extrabold text-white tracking-tight">Urbi<span class="text-indigo-300">Kargo</span></span>
+          <span class="font-display text-lg font-bold text-white tracking-tight">URBI<span style="color:#FF4D00;">KARGO</span></span>
         </div>
-        <p class="text-slate-300 leading-relaxed">
-          Red nacional de envíos, encomiendas, oficinas y seguimiento en tiempo real en toda Venezuela.
+        <p class="text-slate-400 leading-relaxed">
+          Infraestructura logística nacional, oficinas y telemetría en tiempo real en toda Venezuela.
         </p>
       </div>
 
       <div>
-        <h4 class="font-extrabold text-white uppercase tracking-wider mb-3">Servicios de Envío</h4>
-        <ul class="space-y-2 text-slate-300">
+        <h4 class="font-mono font-bold text-white uppercase tracking-wider mb-3">Servicios de Envío</h4>
+        <ul class="space-y-2 text-slate-400">
           <li><a href="{% url 'logistics:public_price_calculator' %}" class="hover:text-white">Envíos Nacionales Prepagados</a></li>
           <li><a href="{% url 'logistics:public_price_calculator' %}" class="hover:text-white">Envíos Cobro en Destino (COD)</a></li>
           <li><a href="{% url 'logistics:public_office_locator' %}" class="hover:text-white">Retiro en Oficina / Taquilla</a></li>
@@ -95,28 +135,28 @@
       </div>
 
       <div>
-        <h4 class="font-extrabold text-white uppercase tracking-wider mb-3">Herramientas</h4>
-        <ul class="space-y-2 text-slate-300">
-          <li><a href="{% url 'logistics:public_tracking_search' %}" class="hover:text-white">UrbiKargo Track (Rastreo en Vivo)</a></li>
-          <li><a href="{% url 'logistics:public_price_calculator' %}" class="hover:text-white">Consulta de Precios y Tarifas</a></li>
-          <li><a href="{% url 'logistics:public_office_locator' %}" class="hover:text-white">Encuentra tu Oficina</a></li>
-          <li><a href="{% url 'login' %}" class="hover:text-white">Portal de Empresas</a></li>
+        <h4 class="font-mono font-bold text-white uppercase tracking-wider mb-3">Herramientas</h4>
+        <ul class="space-y-2 text-slate-400">
+          <li><a href="{% url 'logistics:public_tracking_search' %}" class="hover:text-white">UrbiKargo Track (Rastreo GPS)</a></li>
+          <li><a href="{% url 'logistics:public_price_calculator' %}" class="hover:text-white">Cotizador Volumétrico</a></li>
+          <li><a href="{% url 'logistics:public_office_locator' %}" class="hover:text-white">Red de Oficinas & Hubs</a></li>
+          <li><a href="{% url 'login' %}" class="hover:text-white">Portal Operativo</a></li>
         </ul>
       </div>
 
       <div>
-        <h4 class="font-extrabold text-white uppercase tracking-wider mb-3">Atención al Cliente</h4>
-        <ul class="space-y-2 text-slate-300">
-          <li class="flex items-center gap-2 font-bold text-white">
-            <span class="material-symbols-outlined text-base text-indigo-300">call</span>
+        <h4 class="font-mono font-bold text-white uppercase tracking-wider mb-3">Atención al Cliente</h4>
+        <ul class="space-y-2 text-slate-400">
+          <li class="flex items-center gap-2 font-bold text-white font-mono">
+            <span class="material-symbols-outlined text-base" style="color:#FF4D00;">call</span>
             0501-KARGO-00
           </li>
           <li class="flex items-center gap-2">
-            <span class="material-symbols-outlined text-base text-indigo-300">mail</span>
-            atencionalcliente@urbikargo.logistica
+            <span class="material-symbols-outlined text-base" style="color:#FF4D00;">mail</span>
+            atencionalcliente@urbikargo.ve
           </li>
           {% if request.user.is_authenticated or request.resolver_match.url_name == 'public_price_calculator' %}
-          <li class="pt-2 text-[11px] text-emerald-300 font-semibold">
+          <li class="pt-2 text-[11px] font-mono text-emerald-400 font-semibold">
             Tasa Oficial BCV ({{ current_usd_rate_date }}): Bs. {{ current_usd_rate_display }} / $
           </li>
           {% endif %}
@@ -124,10 +164,10 @@
       </div>
     </div>
 
-    <div class="border-t border-white/10">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
-        <span>© UrbiKargo Envíos y Logística. Todos los derechos reservados.</span>
-        <span>Envíos Nacionales • Rastreo en Vivo • Seguro de Mercancía</span>
+    <div class="border-t" style="border-color:#26282C;">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
+        <span>© UrbiKargo Freight OS. Todos los derechos reservados.</span>
+        <span class="font-mono">Envíos Nacionales • Telemetría en Vivo • Hub & Spoke</span>
       </div>
     </div>
   </footer>

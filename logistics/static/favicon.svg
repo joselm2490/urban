@@ -1,13 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <defs>
-    <linearGradient id="ukGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#4f46e5"/>
-      <stop offset="100%" stop-color="#4338ca"/>
-    </linearGradient>
-  </defs>
-  <rect width="64" height="64" rx="16" fill="url(#ukGrad)"/>
-  <path d="M32 14L48 22.5V41.5L32 50L16 41.5V22.5L32 14Z" fill="none" stroke="#ffffff" stroke-width="3.2" stroke-linejoin="round"/>
-  <path d="M16 22.5L32 31L48 22.5M32 31V50" fill="none" stroke="#ffffff" stroke-width="3.2" stroke-linejoin="round"/>
-  <circle cx="46" cy="46" r="10" fill="#10b981" stroke="#ffffff" stroke-width="2.5"/>
-  <path d="M41.8 46.2L44.6 49L50.5 43" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect width="64" height="64" rx="14" fill="#FF4D00"/>
+  <path d="M12 20h26l12 12v12H12V20z" fill="none" stroke="#ffffff" stroke-width="3.6" stroke-linejoin="round"/>
+  <path d="M38 20v12h12" fill="none" stroke="#ffffff" stroke-width="3.6" stroke-linejoin="round"/>
+  <circle cx="22.5" cy="45" r="5" fill="#141517" stroke="#ffffff" stroke-width="2.5"/>
+  <circle cx="42.5" cy="45" r="5" fill="#141517" stroke="#ffffff" stroke-width="2.5"/>
 </svg>
