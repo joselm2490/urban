@@ -48,7 +48,13 @@
     const originId = String(originBranchSel.value);
     const destId = String(destBranchSel.value);
 
-    currentTenantBranches.forEach((b) => {
+    // Render other offices first (zIndex 1), then Origen (zIndex 20) and Destino (zIndex 25) on top
+    const ordered = [...currentTenantBranches].sort((a, b) => {
+      const rank = (x) => (String(x.id) === destId ? 2 : String(x.id) === originId ? 1 : 0);
+      return rank(a) - rank(b);
+    });
+
+    ordered.forEach((b) => {
       if (b.lat == null || b.lng == null) return;
       const isOrigin = String(b.id) === originId;
       const isDest = String(b.id) === destId;
@@ -56,10 +62,18 @@
       let el;
       if (isDest) {
         el = UrbanMap.makePinEl('Destino');
+        el.style.zIndex = '25';
       } else if (isOrigin) {
         el = UrbanMap.makePinEl('Origen');
+        el.style.zIndex = '20';
       } else {
-        el = UrbanMap.makePinEl('A', '#FF4D00');
+        el = UrbanMap.makePinEl('A', '#52525B');
+        el.style.width = '22px';
+        el.style.height = '22px';
+        el.style.fontSize = '10px';
+        el.style.borderWidth = '2px';
+        el.style.opacity = '0.9';
+        el.style.zIndex = '1';
       }
       el.title = `${b.city} — ${b.name} (${b.code})`;
       el.style.cursor = 'pointer';
