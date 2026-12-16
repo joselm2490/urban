@@ -56,21 +56,21 @@
 
       {% with cur=request.resolver_match.url_name %}
       <nav class="hidden lg:flex items-center gap-1 p-1 rounded-xl border" style="background:#1A1B1E; border-color:#26282C;">
-        <a href="{% url 'logistics:public_home' %}" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 {% if cur == 'public_home' %}bg-white text-slate-950 font-bold{% else %}text-slate-300 hover:text-white{% endif %}">
+        <a href="{% url 'logistics:public_home' %}" class="px-3.5 py-1.5 rounded-lg text-xs transition flex items-center gap-1.5 {% if cur == 'public_home' %}font-bold{% else %}font-semibold text-slate-300 hover:text-white{% endif %}" {% if cur == 'public_home' %}style="background:#FFFFFF; color:#141517;"{% endif %}>
           <span class="material-symbols-outlined text-sm" style="color:#FF4D00;">grid_view</span>
           <span>Inicio</span>
         </a>
-        <a href="{% url 'logistics:public_tracking_search' %}" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 {% if cur == 'public_tracking_search' or cur == 'public_tracking_detail' %}bg-white text-slate-950 font-bold{% else %}text-slate-300 hover:text-white{% endif %}">
+        <a href="{% url 'logistics:public_tracking_search' %}" class="px-3.5 py-1.5 rounded-lg text-xs transition flex items-center gap-1.5 {% if cur == 'public_tracking_search' or cur == 'public_tracking_detail' %}font-bold{% else %}font-semibold text-slate-300 hover:text-white{% endif %}" {% if cur == 'public_tracking_search' or cur == 'public_tracking_detail' %}style="background:#FFFFFF; color:#141517;"{% endif %}>
           <span class="material-symbols-outlined text-sm" style="color:#FF4D00;">radar</span>
           <span>Rastreo GPS</span>
         </a>
-        <a href="{% url 'logistics:public_price_calculator' %}" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 {% if cur == 'public_price_calculator' %}bg-white text-slate-950 font-bold{% else %}text-slate-300 hover:text-white{% endif %}">
+        <a href="{% url 'logistics:public_price_calculator' %}" class="px-3.5 py-1.5 rounded-lg text-xs transition flex items-center gap-1.5 {% if cur == 'public_price_calculator' %}font-bold{% else %}font-semibold text-slate-300 hover:text-white{% endif %}" {% if cur == 'public_price_calculator' %}style="background:#FFFFFF; color:#141517;"{% endif %}>
           <span class="material-symbols-outlined text-sm" style="color:#FF4D00;">calculate</span>
           <span>Cotizador</span>
         </a>
-        <a href="{% url 'logistics:public_office_locator' %}" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 {% if cur == 'public_office_locator' %}bg-white text-slate-950 font-bold{% else %}text-slate-300 hover:text-white{% endif %}">
+        <a href="{% url 'logistics:public_office_locator' %}" class="px-3.5 py-1.5 rounded-lg text-xs transition flex items-center gap-1.5 {% if cur == 'public_office_locator' %}font-bold{% else %}font-semibold text-slate-300 hover:text-white{% endif %}" {% if cur == 'public_office_locator' %}style="background:#FFFFFF; color:#141517;"{% endif %}>
           <span class="material-symbols-outlined text-sm" style="color:#FF4D00;">location_on</span>
-          <span>Oficinas & Hubs</span>
+          <span>Oficinas &amp; Hubs</span>
         </a>
       </nav>
       {% endwith %}

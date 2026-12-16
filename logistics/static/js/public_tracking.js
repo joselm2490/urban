@@ -55,7 +55,7 @@
     drawTrackingRoute(true);
   }
 
-  const vehicleEl = UrbanMap.makeVehicleEl('#006BB1');
+  const vehicleEl = UrbanMap.makeVehicleEl('#FF4D00');
   let truckMarker = null;
 
   function ensureTruckMarker(lng, lat) {

@@ -336,7 +336,7 @@ window.UrbanMap = {
    * Smart pin factory: 'D' -> Destino (#df1c67), 'O' -> Origen (#2ec99b),
    * 'Tú' -> Blue GPS dot, and short codes -> crisp 30x30 circular Ridery badges.
    */
-  makePinEl(label, bgColor = '#006BB1', pulse = false) {
+  makePinEl(label, bgColor = '#141517', pulse = false) {
     if (label === 'D' || label === 'Destino') {
       return this.makeRideryPin('Destino', this.COLORS.destMagenta, true);
     }
@@ -357,7 +357,7 @@ window.UrbanMap = {
     return el;
   },
 
-  makeVehicleEl(bgColor = '#006BB1') {
+  makeVehicleEl(bgColor = '#FF4D00') {
     const wrapper = document.createElement('div');
     wrapper.style.cssText = 'width:40px;height:40px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;';
     wrapper.innerHTML = `

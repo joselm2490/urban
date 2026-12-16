@@ -6,7 +6,7 @@
 {% block page_subtitle %}Oficinas conectadas a la trazabilidad, tarifas y relevos nacionales de {{ network_org.name }}{% endblock %}
 
 {% block header_actions %}
-<a href="{% url 'logistics:branch_create' %}?branch_type=franchise" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-white text-sm font-bold shadow" style="background:#006BB1;">
+<a href="{% url 'logistics:branch_create' %}?branch_type=franchise" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-white text-sm font-bold shadow" style="background:#FF4D00;">
   <span class="material-symbols-outlined text-lg">handshake</span>
   Afiliar Nueva Sucursal (Franquicia)
 </a>
@@ -99,7 +99,7 @@
               {{ b.sent_count }} / {{ b.received_count }}
             </td>
             <td class="px-4 py-3.5 text-right whitespace-nowrap space-x-1.5">
-              <a href="{% url 'logistics:branch_portal' b.pk %}" class="px-3 py-1.5 rounded-lg text-white text-xs font-bold" style="background:#006BB1;">Abrir Sistema</a>
+              <a href="{% url 'logistics:branch_portal' b.pk %}" class="px-3 py-1.5 rounded-lg text-white text-xs font-bold" style="background:#FF4D00;">Abrir Sistema</a>
               <a href="{% url 'logistics:branch_edit' b.pk %}" class="px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-white">Editar</a>
             </td>
           </tr>
@@ -107,7 +107,7 @@
           <tr>
             <td colspan="6" class="p-8 text-center">
               <p class="text-sm text-slate-500">Aún no hay sucursales afiliadas (franquicias) registradas.</p>
-              <a href="{% url 'logistics:branch_create' %}?branch_type=franchise" class="inline-flex items-center gap-1.5 mt-3 px-4 py-2 rounded-xl text-white text-xs font-bold shadow" style="background:#006BB1;">
+              <a href="{% url 'logistics:branch_create' %}?branch_type=franchise" class="inline-flex items-center gap-1.5 mt-3 px-4 py-2 rounded-xl text-white text-xs font-bold shadow" style="background:#FF4D00;">
                 <span class="material-symbols-outlined text-base">handshake</span>
                 Afiliar Primera Sucursal (ej. Los Teques)
               </a>
@@ -151,7 +151,7 @@
             <td class="px-4 py-3.5 text-center text-xs font-semibold text-slate-700">{{ b.staff_count }} emp. • {{ b.vehicles_count }} veh.</td>
             <td class="px-4 py-3.5 text-center text-xs font-mono font-bold text-slate-800">{{ b.sent_count }} / {{ b.received_count }}</td>
             <td class="px-4 py-3.5 text-right whitespace-nowrap space-x-1.5">
-              <a href="{% url 'logistics:branch_portal' b.pk %}" class="px-3 py-1.5 rounded-lg text-white text-xs font-bold" style="background:#006BB1;">Abrir Sistema</a>
+              <a href="{% url 'logistics:branch_portal' b.pk %}" class="px-3 py-1.5 rounded-lg text-white text-xs font-bold" style="background:#FF4D00;">Abrir Sistema</a>
               <a href="{% url 'logistics:branch_edit' b.pk %}" class="px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-white">Editar</a>
             </td>
           </tr>

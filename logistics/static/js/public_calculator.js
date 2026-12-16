@@ -59,7 +59,7 @@
       } else if (isOrigin) {
         el = UrbanMap.makePinEl('Origen');
       } else {
-        el = UrbanMap.makePinEl('A', '#006BB1');
+        el = UrbanMap.makePinEl('A', '#FF4D00');
       }
       el.title = `${b.city} — ${b.name} (${b.code})`;
       el.style.cursor = 'pointer';

@@ -14,7 +14,7 @@
   input[type="date"],
   select,
   textarea {
-    @apply w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2 text-sm text-on-surface focus:border-primary focus:ring-2 focus:ring-blue-500/25 outline-none transition-all;
+    @apply w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2 text-sm text-on-surface focus:border-[#FF4D00] focus:ring-2 focus:ring-[#FF4D00]/25 outline-none transition-all;
   }
 
   select {
@@ -217,7 +217,7 @@
 
 .urban-map-zoom-btn:hover {
   background: #f1f5f9;
-  color: #006BB1;
+  color: #FF4D00;
 }
 
 .urban-map-zoom-divider {
@@ -244,7 +244,7 @@
 
 .urban-map-fab-locate:hover {
   transform: scale(1.05);
-  color: #006BB1;
+  color: #FF4D00;
 }
 
 .urban-map-toast {
