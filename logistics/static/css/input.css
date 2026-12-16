@@ -100,14 +100,14 @@
   box-shadow: 0 0 0 2px rgba(0, 107, 177, 0.25) !important;
 }
 
-/* Exact Ridery Donut Pin + Floating Pill */
+/* Exact Donut Pin + Floating Pill (60-30-10 UrbiKargo Palette) */
 .ridery-donut-pin {
   width: 28px;
   height: 28px;
   border-radius: 9999px;
   background: #ffffff;
-  border: 7px solid #df1c67;
-  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.34);
+  border: 7px solid #FF4D00;
+  box-shadow: 0 4px 14px rgba(20, 21, 23, 0.34);
   cursor: pointer;
   user-select: none;
 }
@@ -117,7 +117,7 @@
   bottom: 33px;
   left: 50%;
   transform: translateX(-50%);
-  background: #df1c67;
+  background: #FF4D00;
   color: #ffffff;
   font-weight: 700;
   font-size: 12.5px;
@@ -130,14 +130,14 @@
   pointer-events: auto;
 }
 
-/* Ridery Blue GPS User Dot */
+/* Signal Orange GPS User Dot */
 .ridery-user-dot {
   width: 16px;
   height: 16px;
   border-radius: 9999px;
-  background: #3b82f6;
+  background: #FF4D00;
   border: 3px solid #ffffff;
-  box-shadow: 0 0 0 7px rgba(59, 130, 246, 0.28), 0 3px 10px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 0 0 7px rgba(255, 77, 0, 0.28), 0 3px 10px rgba(0, 0, 0, 0.3);
   cursor: pointer;
 }
 
@@ -161,15 +161,15 @@
 }
 
 @keyframes ridery-pulse-magenta {
-  0% { box-shadow: 0 0 0 0 rgba(223, 28, 103, 0.55), 0 4px 14px rgba(15, 23, 42, 0.34); }
-  70% { box-shadow: 0 0 0 14px rgba(223, 28, 103, 0), 0 4px 14px rgba(15, 23, 42, 0.34); }
-  100% { box-shadow: 0 0 0 0 rgba(223, 28, 103, 0), 0 4px 14px rgba(15, 23, 42, 0.34); }
+  0% { box-shadow: 0 0 0 0 rgba(255, 77, 0, 0.55), 0 4px 14px rgba(20, 21, 23, 0.34); }
+  70% { box-shadow: 0 0 0 14px rgba(255, 77, 0, 0), 0 4px 14px rgba(20, 21, 23, 0.34); }
+  100% { box-shadow: 0 0 0 0 rgba(255, 77, 0, 0), 0 4px 14px rgba(20, 21, 23, 0.34); }
 }
 
 @keyframes ridery-pulse-mint {
-  0% { box-shadow: 0 0 0 0 rgba(46, 212, 163, 0.55), 0 4px 14px rgba(15, 23, 42, 0.34); }
-  70% { box-shadow: 0 0 0 14px rgba(46, 212, 163, 0), 0 4px 14px rgba(15, 23, 42, 0.34); }
-  100% { box-shadow: 0 0 0 0 rgba(46, 212, 163, 0), 0 4px 14px rgba(15, 23, 42, 0.34); }
+  0% { box-shadow: 0 0 0 0 rgba(20, 21, 23, 0.45), 0 4px 14px rgba(20, 21, 23, 0.34); }
+  70% { box-shadow: 0 0 0 14px rgba(20, 21, 23, 0), 0 4px 14px rgba(20, 21, 23, 0.34); }
+  100% { box-shadow: 0 0 0 0 rgba(20, 21, 23, 0), 0 4px 14px rgba(20, 21, 23, 0.34); }
 }
 
 .ridery-pulse-magenta {

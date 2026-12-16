@@ -234,15 +234,15 @@ Tramos activos bajo tu custodia • Los traslados entre sucursales requieren fir
     <div class="px-4 py-3 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
       <span class="text-xs font-bold text-slate-800">Mapa de Tramo ({{ active_route.name }})</span>
       <div class="flex flex-wrap items-center gap-3 text-[11px] font-semibold">
-        <span class="inline-flex items-center gap-1" style="color:#059669;"><span class="w-2 h-2 rounded-full" style="background:#2ec99b;"></span>Origen</span>
+        <span class="inline-flex items-center gap-1" style="color:#141517;"><span class="w-2 h-2 rounded-full" style="background:#141517;"></span>Origen</span>
         <span class="inline-flex items-center gap-1 text-violet-700"><span class="w-2 h-2 rounded-full bg-violet-600"></span>Relevo (tu tramo)</span>
         {% if driver_map_meta.final_destinations %}
-        <span class="inline-flex items-center gap-1" style="color:#df1c67;"><span class="w-2 h-2 rounded-full" style="background:#df1c67;"></span>Destino final (sin trazar)</span>
+        <span class="inline-flex items-center gap-1" style="color:#FF4D00;"><span class="w-2 h-2 rounded-full" style="background:#FF4D00;"></span>Destino final (sin trazar)</span>
         {% endif %}
         <span class="text-emerald-700">{{ active_route.total_distance_km }} km • {{ active_route.estimated_duration_min }} min</span>
       </div>
     </div>
-    <div id="driver-route-map" class="w-full h-[240px] sm:h-[280px] lg:h-[320px]"></div>
+    <div id="driver-route-map" class="w-full h-[190px] sm:h-[260px] lg:h-[320px]"></div>
   </div>
   {% endif %}
 

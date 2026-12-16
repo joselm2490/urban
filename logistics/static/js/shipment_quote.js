@@ -218,7 +218,7 @@
     if (mode === 'origin') {
       if (modeOriginBtn) {
         modeOriginBtn.className = 'px-3 py-1.5 rounded-lg text-white font-bold';
-        modeOriginBtn.style.background = '#2ec99b';
+        modeOriginBtn.style.background = '#141517';
       }
       if (modeDestBtn) {
         modeDestBtn.className = 'px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700';
@@ -227,7 +227,7 @@
     } else {
       if (modeDestBtn) {
         modeDestBtn.className = 'px-3 py-1.5 rounded-lg text-white font-bold';
-        modeDestBtn.style.background = '#df1c67';
+        modeDestBtn.style.background = '#FF4D00';
       }
       if (modeOriginBtn) {
         modeOriginBtn.className = 'px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700';
@@ -283,13 +283,13 @@
       } else if (isOrigin) {
         el = UrbanMap.makePinEl('Origen');
       } else if (relayIdx !== -1) {
-        el = makeCompactDotEl(`R${relayIdx + 1}`, '#7c3aed', 28);
+        el = makeCompactDotEl(`R${relayIdx + 1}`, '#26282C', 28);
       } else if (b.branch_level === 'principal') {
         el = makeCompactDotEl('P', '#d97706', 26);
       } else if (b.branch_level === 'primary' || b.is_collection_center) {
         el = makeCompactDotEl('D', '#0d9488', 24);
       } else {
-        el = makeCompactDotEl('', '#006BB1', 12);
+        el = makeCompactDotEl('', '#52525B', 12);
       }
 
       el.title = `${b.name} (${b.level_label || 'Sucursal'})`;
@@ -621,7 +621,7 @@
 
     listEl.innerHTML = legs.map((leg) => `
       <div class="flex items-start gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200/80">
-        <div class="w-7 h-7 rounded-full flex items-center justify-center text-white text-xs font-extrabold shrink-0" style="background:${leg.leg_number === 1 ? '#006BB1' : (leg.leg_number === legs.length ? '#059669' : '#7c3aed')};">
+        <div class="w-7 h-7 rounded-full flex items-center justify-center text-white text-xs font-extrabold shrink-0" style="background:${leg.leg_number === 1 ? '#141517' : (leg.leg_number === legs.length ? '#FF4D00' : '#26282C')};">
           ${leg.leg_number}
         </div>
         <div class="min-w-0 flex-1">

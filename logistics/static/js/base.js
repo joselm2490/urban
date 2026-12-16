@@ -25,10 +25,10 @@ window.UrbanMap = {
   BASE_STYLE_URL: 'https://tiles.openfreemap.org/styles/bright',
 
   COLORS: {
-    destMagenta: '#df1c67',
-    originMint: '#2ec99b',
-    routeMint: '#10b981',
-    userBlue: '#3b82f6',
+    destMagenta: '#FF4D00',
+    originMint: '#141517',
+    routeMint: '#FF4D00',
+    userBlue: '#FF4D00',
   },
 
   /**
@@ -296,12 +296,12 @@ window.UrbanMap = {
   /**
    * Exact Ridery floating-pill + white-center donut pin.
    */
-  makeRideryPin(pillText, color = '#df1c67', pulse = false) {
+  makeRideryPin(pillText, color = '#FF4D00', pulse = false) {
     const donut = document.createElement('div');
     donut.className = 'ridery-donut-pin';
     donut.style.borderColor = color;
     if (pulse) {
-      donut.classList.add(color === '#df1c67' ? 'ridery-pulse-magenta' : 'ridery-pulse-mint');
+      donut.classList.add(color === '#FF4D00' ? 'ridery-pulse-magenta' : 'ridery-pulse-mint');
     }
     if (pillText) {
       const pill = document.createElement('div');
@@ -322,7 +322,7 @@ window.UrbanMap = {
     if (pillText) {
       const pill = document.createElement('div');
       pill.className = 'ridery-donut-pill';
-      pill.style.background = '#3b82f6';
+      pill.style.background = '#FF4D00';
       pill.style.bottom = '24px';
       pill.style.fontSize = '11px';
       pill.style.padding = '4px 10px';
@@ -501,13 +501,13 @@ window.UrbanMap = {
           id: layerFill,
           type: 'fill',
           source: fullSourceId,
-          paint: { 'fill-color': '#3b82f6', 'fill-opacity': 0.14 },
+          paint: { 'fill-color': '#FF4D00', 'fill-opacity': 0.14 },
         });
         map.addLayer({
           id: layerLine,
           type: 'line',
           source: fullSourceId,
-          paint: { 'line-color': '#3b82f6', 'line-width': 2, 'line-dasharray': [2, 2] },
+          paint: { 'line-color': '#FF4D00', 'line-width': 2, 'line-dasharray': [2, 2] },
         });
       }
     };
@@ -561,7 +561,7 @@ window.UrbanMap = {
             const item = document.createElement('div');
             item.className = 'photon-item flex items-start gap-2';
             item.innerHTML = `
-              <span class="material-symbols-outlined text-base mt-0.5" style="color:#df1c67;">location_on</span>
+              <span class="material-symbols-outlined text-base mt-0.5" style="color:#FF4D00;">location_on</span>
               <div class="min-w-0">
                 <div class="font-semibold text-slate-900 truncate">${p.name || p.street || fullLabel}</div>
                 <div class="text-[11px] text-slate-500 truncate">${fullLabel}</div>
