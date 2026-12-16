@@ -7,7 +7,7 @@ from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from logistics.decorators import requires_functionality, tenant_required
-from logistics.models import Invoice, InvoicePayment
+from logistics.models import Branch, Invoice, InvoicePayment, Shipment, User
 from logistics.services.invoicing import (
     cancel_invoice_with_audit,
     mark_invoice_paid,
@@ -46,6 +46,7 @@ def invoice_list_view(request):
         'shipment__origin_branch',
         'shipment__destination_branch',
         'branch',
+        'create_by',
         'cancelled_by',
         'affected_invoice',
     ).prefetch_related('payments')
@@ -58,19 +59,46 @@ def invoice_list_view(request):
             | Q(shipment__current_branch_id=bid)
         )
 
-    # Summary KPIs on branch-scoped set (before state/search narrowing)
+    # Filter options scoped to user visibility
+    branch_choices = Branch.objects.filter(is_active=True).order_by('city', 'name')
+    if not request.user.is_super_admin and request.user.branch_id:
+        branch_choices = branch_choices.filter(id=request.user.branch_id)
+    operator_ids = qs.exclude(create_by_id__isnull=True).values_list('create_by_id', flat=True).distinct()
+    operator_choices = User.objects.filter(id__in=operator_ids).order_by('first_name', 'last_name', 'username')
+
+    date_from = request.GET.get('date_from', '').strip()
+    date_to = request.GET.get('date_to', '').strip()
+    payment_modality = request.GET.get('payment_modality', '').strip()
+    branch_filter = request.GET.get('branch_id', '').strip()
+    operator_filter = request.GET.get('operator_id', '').strip()
+    state_filter = request.GET.get('state', '').strip()
+    q = request.GET.get('q', '').strip()
+
+    if date_from:
+        qs = qs.filter(create_date__date__gte=date_from)
+    if date_to:
+        qs = qs.filter(create_date__date__lte=date_to)
+    if payment_modality in ('prepaid', 'cod'):
+        qs = qs.filter(shipment__payment_modality=payment_modality)
+    if branch_filter.isdigit():
+        qs = qs.filter(branch_id=int(branch_filter))
+    if operator_filter.isdigit():
+        qs = qs.filter(create_by_id=int(operator_filter))
+
+    # Summary KPIs on filtered-before-state set
     kpi_base = qs
     total_count = kpi_base.count()
     paid_qs = kpi_base.filter(state='paid')
+    draft_qs = kpi_base.filter(state='draft')
     paid_count = paid_qs.count()
-    draft_count = kpi_base.filter(state='draft').count()
+    draft_count = draft_qs.count()
     cancel_count = kpi_base.filter(state='cancel').count()
     paid_agg = paid_qs.aggregate(usd=Sum('total_usd'), bs=Sum('total_bs'))
     paid_usd = paid_agg['usd'] or Decimal('0.00')
     paid_bs = paid_agg['bs'] or Decimal('0.00')
-
-    state_filter = request.GET.get('state', '').strip()
-    q = request.GET.get('q', '').strip()
+    draft_agg = draft_qs.aggregate(usd=Sum('total_usd'), bs=Sum('total_bs'))
+    draft_usd = draft_agg['usd'] or Decimal('0.00')
+    draft_bs = draft_agg['bs'] or Decimal('0.00')
 
     if state_filter:
         qs = qs.filter(state=state_filter)
@@ -83,17 +111,30 @@ def invoice_list_view(request):
             | Q(client_document__icontains=q)
         )
 
+    filtered_count = qs.count()
+
     return render(request, 'invoices/invoice_list.html', {
         'invoices': qs[:120],
+        'filtered_count': filtered_count,
         'state_filter': state_filter,
         'q': q,
+        'date_from': date_from,
+        'date_to': date_to,
+        'payment_modality': payment_modality,
+        'branch_filter': branch_filter,
+        'operator_filter': operator_filter,
         'state_choices': Invoice.STATE_CHOICES,
+        'payment_modality_choices': Shipment.PAYMENT_MODALITY_CHOICES,
+        'branch_choices': branch_choices,
+        'operator_choices': operator_choices,
         'total_count': total_count,
         'paid_count': paid_count,
         'draft_count': draft_count,
         'cancel_count': cancel_count,
         'paid_usd': paid_usd,
         'paid_bs': paid_bs,
+        'draft_usd': draft_usd,
+        'draft_bs': draft_bs,
     })
 
 

@@ -6,132 +6,261 @@
 
 {% block header_actions %}
 {% if request.user|has_functionality:'create_shipment' %}
-<a href="{% url 'logistics:shipment_create' %}" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-white text-sm font-semibold shadow" style="background: var(--color-primary);">
+<a href="{% url 'logistics:shipment_create' %}" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-white text-sm font-semibold shadow transition hover:opacity-95" style="background:#FF4D00;">
   <span class="material-symbols-outlined text-lg">add_box</span>Nuevo Envío y Factura
 </a>
 {% endif %}
 {% endblock %}
 
 {% block content %}
-<!-- KPI Strip (Clickable Quick Filters) -->
-<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
-  <a href="?{% if q %}q={{ q|urlencode }}{% endif %}" class="group card-elevation p-4 border-l-4 border-[#141517] block transition-all duration-150 cursor-pointer hover:-translate-y-1 hover:shadow-lg hover:bg-slate-50 hover:ring-2 hover:ring-[#141517]/50 {% if not state_filter %}ring-2 ring-[#141517] bg-slate-50/60{% endif %}">
-    <div class="flex items-center justify-between gap-2">
-      <div class="text-xs font-bold uppercase tracking-wider text-slate-400 group-hover:text-slate-700 transition-colors">Facturas Emitidas</div>
-      {% if not state_filter %}<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-800">Activo</span>{% else %}<span class="text-[10px] font-bold text-slate-500 opacity-0 group-hover:opacity-100 transition-opacity">Filtrar →</span>{% endif %}
+<form method="get" id="invoice-filter-form" class="space-y-4">
+  <!-- 1. Top 2-Panel Filter Bento (Date Range + Advanced Filters) -->
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+    <!-- Left Panel: Rango de Fechas -->
+    <div class="lg:col-span-4 bg-white rounded-2xl border shadow-xs p-4 sm:p-5 flex flex-col justify-between space-y-3" style="border-color:#E2E0D8;">
+      <div class="flex items-center gap-2">
+        <span class="material-symbols-outlined text-lg" style="color:#FF4D00;">calendar_month</span>
+        <h2 class="font-mono text-xs font-bold uppercase tracking-wider" style="color:#141517;">Rango de Fechas</h2>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-3">
+        <div>
+          <label for="id_date_from" class="block text-xs font-semibold text-slate-600 mb-1">Desde</label>
+          <input type="date" id="id_date_from" name="date_from" value="{{ date_from }}" class="!rounded-xl !py-2 !bg-[#FAF9F6] text-xs sm:text-sm" />
+        </div>
+        <div>
+          <label for="id_date_to" class="block text-xs font-semibold text-slate-600 mb-1">Hasta</label>
+          <input type="date" id="id_date_to" name="date_to" value="{{ date_to }}" class="!rounded-xl !py-2 !bg-[#FAF9F6] text-xs sm:text-sm" />
+        </div>
+      </div>
     </div>
-    <div class="text-2xl font-extrabold text-slate-900 mt-1">{{ total_count }}</div>
-    <div class="text-xs text-slate-500 mt-0.5">{{ paid_count }} pagadas • {{ draft_count }} pendientes</div>
-  </a>
-  <a href="?state=paid{% if q %}&q={{ q|urlencode }}{% endif %}" class="group card-elevation p-4 border-l-4 border-emerald-600 block transition-all duration-150 cursor-pointer hover:-translate-y-1 hover:shadow-lg hover:bg-emerald-50/70 hover:ring-2 hover:ring-emerald-500/60 {% if state_filter == 'paid' %}ring-2 ring-emerald-600 bg-emerald-50/50{% endif %}">
-    <div class="flex items-center justify-between gap-2">
-      <div class="text-xs font-bold uppercase tracking-wider text-slate-400 group-hover:text-emerald-700 transition-colors">Facturación Cobrada (USD)</div>
-      {% if state_filter == 'paid' %}<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">Activo</span>{% else %}<span class="text-[10px] font-bold text-emerald-700 opacity-0 group-hover:opacity-100 transition-opacity">Filtrar →</span>{% endif %}
-    </div>
-    <div class="text-2xl font-extrabold text-emerald-700 mt-1">{{ paid_usd|money:active_tenant.currency_symbol }}</div>
-    <div class="text-xs text-emerald-700 font-semibold mt-0.5">{{ paid_bs|money_bs }}</div>
-  </a>
-  <a href="?state=draft{% if q %}&q={{ q|urlencode }}{% endif %}" class="group card-elevation p-4 border-l-4 border-amber-500 block transition-all duration-150 cursor-pointer hover:-translate-y-1 hover:shadow-lg hover:bg-amber-50/70 hover:ring-2 hover:ring-amber-500/60 {% if state_filter == 'draft' %}ring-2 ring-amber-500 bg-amber-50/50{% endif %}">
-    <div class="flex items-center justify-between gap-2">
-      <div class="text-xs font-bold uppercase tracking-wider text-slate-400 group-hover:text-amber-700 transition-colors">Pendientes de Pago (COD)</div>
-      {% if state_filter == 'draft' %}<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">Activo</span>{% else %}<span class="text-[10px] font-bold text-amber-700 opacity-0 group-hover:opacity-100 transition-opacity">Filtrar →</span>{% endif %}
-    </div>
-    <div class="text-2xl font-extrabold text-amber-700 mt-1">{{ draft_count }}</div>
-    <div class="text-xs text-slate-500 mt-0.5">Cobro al retirar en sucursal</div>
-  </a>
-  <a href="?state=cancel{% if q %}&q={{ q|urlencode }}{% endif %}" class="group card-elevation p-4 border-l-4 border-rose-500 block transition-all duration-150 cursor-pointer hover:-translate-y-1 hover:shadow-lg hover:bg-rose-50/70 hover:ring-2 hover:ring-rose-500/60 {% if state_filter == 'cancel' %}ring-2 ring-rose-500 bg-rose-50/50{% endif %}">
-    <div class="flex items-center justify-between gap-2">
-      <div class="text-xs font-bold uppercase tracking-wider text-slate-400 group-hover:text-rose-700 transition-colors">Facturas Anuladas</div>
-      {% if state_filter == 'cancel' %}<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-800">Activo</span>{% else %}<span class="text-[10px] font-bold text-rose-700 opacity-0 group-hover:opacity-100 transition-opacity">Filtrar →</span>{% endif %}
-    </div>
-    <div class="text-2xl font-extrabold text-rose-700 mt-1">{{ cancel_count }}</div>
-    <div class="text-xs text-slate-500 mt-0.5">Conservadas para auditoría fiscal</div>
-  </a>
-</div>
 
-<!-- Filter Bar -->
-<form method="get" class="card-elevation p-4 mb-5 flex flex-wrap items-center gap-3">
-  <input type="text" name="q" value="{{ q }}" placeholder="Buscar por N° Factura (FAC-...), N° Control, guía, cliente o cédula..." class="w-full sm:flex-1 sm:min-w-[220px]" />
-  <select name="state" class="w-full sm:w-52">
-    <option value="">Todos los estados</option>
-    {% for code, label in state_choices %}
-    <option value="{{ code }}" {% if state_filter == code %}selected{% endif %}>{{ label }}</option>
-    {% endfor %}
-  </select>
-  <button type="submit" class="w-full sm:w-auto px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold">Filtrar</button>
-</form>
+    <!-- Right Panel: Filtros Avanzados -->
+    <div class="lg:col-span-8 bg-white rounded-2xl border shadow-xs p-4 sm:p-5 flex flex-col justify-between space-y-4" style="border-color:#E2E0D8;">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="material-symbols-outlined text-lg" style="color:#FF4D00;">filter_list</span>
+          <h2 class="font-mono text-xs font-bold uppercase tracking-wider" style="color:#141517;">Filtros Avanzados</h2>
+        </div>
+        {% if date_from or date_to or payment_modality or branch_filter or operator_filter or state_filter or q %}
+        <a href="{% url 'logistics:invoice_list' %}" class="text-xs font-bold hover:underline flex items-center gap-1" style="color:#FF4D00;">
+          <span class="material-symbols-outlined text-sm">close</span>Limpiar filtros
+        </a>
+        {% endif %}
+      </div>
 
-<!-- Invoices Table -->
-<div class="card-elevation overflow-hidden">
-  <div class="overflow-x-auto">
-    <table class="w-full text-sm text-left">
-      <thead class="bg-slate-50 text-xs uppercase text-slate-500">
-        <tr>
-          <th class="px-5 py-3">N° Factura / Control</th>
-          <th class="px-4 py-3">Guía &amp; Sucursal</th>
-          <th class="px-4 py-3">Titular Facturado</th>
-          <th class="px-4 py-3">Estado &amp; Pago</th>
-          <th class="px-4 py-3 text-right">Total Fiscal</th>
-          <th class="px-4 py-3 text-right">Acciones</th>
-        </tr>
-      </thead>
-      <tbody class="divide-y divide-slate-100">
-        {% for inv in invoices %}
-        <tr class="hover:bg-slate-50 {% if inv.is_cancelled %}bg-rose-50/40{% endif %}">
-          <td class="px-5 py-3.5">
-            <a href="{% url 'logistics:invoice_detail' inv.pk %}" class="font-bold text-slate-900 hover:text-primary {% if inv.is_cancelled %}line-through text-rose-700{% endif %}">
-              {{ inv.invoice_number }}
-            </a>
-            <div class="text-[11px] font-mono text-slate-500">Ctrl: {{ inv.control_number }}</div>
-            <div class="text-[10px] text-slate-400">{{ inv.create_date|date:"d/m/Y H:i" }}</div>
-          </td>
-          <td class="px-4 py-3.5">
-            <a href="{% url 'logistics:shipment_detail' inv.shipment_id %}" class="font-semibold text-sky-700 hover:underline">{{ inv.shipment.tracking_code }}</a>
-            <div class="text-xs text-slate-500">{{ inv.branch.name|default:"Agencia Principal" }}</div>
-          </td>
-          <td class="px-4 py-3.5">
-            <div class="font-medium text-slate-900">{{ inv.client_name }}</div>
-            <div class="text-xs font-mono text-slate-500">{{ inv.client_document|default:"Sin C.I./RIF" }}</div>
-          </td>
-          <td class="px-4 py-3.5">
-            <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full border {{ inv.state|status_badge }}">{{ inv.get_state_display }}</span>
-            <div class="text-[11px] text-slate-500 mt-1">{{ inv.get_payment_method_display }}</div>
-            {% if inv.state == 'draft' and inv.paid_amount_bs > 0 %}
-            <div class="text-[11px] font-mono text-emerald-700 mt-0.5">
-              Abonado: {{ inv.paid_amount_bs|money_bs }} • Resta: {{ inv.residual_bs|money_bs }}
-            </div>
-            {% endif %}
-          </td>
-          <td class="px-4 py-3.5 text-right font-mono">
-            <div class="font-bold {% if inv.is_cancelled %}text-rose-600 line-through{% else %}text-slate-900{% endif %}">
-              {{ inv.total_usd|money:active_tenant.currency_symbol }}
-            </div>
-            <div class="text-[11px] {% if inv.is_cancelled %}text-rose-400{% else %}text-emerald-700 font-semibold{% endif %}">
-              {{ inv.total_bs|money_bs }}
-            </div>
-          </td>
-          <td class="px-4 py-3.5 text-right whitespace-nowrap space-x-1.5">
-            {% if inv.state == 'draft' %}
-            <button type="button" onclick="openSinglePaymentModal({{ inv.pk }})"
-              class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-xs font-semibold text-white shadow-xs cursor-pointer">
-              <span class="material-symbols-outlined text-sm">payments</span>Procesar Pago
-            </button>
-            {% endif %}
-            <a href="{% url 'logistics:invoice_detail' inv.pk %}" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-xs font-semibold text-sky-800">
-              <span class="material-symbols-outlined text-sm">visibility</span>Detalle
-            </a>
-            <a href="{% url 'logistics:invoice_pdf' inv.pk %}" target="_blank" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-800">
-              <span class="material-symbols-outlined text-sm">picture_as_pdf</span>PDF
-            </a>
-          </td>
-        </tr>
-        {% empty %}
-        <tr><td colspan="6" class="p-8 text-center text-slate-400">No se encontraron facturas fiscales con estos criterios.</td></tr>
-        {% endfor %}
-      </tbody>
-    </table>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Modalidad de Pago (Servicio)</label>
+          <select name="payment_modality" class="!rounded-xl !py-2 !bg-[#FAF9F6] text-xs sm:text-sm">
+            <option value="">Todas las modalidades</option>
+            {% for code, label in payment_modality_choices %}
+            <option value="{{ code }}" {% if payment_modality == code %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Sucursal / Taquilla Emisora</label>
+          <select name="branch_id" class="!rounded-xl !py-2 !bg-[#FAF9F6] text-xs sm:text-sm">
+            <option value="">Todas las sucursales</option>
+            {% for b in branch_choices %}
+            <option value="{{ b.id }}" {% if branch_filter == b.id|stringformat:"s" %}selected{% endif %}>{{ b.name }} ({{ b.code }})</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Operador Emisor</label>
+          <select name="operator_id" class="!rounded-xl !py-2 !bg-[#FAF9F6] text-xs sm:text-sm">
+            <option value="">Todos los operadores</option>
+            {% for op in operator_choices %}
+            <option value="{{ op.id }}" {% if operator_filter == op.id|stringformat:"s" %}selected{% endif %}>{{ op.display_name }} ({{ op.worker_code|default:op.username }})</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Estado Fiscal</label>
+          <select name="state" class="!rounded-xl !py-2 !bg-[#FAF9F6] text-xs sm:text-sm">
+            <option value="">Todos los estados</option>
+            {% for code, label in state_choices %}
+            <option value="{{ code }}" {% if state_filter == code %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 pt-1">
+        <button type="submit" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-white text-xs font-bold shadow-xs transition hover:opacity-95 cursor-pointer" style="background:#FF4D00;">
+          <span class="material-symbols-outlined text-base">filter_alt</span>
+          Aplicar Filtros
+        </button>
+        <a href="{% url 'logistics:invoice_list' %}" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border text-xs font-semibold text-slate-700 bg-[#FAF9F6] hover:bg-slate-100 transition" style="border-color:#E2E0D8;">
+          <span class="material-symbols-outlined text-base text-slate-500">restart_alt</span>
+          Restablecer
+        </a>
+      </div>
+    </div>
   </div>
-</div>
+
+  <!-- 2. Horizontal 4-Card Clickable KPI Strip -->
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+    <!-- Recaudación (Paid) -->
+    <a href="?state=paid{% if q %}&q={{ q|urlencode }}{% endif %}{% if date_from %}&date_from={{ date_from }}{% endif %}{% if date_to %}&date_to={{ date_to }}{% endif %}{% if payment_modality %}&payment_modality={{ payment_modality }}{% endif %}{% if branch_filter %}&branch_id={{ branch_filter }}{% endif %}{% if operator_filter %}&operator_id={{ operator_filter }}{% endif %}"
+      class="group bg-white rounded-2xl border p-4 flex items-center gap-3.5 shadow-xs transition-all duration-150 cursor-pointer hover:-translate-y-1 hover:shadow-lg hover:bg-emerald-50/70 hover:ring-2 hover:ring-emerald-500/60 {% if state_filter == 'paid' %}ring-2 ring-emerald-600 bg-emerald-50/50{% endif %}" style="border-color:#E2E0D8;">
+      <div class="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 flex items-center justify-center shrink-0">
+        <span class="material-symbols-outlined text-xl">payments</span>
+      </div>
+      <div class="min-w-0 flex-1">
+        <div class="flex items-center justify-between gap-1">
+          <span class="font-mono text-[10px] font-bold uppercase tracking-wider text-slate-500 group-hover:text-emerald-800">Recaudación ({{ paid_count }})</span>
+          {% if state_filter == 'paid' %}<span class="w-2 h-2 rounded-full bg-emerald-600 shrink-0"></span>{% endif %}
+        </div>
+        <div class="text-base sm:text-lg font-black text-emerald-700 truncate">{{ paid_usd|money:active_tenant.currency_symbol }}</div>
+        <div class="text-[11px] font-semibold text-emerald-700/80 truncate">{{ paid_bs|money_bs }}</div>
+      </div>
+    </a>
+
+    <!-- Por Cobrar (Draft / COD) -->
+    <a href="?state=draft{% if q %}&q={{ q|urlencode }}{% endif %}{% if date_from %}&date_from={{ date_from }}{% endif %}{% if date_to %}&date_to={{ date_to }}{% endif %}{% if payment_modality %}&payment_modality={{ payment_modality }}{% endif %}{% if branch_filter %}&branch_id={{ branch_filter }}{% endif %}{% if operator_filter %}&operator_id={{ operator_filter }}{% endif %}"
+      class="group bg-white rounded-2xl border p-4 flex items-center gap-3.5 shadow-xs transition-all duration-150 cursor-pointer hover:-translate-y-1 hover:shadow-lg hover:bg-amber-50/70 hover:ring-2 hover:ring-amber-500/60 {% if state_filter == 'draft' %}ring-2 ring-amber-500 bg-amber-50/50{% endif %}" style="border-color:#E2E0D8;">
+      <div class="w-10 h-10 rounded-xl bg-amber-50 border border-amber-200 text-amber-700 flex items-center justify-center shrink-0">
+        <span class="material-symbols-outlined text-xl">schedule</span>
+      </div>
+      <div class="min-w-0 flex-1">
+        <div class="flex items-center justify-between gap-1">
+          <span class="font-mono text-[10px] font-bold uppercase tracking-wider text-slate-500 group-hover:text-amber-800">Por Cobrar ({{ draft_count }})</span>
+          {% if state_filter == 'draft' %}<span class="w-2 h-2 rounded-full bg-amber-500 shrink-0"></span>{% endif %}
+        </div>
+        <div class="text-base sm:text-lg font-black text-amber-700 truncate">{{ draft_usd|money:active_tenant.currency_symbol }}</div>
+        <div class="text-[11px] font-semibold text-amber-700/80 truncate">{{ draft_bs|money_bs }}</div>
+      </div>
+    </a>
+
+    <!-- Anuladas (Cancel) -->
+    <a href="?state=cancel{% if q %}&q={{ q|urlencode }}{% endif %}{% if date_from %}&date_from={{ date_from }}{% endif %}{% if date_to %}&date_to={{ date_to }}{% endif %}{% if payment_modality %}&payment_modality={{ payment_modality }}{% endif %}{% if branch_filter %}&branch_id={{ branch_filter }}{% endif %}{% if operator_filter %}&operator_id={{ operator_filter }}{% endif %}"
+      class="group bg-white rounded-2xl border p-4 flex items-center gap-3.5 shadow-xs transition-all duration-150 cursor-pointer hover:-translate-y-1 hover:shadow-lg hover:bg-rose-50/70 hover:ring-2 hover:ring-rose-500/60 {% if state_filter == 'cancel' %}ring-2 ring-rose-500 bg-rose-50/50{% endif %}" style="border-color:#E2E0D8;">
+      <div class="w-10 h-10 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 flex items-center justify-center shrink-0">
+        <span class="material-symbols-outlined text-xl">block</span>
+      </div>
+      <div class="min-w-0 flex-1">
+        <div class="flex items-center justify-between gap-1">
+          <span class="font-mono text-[10px] font-bold uppercase tracking-wider text-slate-500 group-hover:text-rose-800">Anuladas</span>
+          {% if state_filter == 'cancel' %}<span class="w-2 h-2 rounded-full bg-rose-600 shrink-0"></span>{% endif %}
+        </div>
+        <div class="text-lg sm:text-xl font-black text-rose-700">{{ cancel_count }}</div>
+        <div class="text-[11px] text-slate-500 truncate">Auditoría fiscal</div>
+      </div>
+    </a>
+
+    <!-- Featured Dark Card: Transacciones / Todas -->
+    <a href="?{% if q %}q={{ q|urlencode }}{% endif %}{% if date_from %}&date_from={{ date_from }}{% endif %}{% if date_to %}&date_to={{ date_to }}{% endif %}{% if payment_modality %}&payment_modality={{ payment_modality }}{% endif %}{% if branch_filter %}&branch_id={{ branch_filter }}{% endif %}{% if operator_filter %}&operator_id={{ operator_filter }}{% endif %}"
+      class="group rounded-2xl border p-4 flex items-center gap-3.5 shadow-sm text-white transition-all duration-150 cursor-pointer hover:-translate-y-1 hover:shadow-xl hover:ring-2 hover:ring-[#FF4D00] {% if not state_filter %}ring-2 ring-[#FF4D00]{% endif %}" style="background:#141517; border-color:#26282C;">
+      <div class="w-10 h-10 rounded-xl flex items-center justify-center text-white shrink-0" style="background:#FF4D00;">
+        <span class="material-symbols-outlined text-xl">receipt_long</span>
+      </div>
+      <div class="min-w-0 flex-1">
+        <div class="flex items-center justify-between gap-1">
+          <span class="font-mono text-[10px] font-bold uppercase tracking-wider text-slate-300">Transacciones</span>
+          {% if not state_filter %}<span class="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-white/15 text-white">TODAS</span>{% endif %}
+        </div>
+        <div class="text-lg sm:text-xl font-black text-white">{{ total_count }}</div>
+        <div class="text-[11px] text-slate-400 truncate">Ver todas las facturas</div>
+      </div>
+    </a>
+  </div>
+
+  <!-- 3. Data Preview Table Card -->
+  <div class="bg-white rounded-2xl border shadow-xs overflow-hidden" style="border-color:#E2E0D8;">
+    <!-- Table Toolbar -->
+    <div class="px-4 sm:px-5 py-3.5 border-b flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3" style="background:#FAF9F6; border-color:#EAE8E0;">
+      <div class="flex flex-wrap items-center gap-2.5">
+        <h3 class="font-display font-bold text-sm sm:text-base" style="color:#141517;">Vista Previa de Datos</h3>
+        <span class="font-mono text-[11px] font-bold px-2.5 py-0.5 rounded-full border text-slate-700 bg-white" style="border-color:#E2E0D8;">
+          {{ filtered_count }} Registros Encontrados
+        </span>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 w-full lg:w-auto">
+        <div class="relative flex-1 sm:w-72">
+          <span class="material-symbols-outlined text-base text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none">search</span>
+          <input type="text" name="q" value="{{ q }}" placeholder="Buscar correlativo, guía, cliente o C.I..." class="ridery-search-input !rounded-xl !py-2 !bg-white text-xs sm:text-sm" />
+        </div>
+        <button type="submit" class="px-4 py-2 rounded-xl text-white text-xs font-bold shadow-xs transition hover:opacity-90 cursor-pointer shrink-0" style="background:#141517;">
+          Buscar
+        </button>
+      </div>
+    </div>
+
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm text-left">
+        <thead class="text-[11px] font-mono uppercase text-slate-500 border-b" style="background:#FAF9F6; border-color:#EAE8E0;">
+          <tr>
+            <th class="px-5 py-3">Correlativo</th>
+            <th class="px-4 py-3">Fecha / Hora</th>
+            <th class="px-4 py-3">Titular / Contribuyente</th>
+            <th class="px-4 py-3">Guía &amp; Sucursal</th>
+            <th class="px-4 py-3 text-right">Monto (Bs)</th>
+            <th class="px-4 py-3 text-right">Monto (USD)</th>
+            <th class="px-4 py-3">Estatus</th>
+            <th class="px-5 py-3 text-right">Acción</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          {% for inv in invoices %}
+          <tr class="hover:bg-[#FAF9F6] transition-colors {% if inv.is_cancelled %}bg-rose-50/40{% endif %}">
+            <td class="px-5 py-3.5 whitespace-nowrap">
+              <a href="{% url 'logistics:invoice_detail' inv.pk %}" class="font-mono font-bold hover:underline {% if inv.is_cancelled %}line-through text-rose-700{% endif %}" style="{% if not inv.is_cancelled %}color:#FF4D00;{% endif %}">
+                {{ inv.invoice_number }}
+              </a>
+              <div class="text-[11px] font-mono text-slate-500">Ctrl: {{ inv.control_number }}</div>
+            </td>
+            <td class="px-4 py-3.5 whitespace-nowrap text-xs text-slate-600">
+              <div class="font-semibold text-slate-800">{{ inv.create_date|date:"d M Y" }}</div>
+              <div class="text-[11px] text-slate-400">{{ inv.create_date|date:"H:i" }}</div>
+            </td>
+            <td class="px-4 py-3.5 min-w-[180px]">
+              <div class="font-bold text-slate-900 text-xs sm:text-sm">{{ inv.client_name }}</div>
+              <div class="text-[11px] font-mono text-slate-500">{{ inv.client_document|default:"Sin C.I./RIF" }}</div>
+            </td>
+            <td class="px-4 py-3.5 whitespace-nowrap">
+              <a href="{% url 'logistics:shipment_detail' inv.shipment_id %}" class="font-mono font-bold text-xs hover:underline" style="color:#141517;">{{ inv.shipment.tracking_code }}</a>
+              <div class="text-[11px] text-slate-500">{{ inv.branch.name|default:"Agencia Principal" }}</div>
+            </td>
+            <td class="px-4 py-3.5 text-right font-mono whitespace-nowrap">
+              <span class="font-bold text-xs sm:text-sm {% if inv.is_cancelled %}text-rose-500 line-through{% else %}text-slate-900{% endif %}">
+                {{ inv.total_bs|money_bs }}
+              </span>
+            </td>
+            <td class="px-4 py-3.5 text-right font-mono whitespace-nowrap">
+              <span class="font-bold text-xs sm:text-sm {% if inv.is_cancelled %}text-rose-400 line-through{% else %}text-emerald-700{% endif %}">
+                {{ inv.total_usd|money:active_tenant.currency_symbol }}
+              </span>
+            </td>
+            <td class="px-4 py-3.5 whitespace-nowrap">
+              <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full border {{ inv.state|status_badge }}">{{ inv.get_state_display }}</span>
+              <div class="text-[10px] text-slate-500 mt-1">{{ inv.get_payment_method_display }}</div>
+            </td>
+            <td class="px-5 py-3.5 text-right whitespace-nowrap space-x-1">
+              {% if inv.state == 'draft' %}
+              <button type="button" onclick="openSinglePaymentModal({{ inv.pk }})" title="Procesar Pago"
+                class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-xs font-semibold text-white shadow-xs cursor-pointer">
+                <span class="material-symbols-outlined text-sm">payments</span>Cobrar
+              </button>
+              {% endif %}
+              <a href="{% url 'logistics:invoice_detail' inv.pk %}" title="Ver detalle" class="inline-flex items-center justify-center p-1.5 rounded-lg border bg-white hover:bg-slate-100 text-slate-700 transition" style="border-color:#E2E0D8;">
+                <span class="material-symbols-outlined text-base">visibility</span>
+              </a>
+              <a href="{% url 'logistics:invoice_pdf' inv.pk %}" target="_blank" title="Descargar PDF" class="inline-flex items-center justify-center p-1.5 rounded-lg border bg-white hover:bg-slate-100 text-slate-700 transition" style="border-color:#E2E0D8;">
+                <span class="material-symbols-outlined text-base">picture_as_pdf</span>
+              </a>
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="8" class="p-8 text-center text-slate-400">No se encontraron facturas fiscales con estos criterios.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</form>
 
 {% include "includes/single_payment_modal.html" %}
 {% endblock %}
