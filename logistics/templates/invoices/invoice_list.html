@@ -104,73 +104,69 @@
   <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
     <!-- Recaudación (Paid) -->
     <a href="?state=paid{% if q %}&q={{ q|urlencode }}{% endif %}{% if date_from %}&date_from={{ date_from }}{% endif %}{% if date_to %}&date_to={{ date_to }}{% endif %}{% if payment_modality %}&payment_modality={{ payment_modality }}{% endif %}{% if branch_filter %}&branch_id={{ branch_filter }}{% endif %}{% if operator_filter %}&operator_id={{ operator_filter }}{% endif %}"
-      class="group bg-white rounded-2xl border p-4 flex items-center gap-3.5 shadow-xs transition-all duration-150 cursor-pointer hover:-translate-y-1 hover:shadow-lg"
-      style="border-color:#E2E0D8;">
-      <div class="w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 transition-colors {% if state_filter != 'paid' %}bg-emerald-50 border-emerald-200 text-emerald-700{% endif %}"
+      class="group rounded-2xl border p-4 flex items-center gap-3.5 transition-all duration-150 cursor-pointer hover:-translate-y-1 hover:shadow-lg {% if state_filter == 'paid' %}bg-orange-50/40 shadow-sm border-b-4{% else %}bg-white shadow-xs hover:bg-slate-50{% endif %}"
+      style="border-color:#E2E0D8; {% if state_filter == 'paid' %}border-bottom-color:var(--color-primary);{% endif %}">
+      <div class="w-11 h-11 rounded-xl border flex items-center justify-center shrink-0 transition-colors {% if state_filter != 'paid' %}bg-emerald-50 border-emerald-200 text-emerald-700{% endif %}"
         {% if state_filter == 'paid' %}style="background:var(--color-primary); border-color:var(--color-primary); color:#FFFFFF;"{% endif %}>
         <span class="material-symbols-outlined text-xl">account_balance_wallet</span>
       </div>
       <div class="min-w-0 flex-1">
         <div class="flex items-center justify-between gap-1.5">
-          <span class="font-mono text-[10px] font-bold uppercase tracking-wider text-slate-500">Recaudación ({{ paid_count }})</span>
-          {% if state_filter == 'paid' %}<span class="px-2 py-0.5 rounded-full text-[9px] font-mono font-bold uppercase tracking-wider text-white shrink-0" style="background:var(--color-secondary);">Activo</span>{% endif %}
+          <span class="font-mono text-xs font-extrabold uppercase tracking-wider {% if state_filter != 'paid' %}text-slate-600{% endif %}" {% if state_filter == 'paid' %}style="color:var(--color-primary);"{% endif %}>Recaudación ({{ paid_count }})</span>
+          {% if state_filter == 'paid' %}<span class="w-2 h-2 rounded-full shrink-0" style="background:var(--color-primary);"></span>{% endif %}
         </div>
-        <div class="text-base sm:text-lg font-black text-emerald-700 truncate">{{ paid_bs|money_bs }}</div>
-        <div class="text-[11px] text-slate-500 truncate">Cobro confirmado</div>
+        <div class="text-lg sm:text-xl font-black text-emerald-700 truncate mt-0.5">{{ paid_bs|money_bs }}</div>
       </div>
     </a>
 
     <!-- Por Cobrar (Draft / COD) -->
     <a href="?state=draft{% if q %}&q={{ q|urlencode }}{% endif %}{% if date_from %}&date_from={{ date_from }}{% endif %}{% if date_to %}&date_to={{ date_to }}{% endif %}{% if payment_modality %}&payment_modality={{ payment_modality }}{% endif %}{% if branch_filter %}&branch_id={{ branch_filter }}{% endif %}{% if operator_filter %}&operator_id={{ operator_filter }}{% endif %}"
-      class="group bg-white rounded-2xl border p-4 flex items-center gap-3.5 shadow-xs transition-all duration-150 cursor-pointer hover:-translate-y-1 hover:shadow-lg"
-      style="border-color:#E2E0D8;">
-      <div class="w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 transition-colors {% if state_filter != 'draft' %}bg-amber-50 border-amber-200 text-amber-700{% endif %}"
+      class="group rounded-2xl border p-4 flex items-center gap-3.5 transition-all duration-150 cursor-pointer hover:-translate-y-1 hover:shadow-lg {% if state_filter == 'draft' %}bg-orange-50/40 shadow-sm border-b-4{% else %}bg-white shadow-xs hover:bg-slate-50{% endif %}"
+      style="border-color:#E2E0D8; {% if state_filter == 'draft' %}border-bottom-color:var(--color-primary);{% endif %}">
+      <div class="w-11 h-11 rounded-xl border flex items-center justify-center shrink-0 transition-colors {% if state_filter != 'draft' %}bg-amber-50 border-amber-200 text-amber-700{% endif %}"
         {% if state_filter == 'draft' %}style="background:var(--color-primary); border-color:var(--color-primary); color:#FFFFFF;"{% endif %}>
         <span class="material-symbols-outlined text-xl">pending_actions</span>
       </div>
       <div class="min-w-0 flex-1">
         <div class="flex items-center justify-between gap-1.5">
-          <span class="font-mono text-[10px] font-bold uppercase tracking-wider text-slate-500">Por Cobrar ({{ draft_count }})</span>
-          {% if state_filter == 'draft' %}<span class="px-2 py-0.5 rounded-full text-[9px] font-mono font-bold uppercase tracking-wider text-white shrink-0" style="background:var(--color-secondary);">Activo</span>{% endif %}
+          <span class="font-mono text-xs font-extrabold uppercase tracking-wider {% if state_filter != 'draft' %}text-slate-600{% endif %}" {% if state_filter == 'draft' %}style="color:var(--color-primary);"{% endif %}>Por Cobrar ({{ draft_count }})</span>
+          {% if state_filter == 'draft' %}<span class="w-2 h-2 rounded-full shrink-0" style="background:var(--color-primary);"></span>{% endif %}
         </div>
-        <div class="text-base sm:text-lg font-black text-amber-700 truncate">{{ draft_bs|money_bs }}</div>
-        <div class="text-[11px] text-slate-500 truncate">Cobro en taquilla (COD)</div>
+        <div class="text-lg sm:text-xl font-black text-amber-700 truncate mt-0.5">{{ draft_bs|money_bs }}</div>
       </div>
     </a>
 
     <!-- Anuladas (Cancel) -->
     <a href="?state=cancel{% if q %}&q={{ q|urlencode }}{% endif %}{% if date_from %}&date_from={{ date_from }}{% endif %}{% if date_to %}&date_to={{ date_to }}{% endif %}{% if payment_modality %}&payment_modality={{ payment_modality }}{% endif %}{% if branch_filter %}&branch_id={{ branch_filter }}{% endif %}{% if operator_filter %}&operator_id={{ operator_filter }}{% endif %}"
-      class="group bg-white rounded-2xl border p-4 flex items-center gap-3.5 shadow-xs transition-all duration-150 cursor-pointer hover:-translate-y-1 hover:shadow-lg"
-      style="border-color:#E2E0D8;">
-      <div class="w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 transition-colors {% if state_filter != 'cancel' %}bg-rose-50 border-rose-200 text-rose-700{% endif %}"
+      class="group rounded-2xl border p-4 flex items-center gap-3.5 transition-all duration-150 cursor-pointer hover:-translate-y-1 hover:shadow-lg {% if state_filter == 'cancel' %}bg-orange-50/40 shadow-sm border-b-4{% else %}bg-white shadow-xs hover:bg-slate-50{% endif %}"
+      style="border-color:#E2E0D8; {% if state_filter == 'cancel' %}border-bottom-color:var(--color-primary);{% endif %}">
+      <div class="w-11 h-11 rounded-xl border flex items-center justify-center shrink-0 transition-colors {% if state_filter != 'cancel' %}bg-rose-50 border-rose-200 text-rose-700{% endif %}"
         {% if state_filter == 'cancel' %}style="background:var(--color-primary); border-color:var(--color-primary); color:#FFFFFF;"{% endif %}>
         <span class="material-symbols-outlined text-xl">cancel</span>
       </div>
       <div class="min-w-0 flex-1">
         <div class="flex items-center justify-between gap-1.5">
-          <span class="font-mono text-[10px] font-bold uppercase tracking-wider text-slate-500">Anuladas</span>
-          {% if state_filter == 'cancel' %}<span class="px-2 py-0.5 rounded-full text-[9px] font-mono font-bold uppercase tracking-wider text-white shrink-0" style="background:var(--color-secondary);">Activo</span>{% endif %}
+          <span class="font-mono text-xs font-extrabold uppercase tracking-wider {% if state_filter != 'cancel' %}text-slate-600{% endif %}" {% if state_filter == 'cancel' %}style="color:var(--color-primary);"{% endif %}>Anuladas</span>
+          {% if state_filter == 'cancel' %}<span class="w-2 h-2 rounded-full shrink-0" style="background:var(--color-primary);"></span>{% endif %}
         </div>
-        <div class="text-base sm:text-lg font-black text-rose-700">{{ cancel_count }}</div>
-        <div class="text-[11px] text-slate-500 truncate">Auditoría fiscal</div>
+        <div class="text-lg sm:text-xl font-black text-rose-700 mt-0.5">{{ cancel_count }}</div>
       </div>
     </a>
 
     <!-- Transacciones / Todas -->
     <a href="?{% if q %}q={{ q|urlencode }}{% endif %}{% if date_from %}&date_from={{ date_from }}{% endif %}{% if date_to %}&date_to={{ date_to }}{% endif %}{% if payment_modality %}&payment_modality={{ payment_modality }}{% endif %}{% if branch_filter %}&branch_id={{ branch_filter }}{% endif %}{% if operator_filter %}&operator_id={{ operator_filter }}{% endif %}"
-      class="group bg-white rounded-2xl border p-4 flex items-center gap-3.5 shadow-xs transition-all duration-150 cursor-pointer hover:-translate-y-1 hover:shadow-lg"
-      style="border-color:#E2E0D8;">
-      <div class="w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 transition-colors {% if state_filter %}bg-orange-50 border-orange-200{% endif %}"
+      class="group rounded-2xl border p-4 flex items-center gap-3.5 transition-all duration-150 cursor-pointer hover:-translate-y-1 hover:shadow-lg {% if not state_filter %}bg-orange-50/40 shadow-sm border-b-4{% else %}bg-white shadow-xs hover:bg-slate-50{% endif %}"
+      style="border-color:#E2E0D8; {% if not state_filter %}border-bottom-color:var(--color-primary);{% endif %}">
+      <div class="w-11 h-11 rounded-xl border flex items-center justify-center shrink-0 transition-colors {% if state_filter %}bg-orange-50 border-orange-200{% endif %}"
         style="{% if not state_filter %}background:var(--color-primary); border-color:var(--color-primary); color:#FFFFFF;{% else %}color:var(--color-primary);{% endif %}">
         <span class="material-symbols-outlined text-xl">summarize</span>
       </div>
       <div class="min-w-0 flex-1">
         <div class="flex items-center justify-between gap-1.5">
-          <span class="font-mono text-[10px] font-bold uppercase tracking-wider text-slate-500">Transacciones</span>
-          {% if not state_filter %}<span class="px-2 py-0.5 rounded-full text-[9px] font-mono font-bold uppercase tracking-wider text-white shrink-0" style="background:var(--color-secondary);">Activo</span>{% endif %}
+          <span class="font-mono text-xs font-extrabold uppercase tracking-wider {% if state_filter %}text-slate-600{% endif %}" {% if not state_filter %}style="color:var(--color-primary);"{% endif %}>Transacciones</span>
+          {% if not state_filter %}<span class="w-2 h-2 rounded-full shrink-0" style="background:var(--color-primary);"></span>{% endif %}
         </div>
-        <div class="text-base sm:text-lg font-black" style="color:var(--color-secondary);">{{ total_count }}</div>
-        <div class="text-[11px] text-slate-500 truncate">Ver todas las facturas</div>
+        <div class="text-lg sm:text-xl font-black mt-0.5" style="color:var(--color-secondary);">{{ total_count }}</div>
       </div>
     </a>
   </div>
