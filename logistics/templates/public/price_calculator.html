@@ -8,167 +8,145 @@
 {% endblock %}
 
 {% block content %}
-  <!-- Freight OS Obsidian Sub-Hero -->
-  <section class="text-white border-b" style="background:#141517; border-color:#26282C;">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 sm:py-5 flex flex-wrap items-center justify-between gap-3">
-      <div>
+  <!-- Freight OS Obsidian Compact Sub-Hero -->
+  <section class="text-white border-b" style="background: linear-gradient(135deg, #141517 0%, #26282C 100%); border-color:#26282C;">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div class="min-w-0">
         <div class="flex flex-wrap items-center gap-2">
-          <div class="font-mono text-[10px] font-bold uppercase tracking-wider" style="color:#FF4D00;">Cotizador Oficial de Envíos Nacionales</div>
-          <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/15 border border-white/20 text-[11px] font-semibold text-white" title="{{ current_usd_rate_source }} ({{ current_usd_rate_date }})">
-            <span class="material-symbols-outlined text-sm text-emerald-300">currency_exchange</span>
-            Tasa Oficial BCV: <strong class="text-emerald-200">Bs. {{ current_usd_rate_display }}</strong> / USD $
+          <span class="font-mono text-[10px] font-bold uppercase tracking-wider" style="color:#FF4D00;">Cotizador Oficial Nacional</span>
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/10 border border-white/20 text-[11px] font-semibold text-white" title="{{ current_usd_rate_source }} ({{ current_usd_rate_date }})">
+            <span class="material-symbols-outlined text-xs text-emerald-300">currency_exchange</span>
+            BCV: <strong class="text-emerald-300">Bs. {{ current_usd_rate_display }}</strong> / $
           </span>
         </div>
-        <h1 class="text-xl sm:text-2xl font-black tracking-tight text-white mt-0.5">Consulta de Precios por Peso (kg)</h1>
-        <p class="text-xs text-slate-300 mt-0.5">Tarifas por Peso en Kilogramos y Zona Nacional • Retiro en Oficina • Contado o COD • USD y Bolívares</p>
+        <h1 class="font-display text-xl sm:text-2xl font-bold tracking-tight text-white mt-0.5">Consulta de Precios por Peso (kg)</h1>
+        <p class="text-xs text-slate-300 mt-0.5">Tarifas por kilogramos y zona • Retiro en oficina • Contado o COD • USD y Bolívares</p>
       </div>
       <input type="hidden" id="pub-tenant-select" value="{{ selected_org.id }}" />
     </div>
   </section>
 
-  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6">
-    <div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-4 sm:py-6">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 items-start">
       <!-- Left: Calculator Form -->
-      <div class="xl:col-span-6 bg-white rounded-3xl border border-slate-200 shadow-sm p-6 space-y-5">
-        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-          <h2 class="font-black text-slate-900 text-base uppercase tracking-tight">Parámetros del Envío</h2>
-          <span class="text-[11px] font-extrabold text-orange-800 bg-orange-50 border border-orange-200 px-3 py-0.5 rounded-full">Envío Nacional</span>
+      <div class="lg:col-span-6 bg-white rounded-2xl border shadow-xs p-4 sm:p-6 space-y-4" style="border-color:#E2E0D8;">
+        <div class="flex items-center justify-between border-b pb-3" style="border-color:#EAE8E0;">
+          <h2 class="font-display font-bold text-base uppercase tracking-tight" style="color:#141517;">Parámetros del Envío</h2>
+          <span class="font-mono text-[10px] font-bold text-orange-800 bg-orange-50 border border-orange-200 px-2.5 py-0.5 rounded-full">Envío Nacional</span>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Tipo de Servicio / Pago</label>
-            <select id="pub-payment-modality">
+            <label class="block font-mono text-[10px] font-bold uppercase text-slate-500 mb-1">Tipo de Servicio / Pago</label>
+            <select id="pub-payment-modality" class="!rounded-lg !py-2 text-xs sm:text-sm">
               <option value="prepaid">Envío Nacional Prepagado</option>
               <option value="cod">Envío Nacional COD (Cobro en Destino)</option>
             </select>
           </div>
           <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Modalidad de Entrega</label>
-            <select id="pub-delivery-modality">
+            <label class="block font-mono text-[10px] font-bold uppercase text-slate-500 mb-1">Modalidad de Entrega</label>
+            <select id="pub-delivery-modality" class="!rounded-lg !py-2 text-xs sm:text-sm">
               <option value="pickup_office" selected>Retiro en Oficina / Taquilla</option>
             </select>
           </div>
         </div>
 
-        <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-3.5">
-          <div class="grid grid-cols-1 gap-3">
+        <div class="p-3.5 sm:p-4 rounded-xl border space-y-3" style="background:#FAF9F6; border-color:#E2E0D8;">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label class="flex items-center gap-1.5 text-xs font-bold text-slate-700 mb-1.5">
-                <span class="w-2.5 h-2.5 rounded-full inline-block" style="background:#2ec99b;"></span>
-                Oficina / Ciudad de Origen
+              <label class="flex items-center gap-1.5 text-xs font-bold text-slate-700 mb-1">
+                <span class="w-2.5 h-2.5 rounded-full inline-block shrink-0" style="background:#2ec99b;"></span>
+                Oficina de Origen
               </label>
-              <select id="pub-origin-branch" class="!rounded-xl !py-2.5 font-semibold text-slate-800"></select>
+              <select id="pub-origin-branch" class="!rounded-lg !py-2 font-semibold text-xs sm:text-sm text-slate-800"></select>
             </div>
             <div id="pub-dest-branch-wrapper">
-              <label class="flex items-center gap-1.5 text-xs font-bold text-slate-700 mb-1.5">
-                <span class="w-2.5 h-2.5 rounded-full inline-block" style="background:#df1c67;"></span>
-                Oficina de Retiro Destino
+              <label class="flex items-center gap-1.5 text-xs font-bold text-slate-700 mb-1">
+                <span class="w-2.5 h-2.5 rounded-full inline-block shrink-0" style="background:#df1c67;"></span>
+                Oficina de Destino
               </label>
-              <select id="pub-dest-branch" class="!rounded-xl !py-2.5 font-semibold text-slate-800"></select>
+              <select id="pub-dest-branch" class="!rounded-lg !py-2 font-semibold text-xs sm:text-sm text-slate-800"></select>
             </div>
           </div>
 
-          <div id="pub-dest-address-wrapper" class="pt-1">
-            <label class="block text-[11px] font-bold uppercase tracking-wide text-slate-500 mb-1">
+          <div id="pub-dest-address-wrapper">
+            <label class="block font-mono text-[10px] font-bold uppercase tracking-wide text-slate-500 mb-1">
               Dirección de Destino (Oficina Seleccionada)
             </label>
-            <div class="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs sm:text-sm text-slate-800">
-              <span class="material-symbols-outlined text-lg mt-0.5 flex-shrink-0" style="color:#df1c67;">location_on</span>
+            <div class="flex items-start gap-2 rounded-lg border bg-white px-3 py-2 text-xs text-slate-800" style="border-color:#E2E0D8;">
+              <span class="material-symbols-outlined text-base mt-0.5 shrink-0" style="color:#df1c67;">location_on</span>
               <span id="pub-dest-address-display" class="font-medium leading-snug text-slate-700">—</span>
             </div>
           </div>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Tipo de Envío</label>
-            <select id="pub-package-type">
+            <label class="block font-mono text-[10px] font-bold uppercase text-slate-500 mb-1">Tipo de Envío</label>
+            <select id="pub-package-type" class="!rounded-lg !py-2 text-xs sm:text-sm">
               <option value="merchandise">Mercancía / Paquete</option>
               <option value="document">Documento / Sobre</option>
             </select>
           </div>
           <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Servicio</label>
-            <select id="pub-service-level">
+            <label class="block font-mono text-[10px] font-bold uppercase text-slate-500 mb-1">Servicio</label>
+            <select id="pub-service-level" class="!rounded-lg !py-2 text-xs sm:text-sm">
               <option value="standard" selected>Estándar</option>
             </select>
           </div>
           <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">
+            <label class="block font-mono text-[10px] font-bold uppercase text-slate-500 mb-1">
               Valor Declarado ($) <span id="pub-declared-req" class="text-rose-600">*</span>
             </label>
-            <input type="number" step="0.01" min="10" max="5000" id="pub-declared-value" value="50.00" />
+            <input type="number" step="0.01" min="10" max="5000" id="pub-declared-value" value="50.00" class="!rounded-lg !py-2 text-xs sm:text-sm" />
             <span class="block text-[10px] text-slate-500 mt-0.5">Mín. $10 — Máx. $5.000</span>
           </div>
         </div>
 
         <!-- Weight-Only Package Box -->
-        <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-3">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-extrabold text-slate-800 uppercase tracking-wide">Peso del Envío (Solo Kilos)</span>
+        <div class="p-3.5 sm:p-4 rounded-xl border space-y-3" style="background:#FAF9F6; border-color:#E2E0D8;">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="font-mono text-[11px] font-bold text-slate-800 uppercase tracking-wide">Peso del Envío (kg)</span>
             <span id="res-weight-bracket" class="text-[11px] font-bold text-orange-800 bg-orange-50 border border-orange-200 px-2.5 py-0.5 rounded-full">De 1,01 a 2 kg</span>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="grid grid-cols-2 gap-3">
             <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1">Peso del Paquete (kg)</label>
-              <input type="number" min="0.05" step="0.05" id="pub-weight" value="2.00" />
-              <span class="block text-[10px] text-slate-500 mt-0.5">Ej: 0.15 (150 g), 0.50 (500 g), 2.00, 10.00 kg</span>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Peso (kg)</label>
+              <input type="number" min="0.05" step="0.05" id="pub-weight" value="2.00" class="!rounded-lg !py-2 text-xs sm:text-sm" />
+              <span class="block text-[10px] text-slate-500 mt-0.5">Ej: 0.50, 2.00, 10.00</span>
             </div>
             <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1">Cantidad de Piezas</label>
-              <input type="number" min="1" step="1" id="pub-pieces" value="1" />
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Piezas</label>
+              <input type="number" min="1" step="1" id="pub-pieces" value="1" class="!rounded-lg !py-2 text-xs sm:text-sm" />
             </div>
           </div>
 
           <div class="grid grid-cols-2 gap-2.5 pt-1 text-center">
-            <div class="p-2.5 rounded-xl bg-white border border-slate-200">
-              <div class="text-[10px] text-slate-500 uppercase font-semibold">Zona Tarifaria</div>
+            <div class="p-2.5 rounded-xl bg-white border" style="border-color:#E2E0D8;">
+              <div class="font-mono text-[10px] text-slate-500 uppercase font-semibold">Zona Tarifaria</div>
               <div id="res-zone-badge" class="text-xs sm:text-sm font-extrabold text-slate-900 mt-0.5">—</div>
             </div>
             <div class="p-2.5 rounded-xl text-white" style="background:#FF4D00;">
-              <div class="text-[10px] text-orange-100 uppercase font-semibold">Peso Cotizado</div>
-              <div id="res-charge-weight" class="text-base font-extrabold">2.00 kg</div>
+              <div class="font-mono text-[10px] text-orange-100 uppercase font-semibold">Peso Cotizado</div>
+              <div id="res-charge-weight" class="text-sm sm:text-base font-extrabold">2.00 kg</div>
             </div>
           </div>
         </div>
 
-        <button type="button" id="btn-calc-quote" class="w-full py-3.5 rounded-full text-white font-extrabold text-sm uppercase tracking-wider shadow-lg transition hover:opacity-95 flex items-center justify-center gap-2" style="background:#FF4D00;">
+        <button type="button" id="btn-calc-quote" class="w-full py-3.5 rounded-xl text-white font-extrabold text-sm uppercase tracking-wider shadow-lg transition hover:opacity-95 flex items-center justify-center gap-2 cursor-pointer" style="background:#FF4D00;">
           <span class="material-symbols-outlined">calculate</span>
           Calcular Tarifa y Ruta
         </button>
       </div>
 
-      <!-- Right: Map & Detailed Breakdown -->
-      <div class="xl:col-span-6 space-y-5">
-        <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
-          <div class="px-5 py-3.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs bg-slate-50/70">
-            <span class="font-extrabold text-slate-800">Mapa de Ruta (haz clic en una oficina para elegir destino)</span>
-            <span id="pub-route-badge" class="font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">Ruta Vial</span>
-          </div>
-          <div id="pub-calc-map" class="w-full h-[260px] sm:h-[340px] lg:h-[360px]"></div>
-          <div class="px-5 py-3 border-t border-slate-100 bg-slate-50/70 flex flex-wrap items-center gap-4 text-xs font-bold text-slate-700">
-            <span class="inline-flex items-center gap-1.5">
-              <span class="w-3 h-3 rounded-full inline-block" style="background:#2ec99b;"></span>
-              <span class="px-2.5 py-0.5 rounded-full text-white text-[11px] font-extrabold" style="background:#2ec99b;">Origen</span>
-            </span>
-            <span class="inline-flex items-center gap-1.5">
-              <span class="w-3 h-3 rounded-full inline-block" style="background:#df1c67;"></span>
-              <span class="px-2.5 py-0.5 rounded-full text-white text-[11px] font-extrabold" style="background:#df1c67;">Destino</span>
-            </span>
-            <span class="inline-flex items-center gap-1.5 text-slate-500 font-semibold text-[11px]">
-              <span class="w-3 h-3 rounded-full inline-block" style="background:#FF4D00;"></span>
-              Otras oficinas disponibles
-            </span>
-          </div>
-        </div>
-
-        <!-- Official Venezuelan Courier Tariff Breakdown Card (Flete + Protección + Subtotal + IVA 16% + Franqueo Postal 8%) -->
-        <div class="rounded-3xl p-6 text-white shadow-xl space-y-4" style="background: linear-gradient(135deg, #141517 0%, #26282C 100%);">
-          <div class="flex flex-wrap items-start justify-between gap-4 border-b border-white/15 pb-4">
-            <div>
-              <div class="text-xs uppercase tracking-wider text-orange-400 font-extrabold">Precio Estimado del Envío</div>
+      <!-- Right: Price Breakdown (first on mobile/tablet) + Route Map -->
+      <div class="lg:col-span-6 flex flex-col gap-4 sm:gap-5">
+        <!-- Official Venezuelan Courier Tariff Breakdown Card -->
+        <div id="pub-quote-result-card" class="order-1 lg:order-2 rounded-2xl p-4 sm:p-6 text-white shadow-xl space-y-4 border" style="background: linear-gradient(135deg, #141517 0%, #26282C 100%); border-color:#26282C;">
+          <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 border-b border-white/15 pb-4">
+            <div class="min-w-0">
+              <div class="font-mono text-[11px] uppercase tracking-wider font-extrabold" style="color:#FF4D00;">Precio Estimado del Envío</div>
               <div id="res-tariff-label" class="text-sm text-white font-bold mt-0.5">—</div>
               <div class="text-xs text-slate-300 mt-1">
                 Oficina a Retirar:
@@ -176,10 +154,10 @@
               </div>
               <div id="res-rate-info" class="text-[11px] text-slate-400 mt-1">Tasa BCV del día: Bs. {{ current_usd_rate_display }} / $</div>
             </div>
-            <div class="text-right">
-              <div class="text-[11px] text-slate-400 font-semibold uppercase">Total a Pagar (Bs.)</div>
-              <div id="res-total-price-bs" class="text-3xl font-black text-emerald-300">Bs. 0,00</div>
-              <div class="text-xs font-extrabold text-white mt-0.5">Total a Pagar (USD$): <span id="res-total-price" class="text-lg text-orange-300">$0.00</span></div>
+            <div class="text-left sm:text-right shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-white/10">
+              <div class="font-mono text-[10px] text-slate-400 font-semibold uppercase">Total a Pagar (Bs.)</div>
+              <div id="res-total-price-bs" class="text-2xl sm:text-3xl font-black text-emerald-300">Bs. 0,00</div>
+              <div class="text-xs font-extrabold text-white mt-0.5">Total USD: <span id="res-total-price" class="text-base sm:text-lg text-orange-300">$0.00</span></div>
             </div>
           </div>
 
@@ -187,29 +165,29 @@
 
           <!-- Detailed Fiscal & Postal Breakdown Table -->
           <div class="space-y-2 text-xs">
-            <div class="flex items-center justify-between py-1 border-b border-white/10">
+            <div class="flex items-center justify-between gap-2 py-1 border-b border-white/10">
               <span class="text-slate-300">Flete <span id="res-cod-tag" class="text-[10px] text-amber-200 font-bold"></span></span>
-              <span class="text-right font-bold text-white"><span id="res-freight-bs">Bs. 0,00</span> <span id="res-freight-usd" class="text-slate-300 font-semibold ml-1.5">($0.00)</span></span>
+              <span class="text-right font-bold text-white whitespace-nowrap"><span id="res-freight-bs">Bs. 0,00</span> <span id="res-freight-usd" class="text-slate-300 font-semibold ml-1">($0.00)</span></span>
             </div>
-            <div class="flex items-center justify-between py-1 border-b border-white/10">
-              <span class="text-slate-300">Protección de Encomienda <span id="res-ins-pct" class="text-[10px] text-emerald-200"></span></span>
-              <span class="text-right font-bold text-white"><span id="res-insurance-bs">Bs. 0,00</span> <span id="res-insurance-usd" class="text-slate-300 font-semibold ml-1.5">($0.00)</span></span>
+            <div class="flex items-center justify-between gap-2 py-1 border-b border-white/10">
+              <span class="text-slate-300">Protección <span id="res-ins-pct" class="text-[10px] text-emerald-200"></span></span>
+              <span class="text-right font-bold text-white whitespace-nowrap"><span id="res-insurance-bs">Bs. 0,00</span> <span id="res-insurance-usd" class="text-slate-300 font-semibold ml-1">($0.00)</span></span>
             </div>
-            <div class="flex items-center justify-between py-1 border-b border-white/15 font-extrabold">
+            <div class="flex items-center justify-between gap-2 py-1 border-b border-white/15 font-extrabold">
               <span class="text-white">Subtotal</span>
-              <span class="text-right text-white"><span id="res-subtotal-bs">Bs. 0,00</span> <span id="res-subtotal-usd" class="text-slate-300 font-semibold ml-1.5">($0.00)</span></span>
+              <span class="text-right text-white whitespace-nowrap"><span id="res-subtotal-bs">Bs. 0,00</span> <span id="res-subtotal-usd" class="text-slate-300 font-semibold ml-1">($0.00)</span></span>
             </div>
-            <div class="flex items-center justify-between py-1 border-b border-white/10">
+            <div class="flex items-center justify-between gap-2 py-1 border-b border-white/10">
               <span class="text-slate-300">IVA (16%)</span>
-              <span class="text-right font-bold text-white"><span id="res-iva-bs">Bs. 0,00</span> <span id="res-iva-usd" class="text-slate-300 font-semibold ml-1.5">($0.00)</span></span>
+              <span class="text-right font-bold text-white whitespace-nowrap"><span id="res-iva-bs">Bs. 0,00</span> <span id="res-iva-usd" class="text-slate-300 font-semibold ml-1">($0.00)</span></span>
             </div>
-            <div class="flex items-center justify-between py-1 border-b border-white/10">
-              <span class="text-slate-300">Franqueo Postal Obligatorio <span id="res-fpo-note" class="text-[10px] text-slate-400">(8% &lt; 30 kg)</span></span>
-              <span class="text-right font-bold text-white"><span id="res-postal-bs">Bs. 0,00</span> <span id="res-postal-usd" class="text-slate-300 font-semibold ml-1.5">($0.00)</span></span>
+            <div class="flex items-center justify-between gap-2 py-1 border-b border-white/10">
+              <span class="text-slate-300">Franqueo Postal <span id="res-fpo-note" class="text-[10px] text-slate-400">(8% &lt; 30 kg)</span></span>
+              <span class="text-right font-bold text-white whitespace-nowrap"><span id="res-postal-bs">Bs. 0,00</span> <span id="res-postal-usd" class="text-slate-300 font-semibold ml-1">($0.00)</span></span>
             </div>
-            <div class="flex items-center justify-between pt-1 text-[11px] text-slate-300">
+            <div class="flex items-center justify-between gap-2 pt-1 text-[11px] text-slate-300">
               <span>Distancia y Tiempo estimado</span>
-              <strong id="res-dist-eta" class="text-white">—</strong>
+              <strong id="res-dist-eta" class="text-white text-right">—</strong>
             </div>
           </div>
 
@@ -218,9 +196,32 @@
               * Tarifas por peso real (kg) y zona nacional para retiro en oficina. El Franqueo Postal Obligatorio (8%) aplica para envíos menores a 30 kg sobre el flete sin impuestos. Los montos en bolívares se calculan a la tasa oficial BCV del día. Pagos en moneda distinta al Bolívar en efectivo están sujetos al 3% de IGTF. No incluye material de embalaje.
             </p>
             <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
-              <span id="res-nearest-office" class="text-sky-200"></span>
+              <span id="res-nearest-office" class="text-slate-300"></span>
               <a href="{% url 'login' %}" class="text-emerald-300 font-extrabold hover:underline">¿Listo para enviar? Accede a Taquilla →</a>
             </div>
+          </div>
+        </div>
+
+        <!-- Route Map -->
+        <div class="order-2 lg:order-1 bg-white rounded-2xl border shadow-xs overflow-hidden" style="border-color:#E2E0D8;">
+          <div class="px-4 py-3 border-b flex flex-wrap items-center justify-between gap-2 text-xs" style="background:#FAF9F6; border-color:#EAE8E0;">
+            <span class="font-display font-bold text-sm" style="color:#141517;">Mapa de Ruta (toca una oficina como destino)</span>
+            <span id="pub-route-badge" class="font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">Ruta Vial</span>
+          </div>
+          <div id="pub-calc-map" class="w-full h-[250px] sm:h-[320px] lg:h-[340px]"></div>
+          <div class="px-4 py-2.5 border-t flex flex-wrap items-center gap-3 sm:gap-4 text-xs font-bold text-slate-700" style="background:#FAF9F6; border-color:#EAE8E0;">
+            <span class="inline-flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-full inline-block" style="background:#2ec99b;"></span>
+              <span class="px-2 py-0.5 rounded-full text-white text-[10px] font-extrabold" style="background:#2ec99b;">Origen</span>
+            </span>
+            <span class="inline-flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-full inline-block" style="background:#df1c67;"></span>
+              <span class="px-2 py-0.5 rounded-full text-white text-[10px] font-extrabold" style="background:#df1c67;">Destino</span>
+            </span>
+            <span class="inline-flex items-center gap-1.5 text-slate-500 font-semibold text-[11px]">
+              <span class="w-2.5 h-2.5 rounded-full inline-block" style="background:#FF4D00;"></span>
+              Otras oficinas
+            </span>
           </div>
         </div>
       </div>
