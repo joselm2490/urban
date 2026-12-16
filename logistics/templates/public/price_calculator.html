@@ -10,17 +10,17 @@
 {% block content %}
   <!-- Freight OS Obsidian Sub-Hero -->
   <section class="text-white border-b" style="background:#141517; border-color:#26282C;">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-10 sm:py-12 flex flex-wrap items-center justify-between gap-4">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 sm:py-5 flex flex-wrap items-center justify-between gap-3">
       <div>
-        <div class="flex flex-wrap items-center gap-2.5">
-          <div class="font-mono text-[11px] font-bold uppercase tracking-wider" style="color:#FF4D00;">Cotizador Oficial de Envíos Nacionales</div>
-          <span class="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-white/15 border border-white/20 text-xs font-semibold text-white" title="{{ current_usd_rate_source }} ({{ current_usd_rate_date }})">
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="font-mono text-[10px] font-bold uppercase tracking-wider" style="color:#FF4D00;">Cotizador Oficial de Envíos Nacionales</div>
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/15 border border-white/20 text-[11px] font-semibold text-white" title="{{ current_usd_rate_source }} ({{ current_usd_rate_date }})">
             <span class="material-symbols-outlined text-sm text-emerald-300">currency_exchange</span>
             Tasa Oficial BCV: <strong class="text-emerald-200">Bs. {{ current_usd_rate_display }}</strong> / USD $
           </span>
         </div>
-        <h1 class="text-2xl sm:text-4xl font-black tracking-tight text-white mt-1">Consulta de Precios por Peso (kg)</h1>
-        <p class="text-xs sm:text-sm text-slate-300 mt-1.5">Tarifas por Peso en Kilogramos y Zona Nacional • Retiro en Oficina • Contado o COD • USD y Bolívares</p>
+        <h1 class="text-xl sm:text-2xl font-black tracking-tight text-white mt-0.5">Consulta de Precios por Peso (kg)</h1>
+        <p class="text-xs text-slate-300 mt-0.5">Tarifas por Peso en Kilogramos y Zona Nacional • Retiro en Oficina • Contado o COD • USD y Bolívares</p>
       </div>
       <input type="hidden" id="pub-tenant-select" value="{{ selected_org.id }}" />
     </div>
