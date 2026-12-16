@@ -48,7 +48,7 @@
               FREIGHT OS
             </span>
           </div>
-          <div class="font-mono text-[10px] mt-0.5" style="color:#C5C2B6;">
+          <div class="font-mono text-[10px] mt-0.5 truncate max-w-[130px] sm:max-w-none" style="color:#C5C2B6;">
             urbikargo.ve<span style="color:#FF4D00;" class="font-bold">{{ request.path }}</span>
           </div>
         </div>
@@ -78,13 +78,13 @@
       <div class="flex items-center gap-2 shrink-0">
         {% block header_right_extra %}{% endblock %}
         {% if user.is_authenticated %}
-        <a href="{% url 'logistics:dashboard' %}" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-white text-xs font-bold transition hover:opacity-90" style="background:#FF4D00;">
-          <span class="material-symbols-outlined text-base">dashboard</span>
+        <a href="{% url 'logistics:dashboard' %}" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-lg text-white text-[11px] sm:text-xs font-bold whitespace-nowrap transition hover:opacity-90" style="background:#FF4D00;">
+          <span class="material-symbols-outlined text-sm sm:text-base">dashboard</span>
           Ir a mi Panel
         </a>
         {% else %}
-        <a href="{% url 'login' %}" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-white text-xs font-bold transition hover:opacity-90" style="background:#FF4D00;">
-          <span class="material-symbols-outlined text-base">person</span>
+        <a href="{% url 'login' %}" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-lg text-white text-[11px] sm:text-xs font-bold whitespace-nowrap transition hover:opacity-90" style="background:#FF4D00;">
+          <span class="material-symbols-outlined text-sm sm:text-base">person</span>
           Iniciar Sesión
         </a>
         {% endif %}
@@ -92,12 +92,14 @@
     </div>
 
     <!-- Mobile Compact Sub-Nav -->
+    {% with cur=request.resolver_match.url_name %}
     <div class="lg:hidden border-t px-4 py-2 flex items-center gap-2 overflow-x-auto text-[11px] font-bold" style="background:#1A1B1E; border-color:#26282C;">
-      <a href="{% url 'logistics:public_home' %}" class="whitespace-nowrap px-3 py-1 rounded-lg {% if nav_active == 'home' %}text-white{% else %}text-slate-300{% endif %}" {% if nav_active == 'home' %}style="background:#FF4D00;"{% endif %}>Inicio</a>
-      <a href="{% url 'logistics:public_tracking_search' %}" class="whitespace-nowrap px-3 py-1 rounded-lg {% if nav_active == 'track' %}text-white{% else %}text-slate-300{% endif %}" {% if nav_active == 'track' %}style="background:#FF4D00;"{% endif %}>Rastreo</a>
-      <a href="{% url 'logistics:public_price_calculator' %}" class="whitespace-nowrap px-3 py-1 rounded-lg {% if nav_active == 'calc' %}text-white{% else %}text-slate-300{% endif %}" {% if nav_active == 'calc' %}style="background:#FF4D00;"{% endif %}>Cotizador</a>
-      <a href="{% url 'logistics:public_office_locator' %}" class="whitespace-nowrap px-3 py-1 rounded-lg {% if nav_active == 'offices' %}text-white{% else %}text-slate-300{% endif %}" {% if nav_active == 'offices' %}style="background:#FF4D00;"{% endif %}>Oficinas</a>
+      <a href="{% url 'logistics:public_home' %}" class="whitespace-nowrap px-3 py-1 rounded-lg {% if cur == 'public_home' %}text-white{% else %}text-slate-300{% endif %}" {% if cur == 'public_home' %}style="background:#FF4D00;"{% endif %}>Inicio</a>
+      <a href="{% url 'logistics:public_tracking_search' %}" class="whitespace-nowrap px-3 py-1 rounded-lg {% if cur == 'public_tracking_search' or cur == 'public_tracking_detail' %}text-white{% else %}text-slate-300{% endif %}" {% if cur == 'public_tracking_search' or cur == 'public_tracking_detail' %}style="background:#FF4D00;"{% endif %}>Rastreo GPS</a>
+      <a href="{% url 'logistics:public_price_calculator' %}" class="whitespace-nowrap px-3 py-1 rounded-lg {% if cur == 'public_price_calculator' %}text-white{% else %}text-slate-300{% endif %}" {% if cur == 'public_price_calculator' %}style="background:#FF4D00;"{% endif %}>Cotizador</a>
+      <a href="{% url 'logistics:public_office_locator' %}" class="whitespace-nowrap px-3 py-1 rounded-lg {% if cur == 'public_office_locator' %}text-white{% else %}text-slate-300{% endif %}" {% if cur == 'public_office_locator' %}style="background:#FF4D00;"{% endif %}>Oficinas &amp; Hubs</a>
     </div>
+    {% endwith %}
   </header>
 
   <!-- Main Content -->
