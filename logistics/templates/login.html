@@ -132,24 +132,6 @@
         <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
           Consulta tus guías, gestiona rutas y realiza seguimiento en vivo a tus encomiendas en toda nuestra red de oficinas.
         </p>
-
-        <div class="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-1 gap-2 pt-1 text-xs font-semibold text-slate-300">
-          <a href="{% url 'logistics:public_tracking_search' %}"
-            class="flex items-center gap-2 px-3 py-2 rounded-lg border transition hover:text-white" style="background:#1A1B1E; border-color:#26282C;">
-            <span class="material-symbols-outlined text-base shrink-0" style="color:#FF4D00;">radar</span>
-            <span class="truncate">Rastrear paquete</span>
-          </a>
-          <a href="{% url 'logistics:public_price_calculator' %}"
-            class="flex items-center gap-2 px-3 py-2 rounded-lg border transition hover:text-white" style="background:#1A1B1E; border-color:#26282C;">
-            <span class="material-symbols-outlined text-base shrink-0" style="color:#FF4D00;">calculate</span>
-            <span class="truncate">Calcular un envío</span>
-          </a>
-          <a href="{% url 'logistics:public_office_locator' %}"
-            class="flex items-center gap-2 px-3 py-2 rounded-lg border transition hover:text-white" style="background:#1A1B1E; border-color:#26282C;">
-            <span class="material-symbols-outlined text-base shrink-0" style="color:#FF4D00;">storefront</span>
-            <span class="truncate">Ver oficinas</span>
-          </a>
-        </div>
       </div>
 
       {% if demo_mode and demo_branch_slides %}
