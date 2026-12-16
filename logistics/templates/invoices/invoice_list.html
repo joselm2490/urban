@@ -113,8 +113,7 @@
           <span class="font-mono text-[10px] font-bold uppercase tracking-wider text-slate-500 group-hover:text-emerald-800">Recaudación ({{ paid_count }})</span>
           {% if state_filter == 'paid' %}<span class="w-2 h-2 rounded-full bg-emerald-600 shrink-0"></span>{% endif %}
         </div>
-        <div class="text-base sm:text-lg font-black text-emerald-700 truncate">{{ paid_usd|money:active_tenant.currency_symbol }}</div>
-        <div class="text-[11px] font-semibold text-emerald-700/80 truncate">{{ paid_bs|money_bs }}</div>
+        <div class="text-base sm:text-lg font-black text-emerald-700 truncate">{{ paid_bs|money_bs }}</div>
       </div>
     </a>
 
@@ -129,8 +128,7 @@
           <span class="font-mono text-[10px] font-bold uppercase tracking-wider text-slate-500 group-hover:text-amber-800">Por Cobrar ({{ draft_count }})</span>
           {% if state_filter == 'draft' %}<span class="w-2 h-2 rounded-full bg-amber-500 shrink-0"></span>{% endif %}
         </div>
-        <div class="text-base sm:text-lg font-black text-amber-700 truncate">{{ draft_usd|money:active_tenant.currency_symbol }}</div>
-        <div class="text-[11px] font-semibold text-amber-700/80 truncate">{{ draft_bs|money_bs }}</div>
+        <div class="text-base sm:text-lg font-black text-amber-700 truncate">{{ draft_bs|money_bs }}</div>
       </div>
     </a>
 
@@ -195,7 +193,7 @@
           <tr>
             <th class="px-5 py-3">Correlativo</th>
             <th class="px-4 py-3">Fecha / Hora</th>
-            <th class="px-4 py-3">Titular / Contribuyente</th>
+            <th class="px-4 py-3">Titular / Remitente</th>
             <th class="px-4 py-3">Guía &amp; Sucursal</th>
             <th class="px-4 py-3 text-right">Monto (Bs)</th>
             <th class="px-4 py-3 text-right">Monto (USD)</th>

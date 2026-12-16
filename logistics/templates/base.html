@@ -240,12 +240,6 @@
           <p class="text-xs text-slate-500">{% block page_subtitle %}Infraestructura Logística &amp; Telemetría SaaS{% endblock %}</p>
         </div>
         <div class="flex flex-wrap items-center gap-2.5">
-          {% if request.user.branch %}
-          <div class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold" style="background:#F6F5F0; border-color:#E2E0D8; color:#141517;">
-            <span class="material-symbols-outlined text-base" style="color:#FF4D00;">storefront</span>
-            <span>{{ request.user.branch.name }} <span class="font-mono font-bold" style="color:#FF4D00;">({{ request.user.branch.code }})</span></span>
-          </div>
-          {% endif %}
           <!-- Tasa del Día (BCV) -->
           {% if is_super_admin or request.user.role != 'driver' %}
           <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs font-semibold shadow-sm" title="Fuente: {{ current_usd_rate_source }} ({{ current_usd_rate_date }})">
