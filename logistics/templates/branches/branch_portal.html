@@ -90,8 +90,8 @@
       <p class="text-xs text-slate-500">Resumen de operaciones y recaudación para el período actual.</p>
     </div>
 
-    <!-- Top 6 Clean KPI Cards -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3.5">
+    <!-- Top 4 Clean KPI Cards -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
       <div class="bg-white rounded-2xl border p-4 shadow-xs space-y-3 flex flex-col justify-between" style="border-color:#E2E0D8;">
         <div class="flex items-center justify-between gap-2">
           <div class="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center shrink-0" style="color:var(--color-secondary);">
@@ -122,21 +122,6 @@
         </div>
       </a>
 
-      <a href="{% url 'logistics:shipment_list' %}" class="bg-white rounded-2xl border p-4 shadow-xs space-y-3 flex flex-col justify-between transition hover:-translate-y-0.5 hover:shadow-md" style="border-color:#E2E0D8;">
-        <div class="flex items-center justify-between gap-2">
-          <div class="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center shrink-0" style="color:var(--color-secondary);">
-            <span class="material-symbols-outlined text-xl">inventory_2</span>
-          </div>
-          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 border border-emerald-200 text-emerald-800">
-            <span class="w-1.5 h-1.5 rounded-full" style="background:var(--color-success);"></span>Entregadas: {{ delivered_dest_count }}
-          </span>
-        </div>
-        <div>
-          <div class="font-mono text-[11px] font-bold uppercase tracking-wider text-slate-500">Guías Registradas</div>
-          <div class="text-2xl font-black mt-0.5 font-mono" style="color:var(--color-secondary);">{{ branch_shipments_count }}</div>
-        </div>
-      </a>
-
       <a href="{% url 'logistics:shipment_list' %}?status=at_destination_branch" class="bg-white rounded-2xl border p-4 shadow-xs space-y-3 flex flex-col justify-between transition hover:-translate-y-0.5 hover:shadow-md" style="border-color:#E2E0D8;">
         <div class="flex items-center justify-between gap-2">
           <div class="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center shrink-0" style="color:var(--color-secondary);">
@@ -149,21 +134,6 @@
         <div>
           <div class="font-mono text-[11px] font-bold uppercase tracking-wider text-slate-500">Paquetes Recibidos</div>
           <div class="text-2xl font-black mt-0.5 font-mono" style="color:var(--color-secondary);">{{ received_shipments|length }}</div>
-        </div>
-      </a>
-
-      <a href="{% url 'logistics:shipment_list' %}" class="bg-white rounded-2xl border p-4 shadow-xs space-y-3 flex flex-col justify-between transition hover:-translate-y-0.5 hover:shadow-md" style="border-color:#E2E0D8;">
-        <div class="flex items-center justify-between gap-2">
-          <div class="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center shrink-0" style="color:var(--color-secondary);">
-            <span class="material-symbols-outlined text-xl">outbox</span>
-          </div>
-          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-50 border border-amber-200 text-amber-800">
-            <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>{{ sent_pending_dispatch }} por despachar
-          </span>
-        </div>
-        <div>
-          <div class="font-mono text-[11px] font-bold uppercase tracking-wider text-slate-500">Paquetes Enviados</div>
-          <div class="text-2xl font-black mt-0.5 font-mono" style="color:var(--color-secondary);">{{ sent_shipments|length }}</div>
         </div>
       </a>
 
