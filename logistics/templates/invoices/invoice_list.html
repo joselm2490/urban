@@ -150,19 +150,19 @@
       </div>
     </a>
 
-    <!-- Featured Dark Card: Transacciones / Todas -->
+    <!-- Transacciones / Todas -->
     <a href="?{% if q %}q={{ q|urlencode }}{% endif %}{% if date_from %}&date_from={{ date_from }}{% endif %}{% if date_to %}&date_to={{ date_to }}{% endif %}{% if payment_modality %}&payment_modality={{ payment_modality }}{% endif %}{% if branch_filter %}&branch_id={{ branch_filter }}{% endif %}{% if operator_filter %}&operator_id={{ operator_filter }}{% endif %}"
-      class="group rounded-2xl border p-4 flex items-center gap-3.5 shadow-sm text-white transition-all duration-150 cursor-pointer hover:-translate-y-1 hover:shadow-xl hover:ring-2 hover:ring-[#FF4D00] {% if not state_filter %}ring-2 ring-[#FF4D00]{% endif %}" style="background:#141517; border-color:#26282C;">
-      <div class="w-10 h-10 rounded-xl flex items-center justify-center text-white shrink-0" style="background:#FF4D00;">
+      class="group bg-white rounded-2xl border p-4 flex items-center gap-3.5 shadow-xs transition-all duration-150 cursor-pointer hover:-translate-y-1 hover:shadow-lg hover:bg-orange-50/60 hover:ring-2 hover:ring-[#FF4D00]/70 {% if not state_filter %}ring-2 ring-[#FF4D00] bg-orange-50/40{% endif %}" style="border-color:#E2E0D8;">
+      <div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style="background:#141517; color:#FF4D00;">
         <span class="material-symbols-outlined text-xl">receipt_long</span>
       </div>
       <div class="min-w-0 flex-1">
         <div class="flex items-center justify-between gap-1">
-          <span class="font-mono text-[10px] font-bold uppercase tracking-wider text-slate-300">Transacciones</span>
-          {% if not state_filter %}<span class="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-white/15 text-white">TODAS</span>{% endif %}
+          <span class="font-mono text-[10px] font-bold uppercase tracking-wider text-slate-500 group-hover:text-[#141517]">Transacciones</span>
+          {% if not state_filter %}<span class="w-2 h-2 rounded-full shrink-0" style="background:#FF4D00;"></span>{% endif %}
         </div>
-        <div class="text-lg sm:text-xl font-black text-white">{{ total_count }}</div>
-        <div class="text-[11px] text-slate-400 truncate">Ver todas las facturas</div>
+        <div class="text-lg sm:text-xl font-black" style="color:#141517;">{{ total_count }}</div>
+        <div class="text-[11px] text-slate-500 truncate">Ver todas las facturas</div>
       </div>
     </a>
   </div>
