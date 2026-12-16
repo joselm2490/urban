@@ -7,7 +7,7 @@ from reportlab.lib.utils import ImageReader
 from reportlab.pdfgen import canvas
 
 
-def _hex_to_rgb(hex_color, fallback='#0f3d91'):
+def _hex_to_rgb(hex_color, fallback='#FF4D00'):
     raw = (hex_color or fallback).strip().lstrip('#')
     if len(raw) != 6:
         raw = fallback.lstrip('#')
@@ -27,15 +27,18 @@ def generate_shipping_label_pdf(shipment, tracking_url: str) -> bytes:
     c.setTitle(f"Guía {shipment.tracking_code}")
 
     tenant = shipment.tenant
-    primary = _hex_to_rgb(getattr(tenant, 'primary_color', '#0f3d91'))
-    dark_text = colors.HexColor('#111827')
-    muted_text = colors.HexColor('#4b5563')
-    border_color = colors.HexColor('#d1d5db')
-    light_bg = colors.HexColor('#f3f4f6')
+    primary = _hex_to_rgb(getattr(tenant, 'primary_color', '#FF4D00'), '#FF4D00')
+    obsidian = colors.HexColor('#141517')
+    dark_text = colors.HexColor('#141517')
+    muted_text = colors.HexColor('#52525B')
+    border_color = colors.HexColor('#E2E0D8')
+    light_bg = colors.HexColor('#F6F5F0')
 
-    # Header bar
-    c.setFillColor(primary)
+    # Header bar (Obsidian #141517 + Signal #FF4D00 stripe)
+    c.setFillColor(obsidian)
     c.rect(0, height - 22 * mm, width, 22 * mm, fill=1, stroke=0)
+    c.setFillColor(primary)
+    c.rect(0, height - 22 * mm, width, 2.2 * mm, fill=1, stroke=0)
 
     c.setFillColor(colors.white)
     c.setFont("Helvetica-Bold", 13)
@@ -171,7 +174,7 @@ def generate_shipping_label_pdf(shipment, tracking_url: str) -> bytes:
     rate_str = f"{shipment.exchange_rate_value:,.2f}".replace(',', 'X').replace('.', ',').replace('X', '.')
     c.drawCentredString(width / 2.0, 15.5 * mm, f"Tasa BCV aplicada: Bs. {rate_str} / $  •  Rastreo: {tracking_url}")
     created_str = shipment.create_date.strftime('%d/%m/%Y %H:%M') if shipment.create_date else ''
-    c.drawCentredString(width / 2.0, 10 * mm, f"Emitido: {created_str}  •  Urban Logistics SaaS")
+    c.drawCentredString(width / 2.0, 10 * mm, f"Emitido: {created_str}  •  UrbiKargo Freight OS")
 
     c.showPage()
     c.save()

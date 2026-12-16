@@ -9,7 +9,7 @@ from reportlab.lib.utils import ImageReader
 from reportlab.pdfgen import canvas
 
 
-def _hex_to_rgb(hex_color, fallback='#006bb1'):
+def _hex_to_rgb(hex_color, fallback='#FF4D00'):
     raw = (hex_color or fallback).strip().lstrip('#')
     if len(raw) != 6:
         raw = fallback.lstrip('#')
@@ -70,13 +70,13 @@ def generate_invoice_pdf(invoice, tracking_url: str) -> bytes:
     branch = invoice.branch or shipment.origin_branch
     sym = tenant.currency_symbol if tenant else '$'
 
-    primary = _hex_to_rgb(getattr(tenant, 'primary_color', '#006bb1'), '#006bb1')
-    navy = colors.HexColor('#052c52')
-    dark_text = colors.HexColor('#0f172a')
-    muted_text = colors.HexColor('#475569')
-    border_color = colors.HexColor('#cbd5e1')
-    light_bg = colors.HexColor('#f8fafc')
-    accent_bg = colors.HexColor('#eff6ff')
+    primary = _hex_to_rgb(getattr(tenant, 'primary_color', '#FF4D00'), '#FF4D00')
+    navy = colors.HexColor('#141517')
+    dark_text = colors.HexColor('#141517')
+    muted_text = colors.HexColor('#52525B')
+    border_color = colors.HexColor('#E2E0D8')
+    light_bg = colors.HexColor('#F6F5F0')
+    accent_bg = colors.HexColor('#FAF9F6')
     danger_red = colors.HexColor('#dc2626')
     danger_bg = colors.HexColor('#fef2f2')
     success_green = colors.HexColor('#059669')
@@ -85,48 +85,49 @@ def generate_invoice_pdf(invoice, tracking_url: str) -> bytes:
     margin = 16 * mm
     content_w = width - 2 * margin
 
-    # ── Top Header Banner ──
-    header_h = 30 * mm
+    # ── Top Header Banner (Obsidian #141517 + Signal #FF4D00) ──
+    header_h = 34 * mm
     c.setFillColor(navy)
     c.rect(0, height - header_h, width, header_h, fill=1, stroke=0)
     c.setFillColor(primary)
     c.rect(0, height - header_h, width, 3.2 * mm, fill=1, stroke=0)
 
     c.setFillColor(colors.white)
-    c.setFont("Helvetica-Bold", 17)
-    company_name = (tenant.name if tenant else 'URBAN Envíos y Logística')[:42]
-    c.drawString(margin, height - 11.5 * mm, company_name)
+    c.setFont("Helvetica-Bold", 16.5)
+    company_name = (tenant.name if tenant else 'UrbiKargo Freight OS')[:38]
+    c.drawString(margin, height - 10.5 * mm, company_name)
 
-    c.setFont("Helvetica", 8.5)
-    c.setFillColor(colors.HexColor('#cbd5e1'))
+    c.setFont("Helvetica", 8.2)
+    c.setFillColor(colors.HexColor('#E2E0D8'))
     rif_str = f"RIF: {tenant.rif}" if (tenant and tenant.rif) else "RIF: J-40819204-5"
     branch_str = f"Sucursal Emisora: {branch.name} ({branch.code})" if branch else "Sucursal Emisora: Agencia Principal"
-    c.drawString(margin, height - 17 * mm, f"{rif_str}  •  {branch_str}")
-    attended_by = invoice.create_by or shipment.create_by
-    attended_str = (
-        f"Atendido por: {attended_by.display_name} ({attended_by.worker_code or attended_by.username})"
-        if attended_by else ""
-    )
-    addr_line = f"Dirección: {branch.address[:55]}" if (branch and branch.address) else ""
-    sub_line = "  •  ".join([p for p in (addr_line, attended_str) if p])
-    if sub_line:
+    c.drawString(margin, height - 16 * mm, f"{rif_str}  •  {branch_str}"[:76])
+
+    if branch and branch.address:
         c.setFont("Helvetica", 7.5)
-        c.drawString(margin, height - 22.5 * mm, sub_line[:110])
+        c.drawString(margin, height - 21 * mm, f"Dirección: {branch.address[:68]}")
+
+    attended_by = invoice.create_by or shipment.create_by
+    if attended_by:
+        attended_str = f"Atendido por: {attended_by.display_name} ({attended_by.worker_code or attended_by.username})"
+        c.setFont("Helvetica-Bold", 7.8)
+        c.setFillColor(colors.HexColor('#FAF9F6'))
+        c.drawString(margin, height - 26 * mm, attended_str[:76])
 
     # Right Fiscal Document Badge inside Header
     box_w = 56 * mm
     box_x = width - margin - box_w
     c.setFillColor(colors.white)
-    c.roundRect(box_x, height - 24.5 * mm, box_w, 19.5 * mm, 2.5 * mm, fill=1, stroke=0)
+    c.roundRect(box_x, height - 26.5 * mm, box_w, 20.5 * mm, 2.5 * mm, fill=1, stroke=0)
     c.setFillColor(primary)
     c.setFont("Helvetica-Bold", 8.5)
-    c.drawCentredString(box_x + box_w / 2.0, height - 10 * mm, "FACTURA FISCAL")
+    c.drawCentredString(box_x + box_w / 2.0, height - 11.5 * mm, "FACTURA FISCAL")
     c.setFillColor(dark_text)
     c.setFont("Helvetica-Bold", 13)
-    c.drawCentredString(box_x + box_w / 2.0, height - 16 * mm, invoice.invoice_number)
+    c.drawCentredString(box_x + box_w / 2.0, height - 17.5 * mm, invoice.invoice_number)
     c.setFillColor(muted_text)
     c.setFont("Helvetica", 7.8)
-    c.drawCentredString(box_x + box_w / 2.0, height - 21.5 * mm, f"N° Control: {invoice.control_number}")
+    c.drawCentredString(box_x + box_w / 2.0, height - 23 * mm, f"N° Control: {invoice.control_number}")
 
     y = height - header_h - 6 * mm
 
