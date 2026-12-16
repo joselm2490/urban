@@ -83,21 +83,141 @@
     {% endif %}
   </div>
 
-  <!-- Financial & Package Operational KPIs (Dynamically adapted to user functionalities) -->
-  <div class="grid grid-cols-1 sm:grid-cols-2 {% if can_view_finance and can_operate_warehouse %}lg:grid-cols-5{% elif can_view_finance or can_operate_warehouse %}lg:grid-cols-4{% else %}lg:grid-cols-3{% endif %} gap-3.5">
-    {% if can_view_finance %}
-    <a href="{% url 'logistics:invoice_list' %}" class="rounded-2xl p-4 border bg-white border-emerald-200 hover:border-emerald-400 transition shadow-sm">
-      <div class="flex items-center justify-between">
-        <span class="text-[11px] font-extrabold uppercase text-slate-500">Facturación Cobrada</span>
-        <span class="material-symbols-outlined text-xl text-emerald-600">payments</span>
+  <!-- Estadísticas & Resumen del Período -->
+  <section class="space-y-4">
+    <div>
+      <h3 class="font-display text-lg font-bold" style="color:var(--color-secondary);">Estadísticas</h3>
+      <p class="text-xs text-slate-500">Resumen de operaciones y recaudación para el período actual.</p>
+    </div>
+
+    <!-- Top 3 Clean KPI Cards -->
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div class="bg-white rounded-2xl border p-5 shadow-xs space-y-3" style="border-color:#E2E0D8;">
+        <div class="flex items-center justify-between gap-2">
+          <div class="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center" style="color:var(--color-secondary);">
+            <span class="material-symbols-outlined text-xl">payments</span>
+          </div>
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#FAF9F6] border text-slate-700" style="border-color:#E2E0D8;">
+            <span class="w-1.5 h-1.5 rounded-full" style="background:var(--color-secondary);"></span>Hoy
+          </span>
+        </div>
+        <div>
+          <div class="font-mono text-[11px] font-bold uppercase tracking-wider text-slate-500">Recaudación del Día</div>
+          <div class="text-2xl font-black mt-0.5 font-mono" style="color:var(--color-secondary);">{{ today_paid_bs|money_bs }}</div>
+        </div>
       </div>
-      <div class="text-xl font-black text-emerald-700 mt-1 font-mono">{{ branch_paid_usd|money:active_tenant.currency_symbol }}</div>
-      <div class="text-[11px] text-emerald-700 font-bold font-mono">{{ branch_paid_bs|money_bs }}</div>
-      <div class="text-[11px] text-amber-700 font-semibold mt-0.5">
-        {{ branch_pending_invoices_count }} pendientes COD ({{ branch_pending_usd|money:active_tenant.currency_symbol }})
+
+      <a href="{% url 'logistics:invoice_list' %}" class="bg-white rounded-2xl border p-5 shadow-xs space-y-3 block transition hover:-translate-y-0.5 hover:shadow-md" style="border-color:#E2E0D8;">
+        <div class="flex items-center justify-between gap-2">
+          <div class="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center" style="color:var(--color-secondary);">
+            <span class="material-symbols-outlined text-xl">receipt_long</span>
+          </div>
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-50 border border-amber-200 text-amber-800">
+            <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>Pendientes: {{ branch_pending_invoices_count }}
+          </span>
+        </div>
+        <div>
+          <div class="font-mono text-[11px] font-bold uppercase tracking-wider text-slate-500">Facturas Emitidas</div>
+          <div class="text-2xl font-black mt-0.5 font-mono" style="color:var(--color-secondary);">{{ total_invoices_count }}</div>
+        </div>
+      </a>
+
+      <a href="{% url 'logistics:shipment_list' %}" class="bg-white rounded-2xl border p-5 shadow-xs space-y-3 block transition hover:-translate-y-0.5 hover:shadow-md" style="border-color:#E2E0D8;">
+        <div class="flex items-center justify-between gap-2">
+          <div class="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center" style="color:var(--color-secondary);">
+            <span class="material-symbols-outlined text-xl">inventory_2</span>
+          </div>
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 border border-emerald-200 text-emerald-800">
+            <span class="w-1.5 h-1.5 rounded-full" style="background:var(--color-success);"></span>Entregadas: {{ delivered_dest_count }}
+          </span>
+        </div>
+        <div>
+          <div class="font-mono text-[11px] font-bold uppercase tracking-wider text-slate-500">Guías Registradas</div>
+          <div class="text-2xl font-black mt-0.5 font-mono" style="color:var(--color-secondary);">{{ branch_shipments_count }}</div>
+        </div>
+      </a>
+    </div>
+
+    <!-- Bottom 2-Column Bento: Recaudación Semanal + Últimas Facturas -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+      <!-- Left: 7-Day Weekly Revenue Bar Chart -->
+      <div class="lg:col-span-4 bg-white rounded-2xl border p-5 shadow-xs flex flex-col justify-between space-y-4" style="border-color:#E2E0D8;">
+        <div class="flex items-center justify-between">
+          <h4 class="font-display font-bold text-sm" style="color:var(--color-secondary);">Recaudación Semanal</h4>
+          <span class="font-mono text-[10px] font-bold uppercase text-slate-400">7 días</span>
+        </div>
+
+        <div class="grid grid-cols-7 gap-2 items-end h-44 pt-2">
+          {% for bar in weekly_bars %}
+          <div class="flex flex-col items-center gap-1.5 h-full justify-end" title="{{ bar.label }}: {{ bar.amount_bs|money_bs }}">
+            <div class="w-full flex-1 rounded-lg bg-[#F6F5F0] flex items-end overflow-hidden p-0.5">
+              <div class="w-full rounded-md transition-all"
+                style="height:{{ bar.height_pct }}%; background:{% if bar.is_today %}var(--color-primary){% elif bar.amount_bs > 0 %}var(--color-secondary){% else %}#CBD5E1{% endif %};"></div>
+            </div>
+            <span class="font-mono text-[11px] {% if bar.is_today %}font-bold{% else %}text-slate-500{% endif %}" {% if bar.is_today %}style="color:var(--color-primary);"{% endif %}>{{ bar.label }}</span>
+          </div>
+          {% endfor %}
+        </div>
+
+        <div class="pt-3 border-t flex items-center justify-between text-xs" style="border-color:#EAE8E0;">
+          <span class="text-slate-500 font-medium">Total esta semana</span>
+          <strong class="font-mono text-sm font-black" style="color:var(--color-secondary);">{{ weekly_total_bs|money_bs }}</strong>
+        </div>
       </div>
-    </a>
-    {% endif %}
+
+      <!-- Right: Últimas Facturas Table -->
+      <div class="lg:col-span-8 bg-white rounded-2xl border shadow-xs overflow-hidden flex flex-col" style="border-color:#E2E0D8;">
+        <div class="px-5 py-4 border-b flex items-center justify-between gap-2" style="border-color:#EAE8E0;">
+          <h4 class="font-display font-bold text-sm" style="color:var(--color-secondary);">Últimas Facturas</h4>
+          <a href="{% url 'logistics:invoice_list' %}" class="font-mono text-xs font-bold hover:underline flex items-center gap-1" style="color:var(--color-primary);">
+            VER TODO <span class="material-symbols-outlined text-sm">arrow_forward</span>
+          </a>
+        </div>
+        <div class="overflow-x-auto flex-1">
+          <table class="w-full text-xs sm:text-sm text-left">
+            <thead class="text-[10px] font-mono uppercase text-slate-500 border-b" style="background:#FAF9F6; border-color:#EAE8E0;">
+              <tr>
+                <th class="px-4 py-2.5">Titular / Remitente</th>
+                <th class="px-4 py-2.5">Guía</th>
+                <th class="px-4 py-2.5 text-right">Monto (Bs)</th>
+                <th class="px-4 py-2.5 text-right">Monto (USD)</th>
+                <th class="px-4 py-2.5">Estatus</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              {% for inv in recent_invoices %}
+              <tr class="hover:bg-[#FAF9F6] transition-colors">
+                <td class="px-4 py-3">
+                  <a href="{% url 'logistics:invoice_detail' inv.pk %}" class="font-bold text-slate-900 hover:underline block text-xs">{{ inv.client_name }}</a>
+                  <span class="font-mono text-[10px] text-slate-400">{{ inv.client_document|default:inv.invoice_number }}</span>
+                </td>
+                <td class="px-4 py-3 whitespace-nowrap">
+                  <a href="{% url 'logistics:shipment_detail' inv.shipment_id %}" class="font-mono font-bold text-xs hover:underline" style="color:var(--color-primary);">{{ inv.shipment.tracking_code }}</a>
+                </td>
+                <td class="px-4 py-3 text-right font-mono font-bold text-xs text-slate-900 whitespace-nowrap">{{ inv.total_bs|money_bs }}</td>
+                <td class="px-4 py-3 text-right font-mono font-bold text-xs whitespace-nowrap" style="color:var(--color-success);">{{ inv.total_usd|money:active_tenant.currency_symbol }}</td>
+                <td class="px-4 py-3 whitespace-nowrap">
+                  {% if inv.state == 'paid' %}
+                  <span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full border" style="background:color-mix(in srgb, var(--color-success) 12%, white); color:var(--color-success); border-color:color-mix(in srgb, var(--color-success) 35%, white);">Pagada</span>
+                  {% elif inv.state == 'draft' %}
+                  <span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full border bg-amber-50 text-amber-700 border-amber-200">Pendiente</span>
+                  {% else %}
+                  <span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full border bg-rose-50 text-rose-700 border-rose-200">Anulada</span>
+                  {% endif %}
+                </td>
+              </tr>
+              {% empty %}
+              <tr><td colspan="5" class="p-8 text-center text-slate-400">No hay facturas recientes en esta sucursal.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Operational Tabs Strip -->
+  <div class="grid grid-cols-1 sm:grid-cols-2 {% if can_operate_warehouse %}lg:grid-cols-4{% else %}lg:grid-cols-3{% endif %} gap-3.5">
 
     <a href="?tab=received" class="rounded-2xl p-4 border transition shadow-sm {% if active_tab == 'received' %}bg-sky-50 border-sky-400 ring-2 ring-sky-200{% else %}bg-white border-slate-200 hover:border-sky-300{% endif %}">
       <div class="flex items-center justify-between">

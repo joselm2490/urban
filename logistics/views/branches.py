@@ -1,8 +1,10 @@
+from datetime import timedelta
 from decimal import Decimal
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
 from django.db.models import Count, Q, Sum
+from django.db.models.functions import TruncDate
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -139,6 +141,42 @@ def branch_portal_view(request, pk):
     branch_pending_usd = pending_agg['usd'] or Decimal('0.00')
     branch_pending_bs = pending_agg['bs'] or Decimal('0.00')
     branch_pending_invoices_count = inv_qs.filter(state='draft').count()
+    total_invoices_count = inv_qs.count()
+    branch_shipments_count = base_qs.filter(Q(origin_branch=branch) | Q(destination_branch=branch)).count()
+
+    today = timezone.localdate()
+    today_paid_bs = (
+        inv_qs.filter(state='paid', create_date__date=today).aggregate(bs=Sum('total_bs'))['bs']
+        or Decimal('0.00')
+    )
+    week_start = today - timedelta(days=6)
+    daily_map = {
+        row['day']: (row['bs'] or Decimal('0.00'))
+        for row in (
+            inv_qs.filter(state='paid', create_date__date__gte=week_start)
+            .annotate(day=TruncDate('create_date'))
+            .values('day')
+            .annotate(bs=Sum('total_bs'))
+        )
+    }
+    weekday_names = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom']
+    raw_days = [
+        (week_start + timedelta(days=i), daily_map.get(week_start + timedelta(days=i), Decimal('0.00')))
+        for i in range(7)
+    ]
+    max_day_bs = max((amt for _, amt in raw_days), default=Decimal('0.00'))
+    weekly_total_bs = sum((amt for _, amt in raw_days), Decimal('0.00'))
+    weekly_bars = []
+    for d, amt in raw_days:
+        pct = max(12, int((amt / max_day_bs) * 100)) if (max_day_bs > 0 and amt > 0) else 6
+        weekly_bars.append({
+            'label': weekday_names[d.weekday()],
+            'amount_bs': amt,
+            'height_pct': pct,
+            'is_today': d == today,
+        })
+
+    recent_invoices = list(inv_qs.select_related('shipment').order_by('-create_date')[:5])
 
     # 4. Todos los Empleados asociados a esta sucursal (Operadores, Conductores, Encargados)
     branch_employees = list(
@@ -216,6 +254,12 @@ def branch_portal_view(request, pk):
         'branch_pending_usd': branch_pending_usd,
         'branch_pending_bs': branch_pending_bs,
         'branch_pending_invoices_count': branch_pending_invoices_count,
+        'today_paid_bs': today_paid_bs,
+        'total_invoices_count': total_invoices_count,
+        'branch_shipments_count': branch_shipments_count,
+        'weekly_bars': weekly_bars,
+        'weekly_total_bs': weekly_total_bs,
+        'recent_invoices': recent_invoices,
     })
 
 
