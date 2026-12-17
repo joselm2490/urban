@@ -117,12 +117,13 @@
         </tbody>
       </table>
     </div>
+    {% include 'includes/table_pagination.html' with page_obj=franchise_page_obj per_page=franchise_per_page page_param='page_f' per_page_param='per_page_f' %}
   </div>
 
   <!-- Section 2: Company-Owned Branches -->
   <div class="card-elevation overflow-hidden">
     <div class="px-5 py-4 border-b border-slate-100">
-      <h2 class="font-bold text-slate-900">Sucursales Propias de URBAN ({{ own_branches|length }})</h2>
+      <h2 class="font-bold text-slate-900">Sucursales Propias de URBAN ({{ own_total_count|default:own_branches|length }})</h2>
       <p class="text-xs text-slate-500">Sedes directas que conforman la columna vertebral de la red nacional</p>
     </div>
     <div class="overflow-x-auto">
@@ -159,6 +160,7 @@
         </tbody>
       </table>
     </div>
+    {% include 'includes/table_pagination.html' with page_obj=own_page_obj per_page=own_per_page page_param='page_o' per_page_param='per_page_o' %}
   </div>
 </div>
 {% endblock %}

@@ -113,9 +113,13 @@ def invoice_list_view(request):
         )
 
     filtered_count = qs.count()
+    from .pagination import paginate_queryset
+    page_obj, per_page = paginate_queryset(request, qs)
 
     return render(request, 'invoices/invoice_list.html', {
-        'invoices': qs[:120],
+        'invoices': page_obj.object_list,
+        'page_obj': page_obj,
+        'per_page': per_page,
         'filtered_count': filtered_count,
         'state_filter': state_filter,
         'q': q,

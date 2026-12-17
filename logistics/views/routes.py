@@ -99,9 +99,13 @@ def route_list_view(request):
         )
 
     routes_list = list(routes)
+    from .pagination import paginate_queryset
+    page_obj, per_page = paginate_queryset(request, routes_list)
 
     return render(request, 'routes/route_list.html', {
-        'routes': routes_list,
+        'routes': page_obj.object_list,
+        'page_obj': page_obj,
+        'per_page': per_page,
         'filtered_count': len(routes_list),
         'q': q,
         'date_from': date_from,

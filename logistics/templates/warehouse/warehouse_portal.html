@@ -171,7 +171,7 @@
         </p>
       </div>
       <span class="text-xs font-extrabold px-2.5 py-1 rounded-full bg-teal-100 text-teal-900">
-        {{ in_office_shipments|length }} paquete(s)
+        {{ in_office_total_count|default:in_office_shipments|length }} paquete(s)
       </span>
     </div>
     <div class="overflow-x-auto">
@@ -226,6 +226,7 @@
         </tbody>
       </table>
     </div>
+    {% include 'includes/table_pagination.html' with page_obj=in_office_page_obj per_page=in_office_per_page page_param='page_office' per_page_param='per_page_office' %}
   </div>
   {% endif %}
 
@@ -1090,6 +1091,7 @@
         </tbody>
       </table>
     </div>
+    {% include 'includes/table_pagination.html' with page_obj=inspections_page_obj per_page=inspections_per_page page_param='page_insp' per_page_param='per_page_insp' %}
   </div>
   {% endif %}
 </div>

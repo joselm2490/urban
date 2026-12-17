@@ -874,10 +874,24 @@ def branch_affiliates_view(request):
     own_branches = list(qs.filter(branch_type='own'))
     total_franchise_fees = sum((b.franchise_monthly_fee for b in franchise_branches if b.active), Decimal('0.00'))
 
+    from .pagination import paginate_queryset
+    franchise_page_obj, franchise_per_page = paginate_queryset(
+        request, franchise_branches, page_param='page_f', per_page_param='per_page_f'
+    )
+    own_page_obj, own_per_page = paginate_queryset(
+        request, own_branches, page_param='page_o', per_page_param='per_page_o'
+    )
+
     return render(request, 'branches/branch_affiliates.html', {
         'network_org': tenant,
-        'franchise_branches': franchise_branches,
-        'own_branches': own_branches,
+        'franchise_branches': franchise_page_obj.object_list,
+        'franchise_total_count': len(franchise_branches),
+        'franchise_page_obj': franchise_page_obj,
+        'franchise_per_page': franchise_per_page,
+        'own_branches': own_page_obj.object_list,
+        'own_total_count': len(own_branches),
+        'own_page_obj': own_page_obj,
+        'own_per_page': own_per_page,
         'total_franchise_fees': total_franchise_fees,
     })
 

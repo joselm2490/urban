@@ -50,6 +50,8 @@ def dashboard_view(request):
         rental_mrr = sum((o.plan.monthly_price for o in rental_orgs if o.active and o.plan), Decimal('0.00'))
 
         recent_shipments = urban_shipments_qs.select_related('tenant', 'origin_branch', 'destination_branch').order_by('-create_date')[:8]
+        from .pagination import paginate_queryset
+        rental_page_obj, rental_per_page = paginate_queryset(request, rental_orgs)
 
         return render(request, 'dashboard_saas.html', {
             'urban_org': urban_org,
@@ -58,7 +60,9 @@ def dashboard_view(request):
             'urban_shipments_count': urban_shipments_count,
             'urban_gmv': urban_gmv,
             'franchise_monthly_revenue': franchise_monthly_revenue,
-            'rental_orgs': rental_orgs,
+            'rental_orgs': rental_page_obj.object_list,
+            'rental_page_obj': rental_page_obj,
+            'rental_per_page': rental_per_page,
             'active_rental_orgs': active_rental_orgs,
             'total_rental_orgs': len(rental_orgs),
             'rental_mrr': rental_mrr,

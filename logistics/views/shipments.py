@@ -106,9 +106,13 @@ def shipment_list_view(request):
         )
 
     filtered_count = qs.count()
+    from .pagination import paginate_queryset
+    page_obj, per_page = paginate_queryset(request, qs)
 
     return render(request, 'shipments/shipment_list.html', {
-        'shipments': qs[:100],
+        'shipments': page_obj.object_list,
+        'page_obj': page_obj,
+        'per_page': per_page,
         'filtered_count': filtered_count,
         'status_filter': status_filter,
         'q': q,

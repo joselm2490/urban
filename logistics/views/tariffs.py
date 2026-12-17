@@ -11,7 +11,13 @@ from logistics.models import TariffRule
 @requires_functionality('manage_tariffs')
 def tariff_list_view(request):
     tariffs = TariffRule.objects.all()
-    return render(request, 'tariffs/tariff_list.html', {'tariffs': tariffs})
+    from .pagination import paginate_queryset
+    page_obj, per_page = paginate_queryset(request, tariffs)
+    return render(request, 'tariffs/tariff_list.html', {
+        'tariffs': page_obj.object_list,
+        'page_obj': page_obj,
+        'per_page': per_page,
+    })
 
 
 @login_required

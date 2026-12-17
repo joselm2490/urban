@@ -242,31 +242,7 @@
       </table>
     </div>
 
-    <!-- Pagination Footer -->
-    <div class="px-4 sm:px-5 py-3 border-t flex flex-wrap items-center justify-between gap-3 text-xs text-slate-600" style="background:#FAF9F6; border-color:#EAE8E0;">
-      <div class="flex items-center gap-2">
-        <span>Mostrar</span>
-        <select name="per_page" onchange="document.getElementById('payment-filter-form').submit()" class="!w-20 !py-1 !px-2 !rounded-lg !bg-white text-xs font-bold">
-          <option value="10" {% if per_page == 10 %}selected{% endif %}>10</option>
-          <option value="25" {% if per_page == 25 %}selected{% endif %}>25</option>
-          <option value="50" {% if per_page == 50 %}selected{% endif %}>50</option>
-        </select>
-        <span>registros • Mostrando {{ page_obj.start_index|default:0 }}–{{ page_obj.end_index|default:0 }} de {{ filtered_count }}</span>
-      </div>
-      {% if page_obj.paginator.num_pages > 1 %}
-      <div class="flex items-center gap-1.5">
-        {% if page_obj.has_previous %}
-        <a href="?page={{ page_obj.previous_page_number }}&per_page={{ per_page }}{% if q %}&q={{ q|urlencode }}{% endif %}{% if date_from %}&date_from={{ date_from }}{% endif %}{% if date_to %}&date_to={{ date_to }}{% endif %}{% if payment_method %}&payment_method={{ payment_method }}{% endif %}{% if bank_filter %}&bank_name={{ bank_filter|urlencode }}{% endif %}{% if operator_filter %}&operator_id={{ operator_filter }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}"
-          class="px-3 py-1.5 rounded-lg border bg-white hover:bg-slate-100 font-semibold" style="border-color:#E2E0D8;">‹ Anterior</a>
-        {% endif %}
-        <span class="px-3 py-1.5 rounded-lg bg-white border font-mono font-bold" style="border-color:#E2E0D8;">Pág. {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
-        {% if page_obj.has_next %}
-        <a href="?page={{ page_obj.next_page_number }}&per_page={{ per_page }}{% if q %}&q={{ q|urlencode }}{% endif %}{% if date_from %}&date_from={{ date_from }}{% endif %}{% if date_to %}&date_to={{ date_to }}{% endif %}{% if payment_method %}&payment_method={{ payment_method }}{% endif %}{% if bank_filter %}&bank_name={{ bank_filter|urlencode }}{% endif %}{% if operator_filter %}&operator_id={{ operator_filter }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}"
-          class="px-3 py-1.5 rounded-lg text-white font-bold" style="background:var(--color-secondary);">Siguiente ›</a>
-        {% endif %}
-      </div>
-      {% endif %}
-    </div>
+    {% include 'includes/table_pagination.html' with page_obj=page_obj per_page=per_page %}
   </div>
 </form>
 

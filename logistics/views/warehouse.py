@@ -200,13 +200,24 @@ def warehouse_portal_view(request, pk=None):
         s.recommended_next_hop = rec.get('next_hop')
         s.routing_reason = rec.get('reason', '')
 
+    from .pagination import paginate_queryset
+    in_office_page_obj, in_office_per_page = paginate_queryset(
+        request, in_office_shipments, page_param='page_office', per_page_param='per_page_office'
+    )
+    inspections_page_obj, inspections_per_page = paginate_queryset(
+        request, recent_inspections, page_param='page_insp', per_page_param='per_page_insp'
+    )
+
     return render(request, 'warehouse/warehouse_portal.html', {
         'branch': branch,
         'can_switch_branches': bool(request.user.is_super_admin),
         'all_branches': all_branches,
         'other_branches': other_branches,
         'active_tab': active_tab,
-        'in_office_shipments': in_office_shipments,
+        'in_office_shipments': in_office_page_obj.object_list,
+        'in_office_total_count': len(in_office_shipments),
+        'in_office_page_obj': in_office_page_obj,
+        'in_office_per_page': in_office_per_page,
         'incoming_shipments': incoming_shipments,
         'incoming_total_count': incoming_total_count,
         'dock_arrived_count': dock_arrived_count,
@@ -217,7 +228,9 @@ def warehouse_portal_view(request, pk=None):
         'outgoing_manifests': outgoing_manifests,
         'completed_manifests': completed_manifests,
         'ready_counter_count': ready_counter_count,
-        'recent_inspections': recent_inspections,
+        'recent_inspections': inspections_page_obj.object_list,
+        'inspections_page_obj': inspections_page_obj,
+        'inspections_per_page': inspections_per_page,
         'branch_drivers': branch_drivers,
         'branch_vehicles': branch_vehicles,
         'warehouse_staff': warehouse_staff,

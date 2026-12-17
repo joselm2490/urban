@@ -1,0 +1,80 @@
+{% comment %}
+Reusable table pagination footer matching the system's rounded pill bar.
+Required context:
+  - page_obj: Django Page object
+Optional context:
+  - per_page: current page size (int, defaults to page_obj.paginator.per_page)
+  - page_param: GET parameter name for page number (default 'page')
+  - per_page_param: GET parameter name for page size (default 'per_page')
+  - anchor: optional fragment id (without #) to scroll to on navigate
+{% endcomment %}
+{% if page_obj %}
+{% with p_param=page_param|default:'page' pp_param=per_page_param|default:'per_page' current_pp=per_page|default:page_obj.paginator.per_page %}
+<div class="px-4 sm:px-5 py-3 border-t flex flex-wrap items-center justify-between gap-3 text-xs text-slate-600" style="background:#FAF9F6; border-color:#EAE8E0;">
+  <div class="flex flex-wrap items-center gap-2 sm:gap-2.5">
+    <span>Mostrar</span>
+    <select
+      aria-label="Registros por página"
+      onchange="(function(sel){ var u = new URL(window.location.href); u.searchParams.set('{{ pp_param }}', sel.value); u.searchParams.set('{{ p_param }}', '1'); {% if anchor %}u.hash = '{{ anchor }}';{% endif %} window.location.href = u.toString(); })(this)"
+      class="!w-16 !py-1 !px-2.5 !rounded-full !bg-white !border !text-xs !font-bold cursor-pointer"
+      style="border-color:#D8D5CB; color:var(--color-secondary);">
+      <option value="10" {% if current_pp == 10 %}selected{% endif %}>10</option>
+      <option value="25" {% if current_pp == 25 %}selected{% endif %}>25</option>
+      <option value="50" {% if current_pp == 50 %}selected{% endif %}>50</option>
+      <option value="100" {% if current_pp == 100 %}selected{% endif %}>100</option>
+    </select>
+    <span>registros</span>
+    <span class="hidden sm:inline-block h-4 w-px bg-slate-200 mx-0.5"></span>
+    <span>
+      Mostrando
+      <strong class="text-slate-900">{{ page_obj.start_index|default:0 }} - {{ page_obj.end_index|default:0 }}</strong>
+      de
+      <strong class="text-slate-900">{{ page_obj.paginator.count }}</strong>
+      registros
+    </span>
+  </div>
+
+  <div class="flex items-center gap-1.5 sm:gap-2">
+    {% if page_obj.has_previous %}
+    <button
+      type="button"
+      onclick="(function(){ var u = new URL(window.location.href); u.searchParams.set('{{ p_param }}', '{{ page_obj.previous_page_number }}'); u.searchParams.set('{{ pp_param }}', '{{ current_pp }}'); {% if anchor %}u.hash = '{{ anchor }}';{% endif %} window.location.href = u.toString(); })()"
+      class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border bg-white hover:bg-slate-100 font-semibold transition cursor-pointer"
+      style="border-color:#D8D5CB; color:var(--color-secondary);">
+      <span class="material-symbols-outlined text-[15px]">chevron_left</span>
+      <span>Anterior</span>
+    </button>
+    {% else %}
+    <span
+      class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border bg-white/60 text-slate-400 font-semibold cursor-not-allowed select-none"
+      style="border-color:#EAE8E0;">
+      <span class="material-symbols-outlined text-[15px]">chevron_left</span>
+      <span>Anterior</span>
+    </span>
+    {% endif %}
+
+    <span class="px-3 py-1.5 rounded-full bg-slate-200/70 text-slate-700 font-bold whitespace-nowrap">
+      Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}
+    </span>
+
+    {% if page_obj.has_next %}
+    <button
+      type="button"
+      onclick="(function(){ var u = new URL(window.location.href); u.searchParams.set('{{ p_param }}', '{{ page_obj.next_page_number }}'); u.searchParams.set('{{ pp_param }}', '{{ current_pp }}'); {% if anchor %}u.hash = '{{ anchor }}';{% endif %} window.location.href = u.toString(); })()"
+      class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border bg-white hover:bg-slate-100 font-bold transition cursor-pointer"
+      style="border-color:#D8D5CB; color:var(--color-secondary);">
+      <span>Siguiente</span>
+      <span class="material-symbols-outlined text-[15px]">chevron_right</span>
+    </button>
+    {% else %}
+    <span
+      class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border bg-white/60 text-slate-400 font-semibold cursor-not-allowed select-none"
+      style="border-color:#EAE8E0;">
+      <span>Siguiente</span>
+      <span class="material-symbols-outlined text-[15px]">chevron_right</span>
+    </span>
+    {% endif %}
+  </div>
+</div>
+{% endwith %}
+{% endif %}

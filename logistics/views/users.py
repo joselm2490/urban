@@ -246,7 +246,13 @@ def user_list_view(request):
     users = User.objects.filter(tenant=request.tenant).select_related('branch').order_by('role', 'username')
     if user_branch:
         users = users.filter(branch=user_branch)
-    return render(request, 'users/user_list.html', {'users': users})
+    from .pagination import paginate_queryset
+    page_obj, per_page = paginate_queryset(request, users)
+    return render(request, 'users/user_list.html', {
+        'users': page_obj.object_list,
+        'page_obj': page_obj,
+        'per_page': per_page,
+    })
 
 
 @login_required

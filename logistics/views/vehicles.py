@@ -20,7 +20,13 @@ def vehicle_list_view(request):
     vehicles = Vehicle.objects.select_related('home_branch', 'assigned_driver').all()
     if user_branch:
         vehicles = vehicles.filter(home_branch=user_branch)
-    return render(request, 'vehicles/vehicle_list.html', {'vehicles': vehicles})
+    from .pagination import paginate_queryset
+    page_obj, per_page = paginate_queryset(request, vehicles)
+    return render(request, 'vehicles/vehicle_list.html', {
+        'vehicles': page_obj.object_list,
+        'page_obj': page_obj,
+        'per_page': per_page,
+    })
 
 
 @login_required
