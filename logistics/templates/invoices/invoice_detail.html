@@ -319,28 +319,47 @@
 
 <!-- Modal: Anular Factura (Mandatory Reason) -->
 <div id="annul-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
-  <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 border border-slate-200">
-    <div class="flex items-center gap-3 mb-3">
-      <div class="w-10 h-10 rounded-full border flex items-center justify-center" style="background:color-mix(in srgb, var(--color-primary) 10%, white); border-color:color-mix(in srgb, var(--color-primary) 30%, white); color:var(--color-primary);">
-        <span class="material-symbols-outlined">block</span>
+  <form method="post" action="{% url 'logistics:invoice_cancel' invoice.pk %}" class="bg-white rounded-3xl shadow-2xl max-w-md w-full border overflow-hidden" style="border-color:#E2E0D8;">
+    {% csrf_token %}
+    <div class="p-6 space-y-4">
+      <div class="flex flex-col items-center text-center space-y-2.5">
+        <div class="w-12 h-12 rounded-2xl border flex items-center justify-center" style="background:color-mix(in srgb, var(--color-primary) 12%, white); border-color:color-mix(in srgb, var(--color-primary) 28%, white); color:var(--color-primary);">
+          <span class="material-symbols-outlined text-2xl">warning</span>
+        </div>
+        <h3 class="font-display text-lg font-extrabold leading-snug" style="color:var(--color-secondary);">
+          ¿Deseas anular la factura <span class="font-mono" style="color:var(--color-primary);">{{ invoice.invoice_number }}</span>?
+        </h3>
       </div>
-      <div>
-        <h3 class="font-extrabold text-slate-900">Anular Factura {{ invoice.invoice_number }}</h3>
-        <p class="text-xs text-slate-500">El documento se conservará marcado como ANULADA y no será eliminado.</p>
+
+      <div class="p-3.5 rounded-2xl border text-xs text-slate-600 leading-relaxed" style="background:#FAF9F6; border-color:#E2E0D8;">
+        Esta acción es permanente. Se anulará la factura de
+        <strong class="text-slate-900">{{ invoice.client_name }} ({{ invoice.client_document|default:"Sin C.I./RIF" }})</strong>
+        y el registro fiscal permanecerá inmutable sin eliminarse.
+      </div>
+
+      <div class="space-y-1.5">
+        <div class="flex items-center justify-between">
+          <label for="id-annul-reason" class="font-mono text-[11px] font-bold uppercase tracking-wider" style="color:var(--color-secondary);">Motivo de la anulación</label>
+          <span class="font-mono text-[10px] font-bold px-2 py-0.5 rounded-full border" style="background:color-mix(in srgb, var(--color-primary) 10%, white); border-color:color-mix(in srgb, var(--color-primary) 25%, white); color:var(--color-primary);">Obligatorio</span>
+        </div>
+        <textarea id="id-annul-reason" name="cancellation_reason" rows="3" required minlength="10" placeholder="Ingrese la razón detallada de la anulación..." class="!rounded-2xl !border-2 text-xs sm:text-sm w-full p-3 focus:outline-none" style="border-color:var(--color-secondary);" oninput="var l=this.value.trim().length; document.getElementById('id-annul-count').textContent=l+' / 10'; document.getElementById('id-annul-submit').disabled=l<10;"></textarea>
+        <div class="flex items-center justify-between text-[11px] text-slate-500">
+          <span>Justificación detallada (mín. 10 caracteres)</span>
+          <span id="id-annul-count" class="font-mono font-bold">0 / 10</span>
+        </div>
       </div>
     </div>
-    <form method="post" action="{% url 'logistics:invoice_cancel' invoice.pk %}" class="space-y-4">
-      {% csrf_token %}
-      <div>
-        <label class="block text-xs font-bold text-slate-700 mb-1">Motivo obligatorio de anulación *</label>
-        <textarea name="cancellation_reason" rows="3" required placeholder="Ej: Error en cédula del titular facturado / cambio de método de pago..."></textarea>
-      </div>
-      <div class="flex items-center justify-end gap-2 pt-2">
-        <button type="button" onclick="document.getElementById('annul-modal').classList.add('hidden')" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-50">Cancelar</button>
-        <button type="submit" class="px-4 py-2 rounded-xl text-white text-xs font-bold shadow hover:opacity-95 transition cursor-pointer" style="background:var(--color-primary);">Confirmar Anulación</button>
-      </div>
-    </form>
-  </div>
+
+    <div class="px-6 py-4 border-t grid grid-cols-2 gap-2.5" style="background:#FAF9F6; border-color:#EAE8E0;">
+      <button type="button" onclick="document.getElementById('annul-modal').classList.add('hidden')" class="w-full py-2.5 rounded-xl border bg-white hover:bg-slate-100 text-xs font-bold transition cursor-pointer" style="border-color:#D8D5CB; color:var(--color-secondary);">
+        Cancelar
+      </button>
+      <button id="id-annul-submit" type="submit" disabled class="w-full py-2.5 rounded-xl text-white text-xs font-bold shadow inline-flex items-center justify-center gap-1.5 transition cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed" style="background:var(--color-primary);">
+        <span class="material-symbols-outlined text-base">cancel</span>
+        <span>Confirmar Anulación</span>
+      </button>
+    </div>
+  </form>
 </div>
 
 {% include "includes/single_payment_modal.html" %}
