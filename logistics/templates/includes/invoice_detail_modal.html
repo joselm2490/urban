@@ -84,20 +84,16 @@
               <input id="md-edit-client-phone" type="text" class="!rounded-xl !bg-white text-xs w-full" />
             </div>
             <div>
-              <label class="block font-mono text-[10px] font-bold uppercase text-slate-500 mb-1">Método de Pago</label>
-              <select id="md-edit-payment-method" class="!rounded-xl !bg-white text-xs w-full"></select>
+              <label class="block font-mono text-[10px] font-bold uppercase text-slate-500 mb-1">Observaciones</label>
+              <input id="md-edit-notes" type="text" class="!rounded-xl !bg-white text-xs w-full" />
             </div>
             <div class="sm:col-span-2">
               <label class="block font-mono text-[10px] font-bold uppercase text-slate-500 mb-1">Dirección Fiscal</label>
               <input id="md-edit-client-address" type="text" class="!rounded-xl !bg-white text-xs w-full" />
             </div>
             <div class="sm:col-span-2">
-              <label class="block font-mono text-[10px] font-bold uppercase text-slate-500 mb-1">Observaciones</label>
-              <input id="md-edit-notes" type="text" class="!rounded-xl !bg-white text-xs w-full" />
-            </div>
-            <div class="sm:col-span-2">
               <label class="block font-mono text-[10px] font-bold uppercase mb-1" style="color:var(--color-primary);">Motivo de la modificación (Obligatorio) *</label>
-              <input id="md-edit-reason" type="text" placeholder="Ej: Corrección de RIF o nombre del titular..." class="!rounded-xl !bg-white text-xs w-full" required />
+              <textarea id="md-edit-reason" rows="3" placeholder="Ej: Corrección de RIF o nombre del titular..." class="!rounded-xl !bg-white text-xs w-full p-3 border" style="border-color:#D8D5CB;" required></textarea>
             </div>
           </div>
         </div>
@@ -310,10 +306,6 @@
         document.getElementById('md-edit-client-address').value = currentInvoice.client_address === '—' ? '' : (currentInvoice.client_address || '');
         document.getElementById('md-edit-notes').value = currentInvoice.notes || '';
         document.getElementById('md-edit-reason').value = '';
-        const pmSel = document.getElementById('md-edit-payment-method');
-        pmSel.innerHTML = (currentInvoice.payment_method_choices || []).map(ch =>
-          `<option value="${ch.code}" ${ch.code === currentInvoice.payment_method ? 'selected' : ''}>${ch.label}</option>`
-        ).join('');
       }
 
       if (viewActs) { viewActs.classList.toggle('hidden', enabled); viewActs.classList.toggle('flex', !enabled); }
@@ -487,7 +479,7 @@
             fd.append('client_document', document.getElementById('md-edit-client-doc').value.trim());
             fd.append('client_phone', document.getElementById('md-edit-client-phone').value.trim());
             fd.append('client_address', document.getElementById('md-edit-client-address').value.trim());
-            fd.append('payment_method', document.getElementById('md-edit-payment-method').value);
+            fd.append('payment_method', currentInvoice.payment_method || '');
             fd.append('notes', document.getElementById('md-edit-notes').value.trim());
             fd.append('edit_reason', document.getElementById('md-edit-reason').value.trim());
 
