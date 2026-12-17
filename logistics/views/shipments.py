@@ -66,8 +66,8 @@ def shipment_list_view(request):
 
     # Taquilla-only core cards: Total + Registrados + Por Retirar + Entregados
     taquilla_status_meta = [
-        ('created', 'En Taquilla', 'Registrado en Taquilla', 'receipt_long', '#475569'),
-        ('at_destination_branch', 'Por Retirar', 'Disponible para Retiro en Oficina', 'storefront', '#0D9488'),
+        ('created', 'En Taquilla', 'Registrado en Taquilla', 'receipt_long', 'var(--color-secondary)'),
+        ('at_destination_branch', 'Por Retirar', 'Disponible para Retiro en Oficina', 'storefront', 'var(--color-primary)'),
         ('delivered', 'Entregados', 'Entregado', 'check_circle', 'var(--color-success)'),
     ]
     status_cards = [{

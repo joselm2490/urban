@@ -59,11 +59,11 @@ def route_list_view(request):
         for row in kpi_base.values('status').annotate(c=Count('id'))
     }
     status_meta = [
-        ('planned', 'Planificadas', 'Planificada', 'event_note', '#475569'),
-        ('optimized', 'Optimizadas', 'Optimizada (TSP)', 'route', '#0D9488'),
-        ('in_progress', 'En Recorrido', 'En Recorrido', 'local_shipping', '#D97706'),
+        ('planned', 'Planificadas', 'Planificada', 'event_note', 'var(--color-secondary)'),
+        ('optimized', 'Optimizadas', 'Optimizada (TSP)', 'route', 'var(--color-primary)'),
+        ('in_progress', 'En Recorrido', 'En Recorrido', 'local_shipping', 'var(--color-primary)'),
         ('completed', 'Completadas', 'Completada', 'check_circle', 'var(--color-success)'),
-        ('cancelled', 'Canceladas', 'Cancelada', 'cancel', '#E11D48'),
+        ('cancelled', 'Canceladas', 'Cancelada', 'cancel', 'var(--color-secondary)'),
     ]
     status_cards = [{
         'code': '',
