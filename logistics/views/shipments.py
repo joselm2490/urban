@@ -90,6 +90,8 @@ def shipment_list_view(request):
 
     if status_filter == 'in_transit':
         qs = qs.filter(status__in=['in_transit', 'out_for_delivery'])
+    elif status_filter == 'returned_to_origin':
+        qs = qs.filter(status__in=['returned_to_origin', 'damaged_return'])
     elif status_filter:
         qs = qs.filter(status=status_filter)
     if q:
@@ -115,7 +117,7 @@ def shipment_list_view(request):
         'payment_modality': payment_modality,
         'origin_branch_filter': origin_branch_filter,
         'dest_branch_filter': dest_branch_filter,
-        'status_choices': [(c, l) for c, l in Shipment.STATUS_CHOICES if c != 'out_for_delivery'],
+        'status_choices': [(c, l) for c, l in Shipment.STATUS_CHOICES if c not in ('out_for_delivery', 'damaged_return')],
         'payment_modality_choices': Shipment.PAYMENT_MODALITY_CHOICES,
         'branch_choices': branch_choices,
         'status_cards': status_cards,
@@ -723,7 +725,7 @@ def shipment_detail_view(request, pk):
         'tracking_url': tracking_url,
         'route_coords': route_coords,
         'relay_points_json': relay_points_json,
-        'status_choices': [(c, l) for c, l in Shipment.STATUS_CHOICES if c != 'out_for_delivery'],
+        'status_choices': [(c, l) for c, l in Shipment.STATUS_CHOICES if c not in ('out_for_delivery', 'damaged_return')],
         'active_invoice': active_invoice,
         'invoices': invoices,
         'pieces': pieces,

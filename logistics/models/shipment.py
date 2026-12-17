@@ -20,7 +20,7 @@ class Shipment(TenantScopedModel):
         ('at_destination_branch', 'Por Retirar'),
         ('out_for_delivery', 'En Tránsito'),
         ('delivered', 'Entregado'),
-        ('damaged_return', 'En Devolución'),
+        ('damaged_return', 'Devuelto'),
         ('returned_to_origin', 'Devuelto'),
         ('failed', 'Fallido'),
         ('cancelled', 'Cancelado'),
