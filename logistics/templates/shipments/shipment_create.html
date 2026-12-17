@@ -326,9 +326,16 @@ Tarifas Nacionales por Peso (kg) y Zona • Retiro en Oficina • Prepagado o CO
     <input type="hidden" name="payments_json" id="shipment_payments_json" value="" />
     <input type="hidden" name="payment_note" id="shipment_payment_note" value="" />
 
-    <div id="prepaid-payment-callout" class="rounded-xl bg-emerald-50 border border-emerald-200 px-3.5 py-2.5 text-xs text-emerald-900 flex items-center gap-2">
-      <span class="material-symbols-outlined text-base text-emerald-700">payments</span>
-      <span>Al emitir la guía <strong>Prepagada</strong> se abrirá el modal <strong>Procesar Pago</strong> para registrar método, banco, referencia y abonos.</span>
+    <div id="prepaid-payment-callout" class="rounded-xl border px-3.5 py-3 text-xs space-y-2" style="background:#FAF9F6; border-color:#E2E0D8;">
+      <label class="flex items-start gap-2.5 cursor-pointer select-none">
+        <input type="checkbox" id="id_skip_payment" name="skip_payment" value="1" class="mt-0.5 rounded border-slate-300 cursor-pointer" style="accent-color: var(--color-primary);" />
+        <div>
+          <div class="font-bold text-slate-900">Generar factura sin realizar pago</div>
+          <div id="prepaid-callout-hint" class="text-[11px] text-slate-500 mt-0.5">
+            Si no lo marcas, al emitir la guía <strong>Prepagada</strong> se abrirá el modal <strong>Procesar Pago</strong>.
+          </div>
+        </div>
+      </label>
     </div>
 
     <button
@@ -373,7 +380,8 @@ Tarifas Nacionales por Peso (kg) y Zona • Retiro en Oficina • Prepagado o CO
     }
 
     const modality = document.getElementById('payment_modality_select')?.value || 'prepaid';
-    if (modality === 'cod') {
+    const skipPayment = Boolean(document.getElementById('id_skip_payment')?.checked);
+    if (modality === 'cod' || skipPayment) {
       document.getElementById('shipment_payments_json').value = '';
       form.submit();
       return;
@@ -416,12 +424,23 @@ Tarifas Nacionales por Peso (kg) y Zona • Retiro en Oficina • Prepagado o CO
   document.addEventListener('DOMContentLoaded', () => {
     const modSelect = document.getElementById('payment_modality_select');
     const callout = document.getElementById('prepaid-payment-callout');
+    const skipCb = document.getElementById('id_skip_payment');
+    const calloutHint = document.getElementById('prepaid-callout-hint');
     if (modSelect && callout) {
       const syncCallout = () => {
-        callout.classList.toggle('hidden', modSelect.value === 'cod');
+        const isCod = modSelect.value === 'cod';
+        callout.classList.toggle('hidden', isCod);
+        if (isCod && skipCb) skipCb.checked = false;
       };
       modSelect.addEventListener('change', syncCallout);
       syncCallout();
+    }
+    if (skipCb && calloutHint) {
+      skipCb.addEventListener('change', () => {
+        calloutHint.innerHTML = skipCb.checked
+          ? 'La factura se emitirá en estado <strong>Pendiente</strong> para cobrarla más adelante desde Facturas.'
+          : 'Si no lo marcas, al emitir la guía <strong>Prepagada</strong> se abrirá el modal <strong>Procesar Pago</strong>.';
+      });
     }
   });
 </script>

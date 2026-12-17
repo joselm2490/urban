@@ -348,8 +348,9 @@ def shipment_create_view(request):
 
                 raw_payments_json = (request.POST.get('payments_json') or '').strip()
                 payment_note = (request.POST.get('payment_note') or '').strip()
+                skip_payment = request.POST.get('skip_payment') == '1'
                 payments_data = []
-                if raw_payments_json:
+                if raw_payments_json and not skip_payment:
                     try:
                         payments_data = json.loads(raw_payments_json)
                     except (ValueError, UnicodeDecodeError) as exc:
@@ -360,7 +361,7 @@ def shipment_create_view(request):
                     quote=quote,
                     user=request.user,
                     payment_method=payment_method,
-                    force_draft=bool(payments_data),
+                    force_draft=bool(payments_data or skip_payment),
                 )
                 if payments_data:
                     invoice = process_invoice_payments(
