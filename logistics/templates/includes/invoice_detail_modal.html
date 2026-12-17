@@ -1,0 +1,399 @@
+<!-- Rich Invoice Detail Modal (Inspired by Detalle de Recibo) -->
+<div id="view-invoice-modal" class="hidden fixed inset-0 z-50 items-center justify-center bg-slate-900/60 backdrop-blur-sm p-3 sm:p-4">
+  <div id="view-invoice-modal-content" class="bg-white rounded-2xl shadow-2xl border w-full max-w-4xl max-h-[90vh] flex flex-col mx-auto overflow-hidden" style="border-color:#E2E0D8;">
+    <!-- Header -->
+    <div class="px-4 sm:px-6 py-4 border-b flex flex-col md:flex-row justify-between items-start md:items-center gap-3 shrink-0" style="background:#FAF9F6; border-color:#EAE8E0;">
+      <div class="flex items-center justify-between w-full md:w-auto shrink-0">
+        <h3 class="font-display font-bold flex items-center gap-2 text-base sm:text-lg whitespace-nowrap" style="color:var(--color-secondary);">
+          <span class="material-symbols-outlined" style="color:var(--color-primary);">receipt_long</span>
+          <span>Detalle de Factura</span>
+        </h3>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-end gap-2 w-full md:w-auto">
+        <a id="md-btn-edit" href="#" class="hidden px-3 py-1.5 bg-white border rounded-xl font-bold hover:bg-slate-100 transition-all items-center gap-1.5 text-xs whitespace-nowrap shrink-0" style="border-color:#D8D5CB; color:var(--color-secondary);">
+          <span class="material-symbols-outlined text-[17px]">edit</span>
+          <span>Editar</span>
+        </a>
+
+        <button id="md-btn-pay" type="button" class="hidden px-3.5 py-1.5 text-white rounded-xl font-bold hover:opacity-95 transition-all shadow-xs items-center gap-1.5 text-xs whitespace-nowrap shrink-0 cursor-pointer" style="background:var(--color-primary);">
+          <span class="material-symbols-outlined text-[17px]">account_balance_wallet</span>
+          <span>Registrar Pago</span>
+        </button>
+
+        <!-- 3-dot Menu -->
+        <div id="md-actions-menu-container" class="hidden relative inline-block text-left">
+          <button id="md-btn-actions-toggle" type="button" class="w-9 h-9 rounded-xl font-bold bg-white hover:bg-slate-100 text-slate-700 transition-all flex items-center justify-center border shadow-xs cursor-pointer" style="border-color:#E2E0D8;" title="Más opciones">
+            <span class="material-symbols-outlined text-[20px]">more_vert</span>
+          </button>
+          <div id="md-actions-dropdown" style="min-width:190px; width:max-content;" class="hidden absolute right-0 mt-2 rounded-2xl bg-white shadow-2xl border p-2 z-[70] flex-col gap-1" style="border-color:#E2E0D8;">
+            <button id="md-btn-cancel" type="button" class="w-full text-left px-3.5 py-2 text-xs font-bold text-rose-700 hover:bg-rose-50 rounded-xl flex items-center gap-2 transition-colors whitespace-nowrap cursor-pointer">
+              <span class="material-symbols-outlined text-lg shrink-0">cancel</span>
+              <span>Anular Factura</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Loading State -->
+    <div id="md-invoice-loading" class="p-12 flex flex-col items-center justify-center min-h-[260px]">
+      <span class="material-symbols-outlined animate-spin text-4xl mb-3" style="color:var(--color-primary);">sync</span>
+      <p class="text-xs font-medium text-slate-500">Cargando detalles de factura...</p>
+    </div>
+
+    <!-- Content State -->
+    <div id="md-invoice-body" class="hidden flex-col max-h-[70vh] overflow-y-auto">
+      <!-- Top Client + Correlative -->
+      <div class="p-5 sm:p-6 grid grid-cols-1 sm:grid-cols-2 gap-4 bg-white">
+        <div class="space-y-1">
+          <p class="font-mono text-[11px] text-slate-400 font-bold uppercase tracking-wider">Titular / Remitente</p>
+          <p class="font-display font-bold text-base text-slate-900" id="md-client-name">—</p>
+          <p class="text-xs text-slate-600 font-mono" id="md-client-doc">—</p>
+          <p class="text-xs text-slate-500" id="md-client-phone">—</p>
+          <p class="text-xs text-slate-500 break-words" id="md-client-address">—</p>
+        </div>
+        <div class="space-y-1 sm:text-right">
+          <p class="font-mono text-[11px] text-slate-400 font-bold uppercase tracking-wider">Correlativo</p>
+          <p class="font-mono font-black text-base" style="color:var(--color-primary);" id="md-invoice-number">—</p>
+          <p class="text-xs text-slate-600 font-mono">Control: <strong id="md-control-number">—</strong></p>
+          <p class="text-xs text-slate-500">Fecha emisión: <span id="md-create-date" class="font-mono">—</span></p>
+          <p class="text-xs text-slate-500">Guía: <a id="md-tracking-link" href="#" class="font-mono font-bold hover:underline" style="color:var(--color-secondary);">—</a></p>
+        </div>
+      </div>
+
+      <!-- 4-Card Metadata Grid -->
+      <div class="px-5 sm:px-6 pb-5 grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div class="p-3.5 rounded-xl border" style="background:#FAF9F6; border-color:#EAE8E0;">
+          <p class="font-mono text-[10px] text-slate-400 font-bold uppercase tracking-wider mb-1">Sucursal / Origen</p>
+          <p class="font-bold text-xs sm:text-sm text-slate-900" id="md-branch">—</p>
+        </div>
+        <div class="p-3.5 rounded-xl border" style="background:#FAF9F6; border-color:#EAE8E0;">
+          <p class="font-mono text-[10px] text-slate-400 font-bold uppercase tracking-wider mb-1">Operador</p>
+          <p class="font-bold text-xs sm:text-sm text-slate-900" id="md-operator">—</p>
+        </div>
+        <div class="p-3.5 rounded-xl border" style="background:#FAF9F6; border-color:#EAE8E0;">
+          <p class="font-mono text-[10px] text-slate-400 font-bold uppercase tracking-wider mb-1">Tasa de Cambio</p>
+          <span class="inline-flex px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold bg-white border text-slate-800" style="border-color:#E2E0D8;" id="md-exchange-rate">—</span>
+        </div>
+        <div class="p-3.5 rounded-xl border" style="background:#FAF9F6; border-color:#EAE8E0;">
+          <p class="font-mono text-[10px] text-slate-400 font-bold uppercase tracking-wider mb-1">Estatus</p>
+          <div id="md-status-badge"></div>
+        </div>
+      </div>
+
+      <!-- Detalle de Conceptos Cobrados -->
+      <div class="px-5 sm:px-6 py-4 border-t" style="border-color:#EAE8E0;">
+        <h4 class="font-display font-bold text-sm text-slate-900 mb-3">Detalle de conceptos cobrados</h4>
+        <div class="rounded-xl border overflow-hidden" style="border-color:#E2E0D8;">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs sm:text-sm">
+              <thead class="bg-slate-900 text-white text-[11px] font-mono uppercase">
+                <tr>
+                  <th class="px-4 py-2.5">Concepto Fiscal</th>
+                  <th class="px-4 py-2.5 text-right">Monto (USD $)</th>
+                  <th class="px-4 py-2.5 text-right">Monto (Bs.)</th>
+                </tr>
+              </thead>
+              <tbody id="md-lines-tbody" class="divide-y divide-slate-100 bg-white"></tbody>
+              <tfoot>
+                <tr class="text-white font-bold text-sm" style="background:var(--color-primary);">
+                  <td class="px-4 py-3">
+                    <div>TOTAL FACTURADO</div>
+                    <div class="text-[10px] font-normal text-white/85">Subtotal + Impuestos y Tasas</div>
+                  </td>
+                  <td class="px-4 py-3 text-right font-mono" id="md-total-usd">—</td>
+                  <td class="px-4 py-3 text-right font-mono" id="md-total-bs">—</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Detalle de Pagos Asociados -->
+      <div class="px-5 sm:px-6 py-4 border-t" style="border-color:#EAE8E0;">
+        <h4 class="font-display font-bold text-xs uppercase tracking-wider text-slate-700 mb-3">Detalle de Pagos Asociados</h4>
+        <div class="rounded-xl border overflow-x-auto" style="border-color:#E2E0D8;">
+          <table class="w-full text-left text-xs min-w-[540px]">
+            <thead class="font-mono text-[10px] uppercase text-slate-500 border-b" style="background:#FAF9F6; border-color:#EAE8E0;">
+              <tr>
+                <th class="px-4 py-2.5">Fecha</th>
+                <th class="px-4 py-2.5">Método</th>
+                <th class="px-4 py-2.5">Banco / Ref</th>
+                <th class="px-4 py-2.5 text-right">Abono (Bs.)</th>
+              </tr>
+            </thead>
+            <tbody id="md-payments-tbody" class="divide-y divide-slate-100 bg-white"></tbody>
+            <tfoot class="font-bold border-t text-xs" style="background:#FAF9F6; border-color:#EAE8E0;">
+              <tr>
+                <td colspan="3" class="px-4 py-2 text-right text-slate-500">TOTAL ABONADO:</td>
+                <td class="px-4 py-2 text-right font-mono" style="color:var(--color-success);" id="md-paid-total-bs">—</td>
+              </tr>
+              <tr>
+                <td colspan="3" class="px-4 py-2 text-right text-slate-500">MONTO ADEUDADO:</td>
+                <td class="px-4 py-2 text-right font-mono text-rose-700" id="md-remaining-bs">—</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </div>
+
+      <!-- Historial de Cambios -->
+      <div class="px-5 sm:px-6 pb-5 pt-2">
+        <div class="p-4 rounded-xl border" style="background:#FAF9F6; border-color:#EAE8E0;">
+          <p class="font-mono text-[10px] text-slate-500 font-bold uppercase tracking-wider mb-2 flex items-center gap-1.5">
+            <span class="material-symbols-outlined text-sm">history</span>
+            <span>Bitácora</span>
+          </p>
+          <div id="md-audit-list" class="space-y-1.5 text-xs text-slate-700"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Footer -->
+    <div class="px-4 sm:px-6 py-3.5 border-t flex flex-wrap items-center justify-between gap-2 shrink-0" style="background:#FAF9F6; border-color:#EAE8E0;">
+      <div class="flex items-center gap-2">
+        <a id="md-btn-pdf" href="#" target="_blank" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-white font-semibold text-xs shadow-xs hover:opacity-90 transition" style="background:var(--color-secondary);">
+          <span class="material-symbols-outlined text-base">picture_as_pdf</span>
+          <span>Exportar PDF</span>
+        </a>
+        <a id="md-btn-full-page" href="#" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border bg-white hover:bg-slate-100 text-slate-700 font-semibold text-xs transition" style="border-color:#E2E0D8;">
+          <span class="material-symbols-outlined text-base">open_in_new</span>
+          <span>Vista Completa</span>
+        </a>
+      </div>
+      <button type="button" onclick="closeInvoiceDetailModal()" class="px-5 py-2 rounded-xl text-white font-bold text-xs shadow-xs hover:opacity-95 transition cursor-pointer" style="background:var(--color-primary);">
+        Cerrar
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Cancel Invoice Modal (from Detail Modal) -->
+<div id="md-cancel-invoice-modal" class="hidden fixed inset-0 z-[60] items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+  <form id="md-cancel-invoice-form" method="post" action="" class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+    {% csrf_token %}
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-xl bg-rose-50 border border-rose-200 text-rose-600 flex items-center justify-center shrink-0">
+        <span class="material-symbols-outlined text-xl">cancel</span>
+      </div>
+      <div>
+        <h3 class="text-base font-bold text-slate-900">Anular Factura <span id="md-cancel-inv-number" class="font-mono"></span></h3>
+        <p class="text-xs text-slate-500">Las facturas no se eliminan; queda registro fiscal inmutable.</p>
+      </div>
+    </div>
+    <div>
+      <label class="block font-mono text-[10px] font-bold uppercase text-slate-500 mb-1">Motivo obligatorio *</label>
+      <textarea name="cancellation_reason" rows="3" required placeholder="Indica el motivo de la anulación..." class="!rounded-xl text-xs w-full"></textarea>
+    </div>
+    <div class="flex items-center justify-end gap-2">
+      <button type="button" onclick="closeCancelFromDetailModal()" class="px-4 py-2 rounded-xl border text-xs font-semibold text-slate-700 bg-[#FAF9F6] hover:bg-slate-100 cursor-pointer" style="border-color:#E2E0D8;">Volver</button>
+      <button type="submit" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow cursor-pointer">Confirmar Anulación</button>
+    </div>
+  </form>
+</div>
+
+<script>
+  (function () {
+    const modal = document.getElementById('view-invoice-modal');
+    const loadingEl = document.getElementById('md-invoice-loading');
+    const bodyEl = document.getElementById('md-invoice-body');
+    const dropdown = document.getElementById('md-actions-dropdown');
+    const menuToggle = document.getElementById('md-btn-actions-toggle');
+
+    function fmtUsd(val, sym) {
+      return `${sym || '$'}${(Number(val) || 0).toFixed(2)}`;
+    }
+    function fmtBs(val) {
+      if (window.UrbanUI && UrbanUI.formatBs) return UrbanUI.formatBs(val);
+      return `Bs. ${(Number(val) || 0).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    }
+
+    if (menuToggle && dropdown) {
+      menuToggle.addEventListener('click', (e) => {
+        e.stopPropagation();
+        dropdown.classList.toggle('hidden');
+        dropdown.classList.toggle('flex');
+      });
+      document.addEventListener('click', () => {
+        dropdown.classList.add('hidden');
+        dropdown.classList.remove('flex');
+      });
+    }
+
+    window.closeInvoiceDetailModal = function () {
+      if (!modal) return;
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    };
+
+    window.closeCancelFromDetailModal = function () {
+      const cm = document.getElementById('md-cancel-invoice-modal');
+      if (cm) {
+        cm.classList.add('hidden');
+        cm.classList.remove('flex');
+      }
+    };
+
+    window.openInvoiceDetailModal = async function (invoiceId) {
+      if (!modal) return;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      loadingEl.classList.remove('hidden');
+      bodyEl.classList.add('hidden');
+      bodyEl.classList.remove('flex');
+
+      try {
+        const res = await fetch(`/api/invoices/${invoiceId}/detail/`);
+        const data = await res.json();
+        if (!data.success || !data.invoice) {
+          throw new Error(data.error || 'No se pudo cargar la factura.');
+        }
+        const inv = data.invoice;
+        const sym = inv.currency_symbol || '$';
+
+        document.getElementById('md-client-name').textContent = inv.client_name;
+        document.getElementById('md-client-doc').textContent = inv.client_document;
+        document.getElementById('md-client-phone').textContent = inv.client_phone !== '—' ? `Tel: ${inv.client_phone}` : '';
+        document.getElementById('md-client-address').textContent = inv.client_address !== '—' ? `Dirección: ${inv.client_address}` : '';
+
+        document.getElementById('md-invoice-number').textContent = inv.invoice_number;
+        document.getElementById('md-control-number').textContent = inv.control_number;
+        document.getElementById('md-create-date').textContent = inv.create_date;
+        const trkLink = document.getElementById('md-tracking-link');
+        trkLink.textContent = inv.shipment.tracking_code;
+        trkLink.href = inv.shipment_url;
+
+        document.getElementById('md-branch').textContent = inv.branch_code ? `${inv.branch_name} (${inv.branch_code})` : inv.branch_name;
+        document.getElementById('md-operator').textContent = inv.operator_name;
+        document.getElementById('md-exchange-rate').textContent = `${fmtBs(inv.exchange_rate)} / $`;
+
+        const badgeEl = document.getElementById('md-status-badge');
+        if (inv.state === 'paid') {
+          badgeEl.innerHTML = `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold uppercase"><span class="w-1.5 h-1.5 rounded-full bg-emerald-600 mr-1.5"></span>${inv.state_display}</span>`;
+        } else if (inv.state === 'draft') {
+          badgeEl.innerHTML = `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold uppercase"><span class="w-1.5 h-1.5 rounded-full bg-amber-600 mr-1.5"></span>${inv.state_display}</span>`;
+        } else {
+          badgeEl.innerHTML = `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800 text-[10px] font-bold uppercase"><span class="w-1.5 h-1.5 rounded-full bg-rose-600 mr-1.5"></span>${inv.state_display}</span>`;
+        }
+
+        // Concepts breakdown
+        const linesTbody = document.getElementById('md-lines-tbody');
+        let rowsHtml = `
+          <tr style="background:#FAF9F6;"><td colspan="3" class="px-4 py-1.5 font-mono text-[10px] font-bold uppercase tracking-wider text-slate-500">1. Cargos del Servicio</td></tr>
+          <tr>
+            <td class="px-4 py-2.5"><div class="font-medium text-slate-900">Flete Nacional por Peso (${inv.weight_kg.toFixed(2)} kg)</div><div class="text-[11px] text-slate-500">${inv.zone_label} • ${inv.shipment.description}</div></td>
+            <td class="px-4 py-2.5 text-right font-mono">${fmtUsd(inv.freight_usd, sym)}</td>
+            <td class="px-4 py-2.5 text-right font-mono">${fmtBs(inv.freight_bs)}</td>
+          </tr>
+        `;
+        if (inv.insurance_usd > 0) {
+          rowsHtml += `
+            <tr>
+              <td class="px-4 py-2.5"><div class="font-medium text-slate-900">Protección de Encomienda (2%)</div><div class="text-[11px] text-slate-500">Valor declarado: ${fmtUsd(inv.shipment.declared_value, sym)}</div></td>
+              <td class="px-4 py-2.5 text-right font-mono">${fmtUsd(inv.insurance_usd, sym)}</td>
+              <td class="px-4 py-2.5 text-right font-mono">${fmtBs(inv.insurance_bs)}</td>
+            </tr>
+          `;
+        }
+        rowsHtml += `
+          <tr class="border-y-2" style="background:#F6F5F0; border-color:#D8D5CB;">
+            <td class="px-4 py-2"><div class="font-bold text-slate-900">Subtotal / Base Imponible</div><div class="text-[11px] text-slate-500">Suma de cargos del servicio</div></td>
+            <td class="px-4 py-2 text-right font-mono font-bold text-slate-900">${fmtUsd(inv.subtotal_usd, sym)}</td>
+            <td class="px-4 py-2 text-right font-mono font-bold text-slate-900">${fmtBs(inv.subtotal_bs)}</td>
+          </tr>
+          <tr style="background:#FAF9F6;"><td colspan="3" class="px-4 py-1.5 font-mono text-[10px] font-bold uppercase tracking-wider text-slate-500">2. Impuestos y Tasas de Ley (se suman al Subtotal)</td></tr>
+          <tr>
+            <td class="px-4 py-2"><div class="font-medium text-slate-800">IVA (${inv.iva_rate_pct.toFixed(0)}%)</div><div class="text-[11px] text-slate-500">${inv.iva_rate_pct.toFixed(0)}% sobre Base Imponible</div></td>
+            <td class="px-4 py-2 text-right font-mono">+ ${fmtUsd(inv.iva_usd, sym)}</td>
+            <td class="px-4 py-2 text-right font-mono">+ ${fmtBs(inv.iva_bs)}</td>
+          </tr>
+          <tr>
+            <td class="px-4 py-2"><div class="font-medium text-slate-800">Franqueo Postal Obligatorio ${inv.postal_stamp_usd > 0 ? `(${inv.postal_stamp_rate_pct.toFixed(0)}%)` : '(Exento ≥ 30 kg)'}</div></td>
+            <td class="px-4 py-2 text-right font-mono">+ ${fmtUsd(inv.postal_stamp_usd, sym)}</td>
+            <td class="px-4 py-2 text-right font-mono">+ ${fmtBs(inv.postal_stamp_bs)}</td>
+          </tr>
+        `;
+        if (inv.igtf_usd > 0 || inv.payment_method === 'usd_cash') {
+          rowsHtml += `
+            <tr class="bg-amber-50/70">
+              <td class="px-4 py-2 font-medium text-amber-900">IGTF (3% — Pago en Divisas en Efectivo)</td>
+              <td class="px-4 py-2 text-right font-mono text-amber-900">+ ${fmtUsd(inv.igtf_usd, sym)}</td>
+              <td class="px-4 py-2 text-right font-mono text-amber-900">+ ${fmtBs(inv.igtf_bs)}</td>
+            </tr>
+          `;
+        }
+        linesTbody.innerHTML = rowsHtml;
+
+        document.getElementById('md-total-usd').textContent = fmtUsd(inv.total_usd, sym);
+        document.getElementById('md-total-bs').textContent = fmtBs(inv.total_bs);
+
+        // Payments
+        const payTbody = document.getElementById('md-payments-tbody');
+        if (inv.payments.length > 0) {
+          payTbody.innerHTML = inv.payments.map(p => `
+            <tr>
+              <td class="px-4 py-2 text-slate-700 font-mono whitespace-nowrap">${p.date}</td>
+              <td class="px-4 py-2 font-bold text-slate-900">${p.method}</td>
+              <td class="px-4 py-2 text-slate-600">${p.bank_name} • Ref: <span class="font-mono">${p.reference}</span></td>
+              <td class="px-4 py-2 text-right font-mono font-bold text-slate-900 whitespace-nowrap">${fmtBs(p.amount_bs)}</td>
+            </tr>
+          `).join('');
+        } else {
+          payTbody.innerHTML = `<tr><td colspan="4" class="px-4 py-4 text-center text-slate-400">${inv.state === 'paid' ? `Cancelada mediante ${inv.payment_method_display}` : 'Sin abonos registrados'}</td></tr>`;
+        }
+        document.getElementById('md-paid-total-bs').textContent = fmtBs(inv.paid_total_bs);
+        document.getElementById('md-remaining-bs').textContent = fmtBs(inv.remaining_bs);
+
+        // Audit logs
+        const auditEl = document.getElementById('md-audit-list');
+        if (inv.audit_logs.length > 0) {
+          auditEl.innerHTML = inv.audit_logs.map(lg => `
+            <div class="flex flex-wrap items-center justify-between gap-2 py-1 border-b border-slate-200/60 last:border-b-0">
+              <div><strong class="text-slate-900">${lg.action}</strong> <span class="text-slate-500">por ${lg.actor_name}</span>${lg.reason ? ` — <span class="italic text-slate-600">${lg.reason}</span>` : ''}</div>
+              <span class="font-mono text-[10px] text-slate-400">${lg.timestamp}</span>
+            </div>
+          `).join('');
+        } else {
+          auditEl.innerHTML = '<div class="text-slate-400">Sin eventos registrados.</div>';
+        }
+
+        // Actions & Links
+        const btnEdit = document.getElementById('md-btn-edit');
+        btnEdit.href = inv.edit_url;
+        btnEdit.classList.toggle('hidden', !inv.can_edit);
+        btnEdit.classList.toggle('inline-flex', inv.can_edit);
+
+        const btnPay = document.getElementById('md-btn-pay');
+        btnPay.classList.toggle('hidden', !inv.can_pay);
+        btnPay.classList.toggle('inline-flex', inv.can_pay);
+        btnPay.onclick = () => {
+          closeInvoiceDetailModal();
+          if (window.openSinglePaymentModal) openSinglePaymentModal(inv.id);
+        };
+
+        const menuCont = document.getElementById('md-actions-menu-container');
+        menuCont.classList.toggle('hidden', !inv.can_cancel);
+        const btnCancel = document.getElementById('md-btn-cancel');
+        btnCancel.onclick = () => {
+          if (dropdown) { dropdown.classList.add('hidden'); dropdown.classList.remove('flex'); }
+          document.getElementById('md-cancel-inv-number').textContent = inv.invoice_number;
+          document.getElementById('md-cancel-invoice-form').action = inv.cancel_url;
+          const cm = document.getElementById('md-cancel-invoice-modal');
+          cm.classList.remove('hidden');
+          cm.classList.add('flex');
+        };
+
+        document.getElementById('md-btn-pdf').href = inv.pdf_url;
+        document.getElementById('md-btn-full-page').href = inv.detail_url;
+
+        loadingEl.classList.add('hidden');
+        bodyEl.classList.remove('hidden');
+        bodyEl.classList.add('flex');
+      } catch (err) {
+        loadingEl.innerHTML = `<p class="text-xs font-bold text-rose-600">${err.message || 'Error al cargar la factura.'}</p>`;
+      }
+    };
+  })();
+</script>

@@ -53,6 +53,7 @@ from .invoices import (
     api_invoice_payment_info_view,
     api_check_payment_reference_view,
     api_process_invoice_payment_view,
+    api_invoice_detail_json,
 )
 from .routes import (
     route_list_view,
@@ -103,7 +104,7 @@ __all__ = [
     'shipment_list_view', 'shipment_create_view', 'shipment_edit_view', 'shipment_detail_view', 'shipment_label_pdf_view',
     'api_quote_shipment', 'api_update_shipment_status', 'api_scan_shipment_piece_view',
     'invoice_list_view', 'invoice_detail_view', 'invoice_edit_view', 'invoice_pdf_view',
-    'invoice_cancel_view', 'invoice_pay_view', 'invoice_reissue_view',
+    'invoice_cancel_view', 'invoice_pay_view', 'invoice_reissue_view', 'api_invoice_detail_json',
     'route_list_view', 'route_create_view', 'route_detail_view', 'api_optimize_route_tsp', 'api_start_route', 'api_cancel_route',
     'driver_dashboard_view', 'driver_report_arrival_view',
     'driver_confirm_manifest_view', 'driver_arrive_manifest_view',

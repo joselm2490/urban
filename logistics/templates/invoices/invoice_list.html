@@ -260,9 +260,9 @@
                 <span class="material-symbols-outlined text-sm">payments</span>Cobrar
               </button>
               {% endif %}
-              <a href="{% url 'logistics:invoice_detail' inv.pk %}" title="Ver detalle" class="inline-flex items-center justify-center p-1.5 rounded-lg border bg-white hover:bg-slate-100 text-slate-700 transition" style="border-color:#E2E0D8;">
+              <button type="button" onclick="openInvoiceDetailModal({{ inv.pk }})" title="Ver detalle" aria-label="Ver detalle" class="inline-flex items-center justify-center p-1.5 rounded-lg border bg-white hover:bg-slate-100 text-slate-700 transition cursor-pointer" style="border-color:#E2E0D8;">
                 <span class="material-symbols-outlined text-base">visibility</span>
-              </a>
+              </button>
               <a href="{% url 'logistics:invoice_pdf' inv.pk %}" target="_blank" title="Descargar PDF" class="inline-flex items-center justify-center p-1.5 rounded-lg border bg-white hover:bg-slate-100 text-slate-700 transition" style="border-color:#E2E0D8;">
                 <span class="material-symbols-outlined text-base">picture_as_pdf</span>
               </a>
@@ -278,6 +278,7 @@
 </form>
 
 {% include "includes/single_payment_modal.html" %}
+{% include "includes/invoice_detail_modal.html" %}
 <script>
   (function () {
     const btn = document.getElementById('btn-toggle-inv-filters');
