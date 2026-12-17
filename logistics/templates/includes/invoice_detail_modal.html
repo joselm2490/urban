@@ -27,7 +27,7 @@
             <span class="material-symbols-outlined text-[20px]">more_vert</span>
           </button>
           <div id="md-actions-dropdown" style="min-width:190px; width:max-content;" class="hidden absolute right-0 mt-2 rounded-2xl bg-white shadow-2xl border p-2 z-[70] flex-col gap-1" style="border-color:#E2E0D8;">
-            <button id="md-btn-cancel" type="button" class="w-full text-left px-3.5 py-2 text-xs font-bold text-rose-700 hover:bg-rose-50 rounded-xl flex items-center gap-2 transition-colors whitespace-nowrap cursor-pointer">
+            <button id="md-btn-cancel" type="button" class="w-full text-left px-3.5 py-2 text-xs font-bold hover:bg-slate-50 rounded-xl flex items-center gap-2 transition-colors whitespace-nowrap cursor-pointer" style="color:var(--color-primary);">
               <span class="material-symbols-outlined text-lg shrink-0">cancel</span>
               <span>Anular Factura</span>
             </button>
@@ -175,7 +175,7 @@
   <form id="md-cancel-invoice-form" method="post" action="" class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
     {% csrf_token %}
     <div class="flex items-center gap-3">
-      <div class="w-10 h-10 rounded-xl bg-rose-50 border border-rose-200 text-rose-600 flex items-center justify-center shrink-0">
+      <div class="w-10 h-10 rounded-xl border flex items-center justify-center shrink-0" style="background:color-mix(in srgb, var(--color-primary) 10%, white); border-color:color-mix(in srgb, var(--color-primary) 30%, white); color:var(--color-primary);">
         <span class="material-symbols-outlined text-xl">cancel</span>
       </div>
       <div>
@@ -189,7 +189,7 @@
     </div>
     <div class="flex items-center justify-end gap-2">
       <button type="button" onclick="closeCancelFromDetailModal()" class="px-4 py-2 rounded-xl border text-xs font-semibold text-slate-700 bg-[#FAF9F6] hover:bg-slate-100 cursor-pointer" style="border-color:#E2E0D8;">Volver</button>
-      <button type="submit" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow cursor-pointer">Confirmar Anulación</button>
+      <button type="submit" class="px-4 py-2 rounded-xl text-white text-xs font-bold shadow hover:opacity-95 transition cursor-pointer" style="background:var(--color-primary);">Confirmar Anulación</button>
     </div>
   </form>
 </div>

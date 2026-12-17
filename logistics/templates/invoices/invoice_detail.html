@@ -321,7 +321,7 @@
 <div id="annul-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
   <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 border border-slate-200">
     <div class="flex items-center gap-3 mb-3">
-      <div class="w-10 h-10 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center">
+      <div class="w-10 h-10 rounded-full border flex items-center justify-center" style="background:color-mix(in srgb, var(--color-primary) 10%, white); border-color:color-mix(in srgb, var(--color-primary) 30%, white); color:var(--color-primary);">
         <span class="material-symbols-outlined">block</span>
       </div>
       <div>
@@ -337,7 +337,7 @@
       </div>
       <div class="flex items-center justify-end gap-2 pt-2">
         <button type="button" onclick="document.getElementById('annul-modal').classList.add('hidden')" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-50">Cancelar</button>
-        <button type="submit" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow">Confirmar Anulación</button>
+        <button type="submit" class="px-4 py-2 rounded-xl text-white text-xs font-bold shadow hover:opacity-95 transition cursor-pointer" style="background:var(--color-primary);">Confirmar Anulación</button>
       </div>
     </form>
   </div>

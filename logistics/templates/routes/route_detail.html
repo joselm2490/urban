@@ -17,7 +17,7 @@
     Despachar Ruta
   </button>
   {% if request.user|has_functionality:'optimize_routes' %}
-  <button type="button" id="btn-cancel-route" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold shadow transition cursor-pointer">
+  <button type="button" id="btn-cancel-route" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-white text-sm font-semibold shadow hover:opacity-95 transition cursor-pointer" style="background:var(--color-primary);">
     <span class="material-symbols-outlined text-lg">cancel</span>
     Cancelar Ruta
   </button>
@@ -102,7 +102,7 @@
 <div id="cancel-route-modal" class="hidden fixed inset-0 z-50 items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
   <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-elevation-3 space-y-4">
     <div class="flex items-center gap-3">
-      <div class="w-10 h-10 rounded-xl bg-rose-50 border border-rose-200 text-rose-600 flex items-center justify-center shrink-0">
+      <div class="w-10 h-10 rounded-xl border flex items-center justify-center shrink-0" style="background:color-mix(in srgb, var(--color-primary) 10%, white); border-color:color-mix(in srgb, var(--color-primary) 30%, white); color:var(--color-primary);">
         <span class="material-symbols-outlined text-xl">cancel</span>
       </div>
       <div>
@@ -114,7 +114,7 @@
       <button type="button" id="btn-cancel-route-dismiss" class="px-4 py-2 rounded-xl border text-xs font-semibold text-slate-700 bg-[#FAF9F6] hover:bg-slate-100 transition cursor-pointer" style="border-color:#E2E0D8;">
         Volver
       </button>
-      <button type="button" id="btn-cancel-route-confirm" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow transition cursor-pointer">
+      <button type="button" id="btn-cancel-route-confirm" class="px-4 py-2 rounded-xl text-white text-xs font-bold shadow hover:opacity-95 transition cursor-pointer" style="background:var(--color-primary);">
         Confirmar Cancelación
       </button>
     </div>
