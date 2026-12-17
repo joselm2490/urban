@@ -13,73 +13,210 @@
 {% endblock %}
 
 {% block content %}
-<form method="get" class="card-elevation p-4 mb-5 flex flex-wrap items-center gap-3">
-  <input type="text" name="q" value="{{ q }}" placeholder="Buscar por código de ruta (ej. RUT-EXP-0001), nombre, conductor, vehículo o sucursal..." class="flex-1 min-w-[240px]" />
-  <select name="status" class="w-52">
-    <option value="">Todos los estados</option>
-    {% for code, label in status_choices %}
-    <option value="{{ code }}" {% if status_filter == code %}selected{% endif %}>{{ label }}</option>
+<form method="get" id="route-filter-form" class="space-y-4">
+  <!-- 1. Unified Responsive Filter Card -->
+  <div class="bg-white rounded-2xl border shadow-xs p-4 sm:p-5" style="border-color:#E2E0D8;">
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b" style="border-color:#EAE8E0;">
+      <div class="flex items-center gap-2">
+        <span class="material-symbols-outlined text-lg" style="color:var(--color-primary);">tune</span>
+        <h2 class="font-mono text-xs font-bold uppercase tracking-wider" style="color:var(--color-secondary);">Filtros de Rutas</h2>
+        {% if date_from or date_to or origin_branch_filter or driver_filter or tsp_filter or status_filter or q %}
+        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold text-white" style="background:var(--color-primary);">Activos</span>
+        {% endif %}
+      </div>
+      <div class="flex items-center gap-2">
+        {% if date_from or date_to or origin_branch_filter or driver_filter or tsp_filter or status_filter or q %}
+        <a href="{% url 'logistics:route_list' %}" class="text-xs font-bold hover:underline flex items-center gap-1" style="color:var(--color-primary);">
+          <span class="material-symbols-outlined text-sm">close</span>Limpiar
+        </a>
+        {% endif %}
+        <button type="button" id="btn-toggle-route-filters" class="sm:hidden inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-xs font-bold text-slate-700 bg-[#FAF9F6]" style="border-color:#E2E0D8;">
+          <span class="material-symbols-outlined text-sm">expand_more</span>
+          <span>Opciones</span>
+        </button>
+      </div>
+    </div>
+
+    <div id="route-filters-body" class="hidden sm:flex sm:flex-col pt-3.5 gap-3">
+      <!-- Row 1: Rango de Fechas + Botones de Acción -->
+      <div class="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:flex lg:items-end gap-3">
+          <div class="lg:w-44">
+            <label for="id_route_date_from" class="block font-mono text-[10px] font-bold uppercase text-slate-500 mb-1">Desde</label>
+            <input type="date" id="id_route_date_from" name="date_from" value="{{ date_from }}" class="!rounded-xl !py-2 !bg-[#FAF9F6] text-xs" />
+          </div>
+          <div class="lg:w-44">
+            <label for="id_route_date_to" class="block font-mono text-[10px] font-bold uppercase text-slate-500 mb-1">Hasta</label>
+            <input type="date" id="id_route_date_to" name="date_to" value="{{ date_to }}" class="!rounded-xl !py-2 !bg-[#FAF9F6] text-xs" />
+          </div>
+        </div>
+
+        <div class="order-last lg:order-none flex flex-col-reverse sm:flex-row sm:items-center gap-2 shrink-0">
+          <a href="{% url 'logistics:route_list' %}" class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl border text-xs font-semibold text-slate-700 bg-[#FAF9F6] hover:bg-slate-100 transition" style="border-color:#E2E0D8;">
+            <span class="material-symbols-outlined text-base text-slate-500">restart_alt</span>
+            Restablecer
+          </a>
+          <button type="submit" class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-5 py-2 rounded-xl text-white text-xs font-bold shadow-xs transition hover:opacity-95 cursor-pointer" style="background:var(--color-primary);">
+            <span class="material-symbols-outlined text-base">filter_alt</span>
+            Aplicar Filtros
+          </button>
+        </div>
+      </div>
+
+      <!-- Row 2: Selectores a ancho completo -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <div>
+          <label class="block font-mono text-[10px] font-bold uppercase text-slate-500 mb-1">Sucursal Origen</label>
+          <select name="origin_branch_id" class="!rounded-xl !py-2 !bg-[#FAF9F6] text-xs">
+            <option value="">Todas</option>
+            {% for b in branch_choices %}
+            <option value="{{ b.id }}" {% if origin_branch_filter == b.id|stringformat:"s" %}selected{% endif %}>{{ b.name }} ({{ b.code }})</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div>
+          <label class="block font-mono text-[10px] font-bold uppercase text-slate-500 mb-1">Conductor</label>
+          <select name="driver_id" class="!rounded-xl !py-2 !bg-[#FAF9F6] text-xs">
+            <option value="">Todos</option>
+            {% for d in driver_choices %}
+            <option value="{{ d.id }}" {% if driver_filter == d.id|stringformat:"s" %}selected{% endif %}>{{ d.display_name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div>
+          <label class="block font-mono text-[10px] font-bold uppercase text-slate-500 mb-1">Optimización TSP</label>
+          <select name="tsp" class="!rounded-xl !py-2 !bg-[#FAF9F6] text-xs">
+            <option value="">Todas</option>
+            <option value="1" {% if tsp_filter == '1' %}selected{% endif %}>TSP Optimizada</option>
+            <option value="0" {% if tsp_filter == '0' %}selected{% endif %}>Pendiente TSP</option>
+          </select>
+        </div>
+        <div>
+          <label class="block font-mono text-[10px] font-bold uppercase text-slate-500 mb-1">Estado</label>
+          <select name="status" class="!rounded-xl !py-2 !bg-[#FAF9F6] text-xs">
+            <option value="">Todos los estados</option>
+            {% for code, label in status_choices %}
+            <option value="{{ code }}" {% if status_filter == code %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. Clickable KPI Strip -->
+  <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+    {% for card in status_cards %}
+    {% with is_active=status_filter|default:'' %}
+    <a href="?{% if card.code %}status={{ card.code }}{% endif %}{% if q %}{% if card.code %}&{% endif %}q={{ q|urlencode }}{% endif %}{% if date_from %}{% if card.code or q %}&{% endif %}date_from={{ date_from }}{% endif %}{% if date_to %}{% if card.code or q or date_from %}&{% endif %}date_to={{ date_to }}{% endif %}{% if origin_branch_filter %}{% if card.code or q or date_from or date_to %}&{% endif %}origin_branch_id={{ origin_branch_filter }}{% endif %}{% if driver_filter %}{% if card.code or q or date_from or date_to or origin_branch_filter %}&{% endif %}driver_id={{ driver_filter }}{% endif %}{% if tsp_filter %}{% if card.code or q or date_from or date_to or origin_branch_filter or driver_filter %}&{% endif %}tsp={{ tsp_filter }}{% endif %}"
+      title="{{ card.full_label }}"
+      class="group rounded-2xl border-2 p-3 flex items-center gap-2.5 transition-all duration-150 cursor-pointer hover:-translate-y-0.5 hover:shadow-md {% if is_active == card.code %}text-white shadow-md{% else %}bg-white shadow-xs hover:bg-slate-50{% endif %}"
+      style="{% if is_active == card.code %}background:var(--color-secondary); border-color:{{ card.color }};{% else %}border-color:#E2E0D8;{% endif %}">
+      <div class="w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 transition-colors"
+        style="{% if is_active == card.code %}background:{{ card.color }}; border-color:{{ card.color }}; color:#FFFFFF;{% else %}background:color-mix(in srgb, {{ card.color }} 10%, white); border-color:color-mix(in srgb, {{ card.color }} 28%, white); color:{{ card.color }};{% endif %}">
+        <span class="material-symbols-outlined text-lg">{{ card.icon }}</span>
+      </div>
+      <div class="min-w-0 flex-1">
+        <div class="flex items-center justify-between gap-1">
+          <span class="font-mono text-[10px] font-extrabold uppercase tracking-wide truncate {% if is_active == card.code %}text-white/95{% else %}text-slate-600{% endif %}">{{ card.label }}</span>
+          {% if is_active == card.code %}<span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:{{ card.color }};"></span>{% endif %}
+        </div>
+        <div class="text-base sm:text-lg font-black leading-tight mt-0.5 {% if is_active == card.code %}text-white{% endif %}" {% if is_active != card.code %}style="color:{{ card.color }};"{% endif %}>{{ card.count }}</div>
+      </div>
+    </a>
+    {% endwith %}
     {% endfor %}
-  </select>
-  <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-sm font-semibold">Filtrar</button>
+  </div>
+
+  <!-- 3. Data Preview Table Card -->
+  <div class="bg-white rounded-2xl border shadow-xs overflow-hidden" style="border-color:#E2E0D8;">
+    <div class="px-4 sm:px-5 py-3.5 border-b flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3" style="background:#FAF9F6; border-color:#EAE8E0;">
+      <div class="flex flex-wrap items-center gap-2.5">
+        <h3 class="font-display font-bold text-sm sm:text-base" style="color:var(--color-secondary);">Vista Previa de Rutas</h3>
+        <span class="font-mono text-[11px] font-bold px-2.5 py-0.5 rounded-full border text-slate-700 bg-white" style="border-color:#E2E0D8;">
+          {{ filtered_count }} Rutas Encontradas
+        </span>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 w-full lg:w-auto">
+        <div class="relative flex-1 sm:w-72">
+          <span class="material-symbols-outlined text-base text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none">search</span>
+          <input type="text" name="q" value="{{ q }}" placeholder="Buscar código, nombre, conductor o placa..." class="ridery-search-input !rounded-xl !py-2 !bg-white text-xs sm:text-sm" />
+        </div>
+        <button type="submit" class="px-4 py-2 rounded-xl text-white text-xs font-bold shadow-xs transition hover:opacity-90 cursor-pointer shrink-0" style="background:var(--color-secondary);">
+          Buscar
+        </button>
+      </div>
+    </div>
+
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm text-left">
+        <thead class="text-[11px] font-mono uppercase text-slate-500 border-b" style="background:#FAF9F6; border-color:#EAE8E0;">
+          <tr>
+            <th class="px-5 py-3">Ruta</th>
+            <th class="px-4 py-3">Sucursal / Paradas</th>
+            <th class="px-4 py-3">Conductor / Vehículo</th>
+            <th class="px-4 py-3">Recorrido / TSP</th>
+            <th class="px-4 py-3">Estado</th>
+            <th class="px-5 py-3 text-right">Acciones</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          {% for r in routes %}
+          <tr class="hover:bg-[#FAF9F6] transition-colors">
+            <td class="px-5 py-3.5">
+              <a href="{% url 'logistics:route_detail' r.pk %}" class="font-bold hover:underline font-mono" style="color:var(--color-primary);">{{ r.code }}</a>
+              <div class="text-xs font-semibold text-slate-800">{{ r.name }}</div>
+              <div class="text-[11px] text-slate-400 font-mono">{{ r.route_date|date:"d/m/Y" }}</div>
+            </td>
+            <td class="px-4 py-3.5 text-xs">
+              <div class="font-semibold text-slate-900">{{ r.origin_branch.name|default:"—" }}{% if r.origin_branch %} <span class="font-mono text-slate-400">({{ r.origin_branch.code }})</span>{% endif %}</div>
+              <div class="text-slate-500">{{ r.stops.count }} parada(s)</div>
+            </td>
+            <td class="px-4 py-3.5 text-xs">
+              <div class="font-semibold text-slate-900">
+                {{ r.driver.display_name|default:"Por asignar" }}
+                {% if r.driver and r.driver.worker_code %}<span class="font-mono text-sky-700 font-normal">({{ r.driver.worker_code }})</span>{% endif %}
+              </div>
+              <div class="text-slate-500 font-mono">
+                {% if r.vehicle %}{{ r.vehicle.vehicle_code|default:"" }}{% if r.vehicle.vehicle_code %} • {% endif %}{{ r.vehicle.plate }}{% else %}Sin vehículo{% endif %}
+              </div>
+            </td>
+            <td class="px-4 py-3.5 text-xs text-slate-600">
+              <div class="font-bold text-slate-800 font-mono">{{ r.total_distance_km }} km • {{ r.estimated_duration_min }} min</div>
+              {% if r.is_optimized %}
+              <span class="inline-block mt-0.5 text-[11px] text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">TSP Optimizada</span>
+              {% else %}
+              <span class="inline-block mt-0.5 text-[11px] text-amber-700 font-semibold">Pendiente TSP</span>
+              {% endif %}
+            </td>
+            <td class="px-4 py-3.5">
+              <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full border {{ r.status|status_badge }}">{{ r.get_status_display }}</span>
+            </td>
+            <td class="px-5 py-3.5 text-right whitespace-nowrap">
+              <a href="{% url 'logistics:route_detail' r.pk %}" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#FAF9F6] hover:bg-slate-100 border text-xs font-semibold text-slate-700 transition" style="border-color:#E2E0D8;">
+                <span class="material-symbols-outlined text-sm">alt_route</span>Ver Ruta
+              </a>
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="6" class="p-8 text-center text-slate-400">No se encontraron rutas con estos criterios.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
 </form>
 
-<div class="card-elevation overflow-hidden">
-  <div class="overflow-x-auto">
-    <table class="w-full text-sm text-left">
-      <thead class="bg-slate-50 text-xs uppercase text-slate-500">
-        <tr>
-          <th class="px-5 py-3">Ruta</th>
-          <th class="px-4 py-3">Sucursal / Paradas</th>
-          <th class="px-4 py-3">Conductor / Vehículo</th>
-          <th class="px-4 py-3">Recorrido / TSP</th>
-          <th class="px-4 py-3">Estado</th>
-          <th class="px-4 py-3 text-right">Acciones</th>
-        </tr>
-      </thead>
-      <tbody class="divide-y divide-slate-100">
-        {% for r in routes %}
-        <tr class="hover:bg-slate-50">
-          <td class="px-5 py-3.5">
-            <a href="{% url 'logistics:route_detail' r.pk %}" class="font-bold text-slate-900 hover:text-primary font-mono">{{ r.code }}</a>
-            <div class="text-xs font-semibold text-slate-700">{{ r.name }}</div>
-            <div class="text-[11px] text-slate-400">Fecha: {{ r.route_date|date:"d/m/Y" }}</div>
-          </td>
-          <td class="px-4 py-3.5 text-xs">
-            <div class="font-semibold text-slate-900">{{ r.origin_branch.name|default:"—" }}{% if r.origin_branch %} <span class="font-mono text-slate-400">({{ r.origin_branch.code }})</span>{% endif %}</div>
-            <div class="text-slate-500">{{ r.stops.count }} parada(s)</div>
-          </td>
-          <td class="px-4 py-3.5 text-xs">
-            <div class="font-semibold text-slate-900">
-              {{ r.driver.display_name|default:"Por asignar" }}
-              {% if r.driver and r.driver.worker_code %}<span class="font-mono text-sky-700 font-normal">({{ r.driver.worker_code }})</span>{% endif %}
-            </div>
-            <div class="text-slate-500 font-mono">
-              {% if r.vehicle %}{{ r.vehicle.vehicle_code|default:"" }}{% if r.vehicle.vehicle_code %} • {% endif %}{{ r.vehicle.plate }}{% else %}Sin vehículo{% endif %}
-            </div>
-          </td>
-          <td class="px-4 py-3.5 text-xs text-slate-600">
-            <div class="font-bold text-slate-800">{{ r.total_distance_km }} km • {{ r.estimated_duration_min }} min</div>
-            {% if r.is_optimized %}
-            <span class="inline-block mt-0.5 text-[11px] text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded-full">TSP Optimizada</span>
-            {% else %}
-            <span class="inline-block mt-0.5 text-[11px] text-amber-700 font-semibold">Pendiente TSP</span>
-            {% endif %}
-          </td>
-          <td class="px-4 py-3.5">
-            <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full border {{ r.status|status_badge }}">{{ r.get_status_display }}</span>
-          </td>
-          <td class="px-4 py-3.5 text-right whitespace-nowrap">
-            <a href="{% url 'logistics:route_detail' r.pk %}" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-xs font-semibold text-sky-800">
-              <span class="material-symbols-outlined text-sm">alt_route</span>Ver Ruta
-            </a>
-          </td>
-        </tr>
-        {% empty %}
-        <tr><td colspan="6" class="p-8 text-center text-slate-400">No se encontraron rutas con estos criterios.</td></tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  </div>
-</div>
+<script>
+  (function () {
+    const btn = document.getElementById('btn-toggle-route-filters');
+    const body = document.getElementById('route-filters-body');
+    if (btn && body) {
+      btn.addEventListener('click', () => {
+        body.classList.toggle('hidden');
+      });
+    }
+  })();
+</script>
 {% endblock %}

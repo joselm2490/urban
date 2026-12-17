@@ -2,7 +2,7 @@ from datetime import timedelta
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import Count, Q
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -16,6 +16,11 @@ from logistics.services.routing import optimize_multi_stop_route
 @requires_functionality(('view_routes', 'optimize_routes'))
 def route_list_view(request):
     q = (request.GET.get('q') or '').strip()
+    date_from = (request.GET.get('date_from') or '').strip()
+    date_to = (request.GET.get('date_to') or '').strip()
+    origin_branch_filter = (request.GET.get('origin_branch_id') or '').strip()
+    driver_filter = (request.GET.get('driver_id') or '').strip()
+    tsp_filter = (request.GET.get('tsp') or '').strip()
     status_filter = (request.GET.get('status') or '').strip()
 
     routes = (
@@ -26,6 +31,60 @@ def route_list_view(request):
     )
     if not request.user.is_super_admin and request.user.branch_id:
         routes = routes.filter(origin_branch_id=request.user.branch_id)
+
+    branch_choices = Branch.objects.filter(active=True).order_by('city', 'name')
+    if not request.user.is_super_admin and request.user.branch_id:
+        branch_choices = branch_choices.filter(id=request.user.branch_id)
+
+    driver_ids = routes.exclude(driver_id__isnull=True).values_list('driver_id', flat=True).distinct()
+    driver_choices = User.objects.filter(id__in=driver_ids).order_by('first_name', 'last_name', 'username')
+
+    if date_from:
+        routes = routes.filter(route_date__gte=date_from)
+    if date_to:
+        routes = routes.filter(route_date__lte=date_to)
+    if origin_branch_filter.isdigit():
+        routes = routes.filter(origin_branch_id=int(origin_branch_filter))
+    if driver_filter.isdigit():
+        routes = routes.filter(driver_id=int(driver_filter))
+    if tsp_filter == '1':
+        routes = routes.filter(is_optimized=True)
+    elif tsp_filter == '0':
+        routes = routes.filter(is_optimized=False)
+
+    kpi_base = routes
+    total_count = kpi_base.count()
+    counts_by_status = {
+        row['status']: row['c']
+        for row in kpi_base.values('status').annotate(c=Count('id'))
+    }
+    status_meta = [
+        ('planned', 'Planificadas', 'Planificada', 'event_note', '#475569'),
+        ('optimized', 'Optimizadas', 'Optimizada (TSP)', 'route', '#0D9488'),
+        ('in_progress', 'En Recorrido', 'En Recorrido', 'local_shipping', '#D97706'),
+        ('completed', 'Completadas', 'Completada', 'check_circle', 'var(--color-success)'),
+        ('cancelled', 'Canceladas', 'Cancelada', 'cancel', '#E11D48'),
+    ]
+    status_cards = [{
+        'code': '',
+        'label': 'Total Rutas',
+        'full_label': 'Todas las rutas',
+        'icon': 'alt_route',
+        'color': 'var(--color-primary)',
+        'count': total_count,
+    }]
+    for code, short_label, full_label, icon, color in status_meta:
+        status_cards.append({
+            'code': code,
+            'label': short_label,
+            'full_label': full_label,
+            'icon': icon,
+            'color': color,
+            'count': counts_by_status.get(code, 0),
+        })
+
+    if status_filter:
+        routes = routes.filter(status=status_filter)
     if q:
         routes = routes.filter(
             Q(code__icontains=q)
@@ -38,14 +97,23 @@ def route_list_view(request):
             | Q(vehicle__vehicle_code__icontains=q)
             | Q(origin_branch__name__icontains=q)
         )
-    if status_filter:
-        routes = routes.filter(status=status_filter)
+
+    routes_list = list(routes)
 
     return render(request, 'routes/route_list.html', {
-        'routes': routes,
+        'routes': routes_list,
+        'filtered_count': len(routes_list),
         'q': q,
+        'date_from': date_from,
+        'date_to': date_to,
+        'origin_branch_filter': origin_branch_filter,
+        'driver_filter': driver_filter,
+        'tsp_filter': tsp_filter,
         'status_filter': status_filter,
         'status_choices': DeliveryRoute.STATUS_CHOICES,
+        'branch_choices': branch_choices,
+        'driver_choices': driver_choices,
+        'status_cards': status_cards,
     })
 
 
