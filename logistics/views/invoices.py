@@ -593,3 +593,168 @@ def api_invoice_detail_json(request, pk):
             'shipment_url': reverse('logistics:shipment_detail', args=[ship.pk]) if ship else '#',
         },
     })
+
+
+@login_required
+@tenant_required
+@requires_functionality('view_invoices')
+def payment_list_view(request):
+    from django.core.paginator import Paginator
+
+    qs = InvoicePayment.objects.select_related(
+        'invoice',
+        'invoice__shipment',
+        'invoice__shipment__origin_branch',
+        'invoice__shipment__destination_branch',
+        'invoice__branch',
+        'create_by',
+    ).order_by('-payment_date', '-id')
+
+    if not request.user.is_super_admin and request.user.branch_id:
+        bid = request.user.branch_id
+        qs = qs.filter(
+            Q(invoice__branch_id=bid)
+            | Q(invoice__shipment__origin_branch_id=bid)
+            | Q(invoice__shipment__destination_branch_id=bid)
+        )
+
+    operator_ids = qs.exclude(create_by_id__isnull=True).values_list('create_by_id', flat=True).distinct()
+    operator_choices = User.objects.filter(id__in=operator_ids).order_by('first_name', 'last_name', 'username')
+
+    date_from = (request.GET.get('date_from') or '').strip()
+    date_to = (request.GET.get('date_to') or '').strip()
+    payment_method = (request.GET.get('payment_method') or '').strip()
+    bank_filter = (request.GET.get('bank_name') or '').strip()
+    operator_filter = (request.GET.get('operator_id') or '').strip()
+    status_filter = (request.GET.get('status') or '').strip()
+    q = (request.GET.get('q') or '').strip()
+
+    if date_from:
+        qs = qs.filter(payment_date__gte=date_from)
+    if date_to:
+        qs = qs.filter(payment_date__lte=date_to)
+    if payment_method:
+        qs = qs.filter(payment_method=payment_method)
+    if bank_filter:
+        qs = qs.filter(bank_name=bank_filter)
+    if operator_filter.isdigit():
+        qs = qs.filter(create_by_id=int(operator_filter))
+
+    kpi_base = qs
+    total_count = kpi_base.count()
+    approved_qs = kpi_base.exclude(invoice__state='cancel')
+    cancelled_qs = kpi_base.filter(invoice__state='cancel')
+    approved_count = approved_qs.count()
+    cancelled_count = cancelled_qs.count()
+    approved_bs = approved_qs.aggregate(bs=Sum('amount_bs'))['bs'] or Decimal('0.00')
+    cancelled_bs = cancelled_qs.aggregate(bs=Sum('amount_bs'))['bs'] or Decimal('0.00')
+    total_bs = kpi_base.aggregate(bs=Sum('amount_bs'))['bs'] or Decimal('0.00')
+
+    if status_filter == 'approved':
+        qs = qs.exclude(invoice__state='cancel')
+    elif status_filter == 'cancelled':
+        qs = qs.filter(invoice__state='cancel')
+
+    if q:
+        qs = qs.filter(
+            Q(invoice__invoice_number__icontains=q)
+            | Q(invoice__control_number__icontains=q)
+            | Q(invoice__client_name__icontains=q)
+            | Q(invoice__client_document__icontains=q)
+            | Q(reference__icontains=q)
+            | Q(bank_name__icontains=q)
+            | Q(invoice__shipment__tracking_code__icontains=q)
+        )
+
+    per_page_raw = request.GET.get('per_page', '10')
+    per_page = int(per_page_raw) if per_page_raw in ('10', '25', '50') else 10
+    paginator = Paginator(qs, per_page)
+    page_obj = paginator.get_page(request.GET.get('page', 1))
+
+    return render(request, 'invoices/payment_list.html', {
+        'page_obj': page_obj,
+        'payments': page_obj.object_list,
+        'filtered_count': paginator.count,
+        'per_page': per_page,
+        'date_from': date_from,
+        'date_to': date_to,
+        'payment_method': payment_method,
+        'bank_filter': bank_filter,
+        'operator_filter': operator_filter,
+        'status_filter': status_filter,
+        'q': q,
+        'payment_method_choices': Invoice.PAYMENT_METHOD_CHOICES,
+        'bank_choices': InvoicePayment.BANK_CHOICES,
+        'operator_choices': operator_choices,
+        'total_count': total_count,
+        'approved_count': approved_count,
+        'cancelled_count': cancelled_count,
+        'approved_bs': approved_bs,
+        'cancelled_bs': cancelled_bs,
+        'total_bs': total_bs,
+    })
+
+
+@login_required
+@tenant_required
+@requires_functionality('view_invoices')
+def api_payment_detail_json(request, pk):
+    payment = get_object_or_404(
+        InvoicePayment.objects.select_related(
+            'invoice',
+            'invoice__tenant',
+            'invoice__branch',
+            'invoice__shipment',
+            'invoice__shipment__origin_branch',
+            'invoice__shipment__destination_branch',
+            'create_by',
+        ),
+        pk=pk,
+    )
+    inv = payment.invoice
+    if not _invoice_allowed_for_user(request.user, inv):
+        return JsonResponse({'success': False, 'error': 'Sin permiso para consultar este pago.'}, status=403)
+
+    ship = inv.shipment
+    sym = inv.tenant.currency_symbol if inv.tenant else '$'
+    is_cancelled = inv.state == 'cancel'
+
+    return JsonResponse({
+        'success': True,
+        'payment': {
+            'id': payment.pk,
+            'code': f"PAY-{payment.pk:06d}",
+            'status': 'cancelled' if is_cancelled else 'approved',
+            'status_label': 'ANULADO' if is_cancelled else 'APROBADO',
+            'payment_date': payment.payment_date.strftime('%d/%m/%Y') if payment.payment_date else '—',
+            'create_date': timezone.localtime(payment.create_date).strftime('%d/%m/%Y %H:%M'),
+            'method_display': payment.get_payment_method_display(),
+            'bank_name': payment.bank_name or 'Efectivo / Caja',
+            'reference': payment.reference or 'N/A',
+            'amount_bs': float(payment.amount_bs),
+            'amount_usd': float(payment.amount_usd),
+            'notes': payment.notes or '',
+            'operator_name': payment.create_by.display_name if payment.create_by else 'Sistema',
+            'branch_name': inv.branch.name if inv.branch else 'Agencia Principal',
+            'branch_code': inv.branch.code if inv.branch else '',
+            'currency_symbol': sym,
+            'invoice': {
+                'id': inv.pk,
+                'invoice_number': inv.invoice_number,
+                'control_number': inv.control_number,
+                'client_name': inv.client_name,
+                'client_document': inv.client_document or 'Sin C.I./RIF',
+                'total_bs': float(inv.total_bs),
+                'total_usd': float(inv.total_usd),
+                'tracking_code': ship.tracking_code if ship else '—',
+                'route_label': (
+                    f"{ship.origin_branch.city} → {ship.destination_branch.city}"
+                    if (ship and ship.origin_branch and ship.destination_branch)
+                    else 'Nacional'
+                ),
+                'pdf_url': reverse('logistics:invoice_pdf', args=[inv.pk]),
+                'detail_url': reverse('logistics:invoice_detail', args=[inv.pk]),
+                'cancellation_reason': inv.cancellation_reason or '',
+            },
+        },
+    })

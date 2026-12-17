@@ -1,0 +1,490 @@
+{% extends "base.html" %}
+{% load logistics_tags functionality_tags %}
+{% block title %}Pagos y Recaudación{% endblock %}
+{% block page_title %}Historial de Pagos y Abonos{% endblock %}
+{% block page_subtitle %}Control de pagos, referencias bancarias y recaudación.{% endblock %}
+
+{% block content %}
+<form method="get" id="payment-filter-form" class="space-y-4">
+  <!-- 1. Unified Responsive Filter Card -->
+  <div class="bg-white rounded-2xl border shadow-xs p-4 sm:p-5" style="border-color:#E2E0D8;">
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b" style="border-color:#EAE8E0;">
+      <div class="flex items-center gap-2">
+        <span class="material-symbols-outlined text-lg" style="color:var(--color-primary);">tune</span>
+        <h2 class="font-mono text-xs font-bold uppercase tracking-wider" style="color:var(--color-secondary);">Filtros de Pagos</h2>
+        {% if date_from or date_to or payment_method or bank_filter or operator_filter or status_filter or q %}
+        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold text-white" style="background:var(--color-primary);">Activos</span>
+        {% endif %}
+      </div>
+      <div class="flex items-center gap-2">
+        {% if date_from or date_to or payment_method or bank_filter or operator_filter or status_filter or q %}
+        <a href="{% url 'logistics:payment_list' %}" class="text-xs font-bold hover:underline flex items-center gap-1" style="color:var(--color-primary);">
+          <span class="material-symbols-outlined text-sm">close</span>Limpiar
+        </a>
+        {% endif %}
+        <button type="button" id="btn-toggle-pay-filters" class="sm:hidden inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-xs font-bold text-slate-700 bg-[#FAF9F6]" style="border-color:#E2E0D8;">
+          <span class="material-symbols-outlined text-sm">expand_more</span>
+          <span>Opciones</span>
+        </button>
+      </div>
+    </div>
+
+    <div id="pay-filters-body" class="hidden sm:flex sm:flex-col pt-3.5 gap-3">
+      <!-- Row 1: Rango de Fechas + Botones de Acción -->
+      <div class="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:flex lg:items-end gap-3">
+          <div class="lg:w-44">
+            <label for="id_pay_date_from" class="block font-mono text-[10px] font-bold uppercase text-slate-500 mb-1">Desde</label>
+            <input type="date" id="id_pay_date_from" name="date_from" value="{{ date_from }}" class="!rounded-xl !py-2 !bg-[#FAF9F6] text-xs" />
+          </div>
+          <div class="lg:w-44">
+            <label for="id_pay_date_to" class="block font-mono text-[10px] font-bold uppercase text-slate-500 mb-1">Hasta</label>
+            <input type="date" id="id_pay_date_to" name="date_to" value="{{ date_to }}" class="!rounded-xl !py-2 !bg-[#FAF9F6] text-xs" />
+          </div>
+        </div>
+
+        <div class="order-last lg:order-none flex flex-col-reverse sm:flex-row sm:items-center gap-2 shrink-0">
+          <a href="{% url 'logistics:payment_list' %}" class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl border text-xs font-semibold text-slate-700 bg-[#FAF9F6] hover:bg-slate-100 transition" style="border-color:#E2E0D8;">
+            <span class="material-symbols-outlined text-base text-slate-500">restart_alt</span>
+            Restablecer
+          </a>
+          <button type="submit" class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-5 py-2 rounded-xl text-white text-xs font-bold shadow-xs transition hover:opacity-95 cursor-pointer" style="background:var(--color-primary);">
+            <span class="material-symbols-outlined text-base">filter_alt</span>
+            Aplicar Filtros
+          </button>
+        </div>
+      </div>
+
+      <!-- Row 2: Selectores a ancho completo -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <div>
+          <label class="block font-mono text-[10px] font-bold uppercase text-slate-500 mb-1">Método de Pago</label>
+          <select name="payment_method" class="!rounded-xl !py-2 !bg-[#FAF9F6] text-xs">
+            <option value="">Todos los métodos</option>
+            {% for code, label in payment_method_choices %}
+            <option value="{{ code }}" {% if payment_method == code %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div>
+          <label class="block font-mono text-[10px] font-bold uppercase text-slate-500 mb-1">Cuenta Bancaria</label>
+          <select name="bank_name" class="!rounded-xl !py-2 !bg-[#FAF9F6] text-xs">
+            <option value="">Todas las cuentas</option>
+            {% for b in bank_choices %}
+            <option value="{{ b }}" {% if bank_filter == b %}selected{% endif %}>{{ b }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div>
+          <label class="block font-mono text-[10px] font-bold uppercase text-slate-500 mb-1">Operador</label>
+          <select name="operator_id" class="!rounded-xl !py-2 !bg-[#FAF9F6] text-xs">
+            <option value="">Todos</option>
+            {% for op in operator_choices %}
+            <option value="{{ op.id }}" {% if operator_filter == op.id|stringformat:"s" %}selected{% endif %}>{{ op.display_name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div>
+          <label class="block font-mono text-[10px] font-bold uppercase text-slate-500 mb-1">Estatus</label>
+          <select name="status" class="!rounded-xl !py-2 !bg-[#FAF9F6] text-xs">
+            <option value="">Todos</option>
+            <option value="approved" {% if status_filter == 'approved' %}selected{% endif %}>Aprobado</option>
+            <option value="cancelled" {% if status_filter == 'cancelled' %}selected{% endif %}>Anulado</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. Unified 3-Card Clickable KPI Strip -->
+  <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+    <!-- Recaudado (Approved) -->
+    <a href="?status=approved{% if q %}&q={{ q|urlencode }}{% endif %}{% if date_from %}&date_from={{ date_from }}{% endif %}{% if date_to %}&date_to={{ date_to }}{% endif %}{% if payment_method %}&payment_method={{ payment_method }}{% endif %}{% if bank_filter %}&bank_name={{ bank_filter|urlencode }}{% endif %}{% if operator_filter %}&operator_id={{ operator_filter }}{% endif %}"
+      class="group rounded-2xl border-2 p-4 flex items-center gap-3.5 transition-all duration-150 cursor-pointer hover:-translate-y-0.5 hover:shadow-md {% if status_filter == 'approved' %}text-white shadow-md{% else %}bg-white shadow-xs hover:bg-slate-50{% endif %}"
+      style="{% if status_filter == 'approved' %}background:var(--color-secondary); border-color:var(--color-primary);{% else %}border-color:#E2E0D8;{% endif %}">
+      <div class="w-11 h-11 rounded-xl border flex items-center justify-center shrink-0 transition-colors"
+        style="{% if status_filter == 'approved' %}background:var(--color-primary); border-color:var(--color-primary); color:#FFFFFF;{% else %}background:color-mix(in srgb, var(--color-primary) 10%, white); border-color:color-mix(in srgb, var(--color-primary) 28%, white); color:var(--color-primary);{% endif %}">
+        <span class="material-symbols-outlined text-xl">account_balance_wallet</span>
+      </div>
+      <div class="min-w-0 flex-1">
+        <div class="flex items-center justify-between gap-1.5">
+          <span class="font-mono text-xs sm:text-sm font-extrabold uppercase tracking-wider {% if status_filter == 'approved' %}text-white/95{% else %}text-slate-700{% endif %}">Recaudado ({{ approved_count }})</span>
+          {% if status_filter == 'approved' %}<span class="w-2 h-2 rounded-full shrink-0" style="background:var(--color-primary);"></span>{% endif %}
+        </div>
+        <div class="text-xl sm:text-2xl font-black truncate mt-0.5 {% if status_filter == 'approved' %}text-white{% endif %}" {% if status_filter != 'approved' %}style="color:var(--color-primary);"{% endif %}>{{ approved_bs|money_bs }}</div>
+      </div>
+    </a>
+
+    <!-- Anulados -->
+    <a href="?status=cancelled{% if q %}&q={{ q|urlencode }}{% endif %}{% if date_from %}&date_from={{ date_from }}{% endif %}{% if date_to %}&date_to={{ date_to }}{% endif %}{% if payment_method %}&payment_method={{ payment_method }}{% endif %}{% if bank_filter %}&bank_name={{ bank_filter|urlencode }}{% endif %}{% if operator_filter %}&operator_id={{ operator_filter }}{% endif %}"
+      class="group rounded-2xl border-2 p-4 flex items-center gap-3.5 transition-all duration-150 cursor-pointer hover:-translate-y-0.5 hover:shadow-md {% if status_filter == 'cancelled' %}text-white shadow-md{% else %}bg-white shadow-xs hover:bg-slate-50{% endif %}"
+      style="{% if status_filter == 'cancelled' %}background:var(--color-secondary); border-color:var(--color-primary);{% else %}border-color:#E2E0D8;{% endif %}">
+      <div class="w-11 h-11 rounded-xl border flex items-center justify-center shrink-0 transition-colors"
+        style="{% if status_filter == 'cancelled' %}background:var(--color-primary); border-color:var(--color-primary); color:#FFFFFF;{% else %}background:color-mix(in srgb, var(--color-primary) 10%, white); border-color:color-mix(in srgb, var(--color-primary) 28%, white); color:var(--color-primary);{% endif %}">
+        <span class="material-symbols-outlined text-xl">cancel</span>
+      </div>
+      <div class="min-w-0 flex-1">
+        <div class="flex items-center justify-between gap-1.5">
+          <span class="font-mono text-xs sm:text-sm font-extrabold uppercase tracking-wider {% if status_filter == 'cancelled' %}text-white/95{% else %}text-slate-700{% endif %}">Anulados ({{ cancelled_count }})</span>
+          {% if status_filter == 'cancelled' %}<span class="w-2 h-2 rounded-full shrink-0" style="background:var(--color-primary);"></span>{% endif %}
+        </div>
+        <div class="text-xl sm:text-2xl font-black truncate mt-0.5 {% if status_filter == 'cancelled' %}text-white{% endif %}" {% if status_filter != 'cancelled' %}style="color:var(--color-primary);"{% endif %}>{{ cancelled_bs|money_bs }}</div>
+      </div>
+    </a>
+
+    <!-- Transacciones / Todos -->
+    <a href="?{% if q %}q={{ q|urlencode }}{% endif %}{% if date_from %}&date_from={{ date_from }}{% endif %}{% if date_to %}&date_to={{ date_to }}{% endif %}{% if payment_method %}&payment_method={{ payment_method }}{% endif %}{% if bank_filter %}&bank_name={{ bank_filter|urlencode }}{% endif %}{% if operator_filter %}&operator_id={{ operator_filter }}{% endif %}"
+      class="group rounded-2xl border-2 p-4 flex items-center gap-3.5 transition-all duration-150 cursor-pointer hover:-translate-y-0.5 hover:shadow-md {% if not status_filter %}text-white shadow-md{% else %}bg-white shadow-xs hover:bg-slate-50{% endif %}"
+      style="{% if not status_filter %}background:var(--color-secondary); border-color:var(--color-primary);{% else %}border-color:#E2E0D8;{% endif %}">
+      <div class="w-11 h-11 rounded-xl border flex items-center justify-center shrink-0 transition-colors"
+        style="{% if not status_filter %}background:var(--color-primary); border-color:var(--color-primary); color:#FFFFFF;{% else %}background:color-mix(in srgb, var(--color-primary) 10%, white); border-color:color-mix(in srgb, var(--color-primary) 28%, white); color:var(--color-primary);{% endif %}">
+        <span class="material-symbols-outlined text-xl">summarize</span>
+      </div>
+      <div class="min-w-0 flex-1">
+        <div class="flex items-center justify-between gap-1.5">
+          <span class="font-mono text-xs sm:text-sm font-extrabold uppercase tracking-wider {% if not status_filter %}text-white/95{% else %}text-slate-700{% endif %}">Transacciones</span>
+          {% if not status_filter %}<span class="w-2 h-2 rounded-full shrink-0" style="background:var(--color-primary);"></span>{% endif %}
+        </div>
+        <div class="text-xl sm:text-2xl font-black mt-0.5 {% if not status_filter %}text-white{% endif %}" {% if status_filter %}style="color:var(--color-primary);"{% endif %}>{{ total_count }}</div>
+      </div>
+    </a>
+  </div>
+
+  <!-- 3. Data Preview Table Card -->
+  <div class="bg-white rounded-2xl border shadow-xs overflow-hidden" style="border-color:#E2E0D8;">
+    <div class="px-4 sm:px-5 py-3.5 border-b flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3" style="background:#FAF9F6; border-color:#EAE8E0;">
+      <div class="flex flex-wrap items-center gap-2.5">
+        <h3 class="font-display font-bold text-sm sm:text-base" style="color:var(--color-secondary);">Vista Previa de Pagos</h3>
+        <span class="font-mono text-[11px] font-bold px-2.5 py-0.5 rounded-full border text-slate-700 bg-white" style="border-color:#E2E0D8;">
+          {{ filtered_count }} Registros Encontrados
+        </span>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 w-full lg:w-auto">
+        <div class="relative flex-1 sm:w-72">
+          <span class="material-symbols-outlined text-base text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none">search</span>
+          <input type="text" name="q" value="{{ q }}" placeholder="Buscar factura, titular, referencia o banco..." class="ridery-search-input !rounded-xl !py-2 !bg-white text-xs sm:text-sm" />
+        </div>
+        <button type="submit" class="px-4 py-2 rounded-xl text-white text-xs font-bold shadow-xs transition hover:opacity-90 cursor-pointer shrink-0" style="background:var(--color-secondary);">
+          Buscar
+        </button>
+      </div>
+    </div>
+
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm text-left">
+        <thead class="text-[11px] font-mono uppercase text-slate-500 border-b" style="background:#FAF9F6; border-color:#EAE8E0;">
+          <tr>
+            <th class="px-5 py-3">Nro. Pago</th>
+            <th class="px-4 py-3">Fecha Pago</th>
+            <th class="px-4 py-3">Titular / Factura</th>
+            <th class="px-4 py-3">Método</th>
+            <th class="px-4 py-3">Banco / Ref.</th>
+            <th class="px-4 py-3 text-right">Monto (Bs)</th>
+            <th class="px-4 py-3 text-right">Monto (USD)</th>
+            <th class="px-4 py-3">Estatus</th>
+            <th class="px-5 py-3 text-right">Acción</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          {% for p in payments %}
+          <tr class="hover:bg-[#FAF9F6] transition-colors {% if p.invoice.state == 'cancel' %}bg-rose-50/30{% endif %}">
+            <td class="px-5 py-3.5 whitespace-nowrap">
+              <button type="button" onclick="openPaymentDetailModal({{ p.pk }})" class="font-mono font-bold hover:underline cursor-pointer" style="color:var(--color-primary);">
+                PAY-{{ p.pk|stringformat:"06d" }}
+              </button>
+            </td>
+            <td class="px-4 py-3.5 whitespace-nowrap text-xs text-slate-700 font-mono">
+              {{ p.payment_date|date:"d/m/Y" }}
+            </td>
+            <td class="px-4 py-3.5 min-w-[180px]">
+              <div class="font-bold text-slate-900 text-xs sm:text-sm">{{ p.invoice.client_name }}</div>
+              <div class="text-[11px] font-mono text-slate-500">
+                <a href="{% url 'logistics:invoice_detail' p.invoice_id %}" class="hover:underline" style="color:var(--color-secondary);">{{ p.invoice.invoice_number }}</a>
+                • {{ p.invoice.client_document|default:"Sin C.I./RIF" }}
+              </div>
+            </td>
+            <td class="px-4 py-3.5 whitespace-nowrap text-xs font-semibold text-slate-800">
+              {{ p.get_payment_method_display }}
+            </td>
+            <td class="px-4 py-3.5 whitespace-nowrap text-xs text-slate-600">
+              <div>{{ p.bank_name|default:"Caja / Efectivo" }}</div>
+              <div class="text-[11px] font-mono text-slate-400">Ref: {{ p.reference|default:"—" }}</div>
+            </td>
+            <td class="px-4 py-3.5 text-right font-mono font-bold text-xs sm:text-sm text-slate-900 whitespace-nowrap">
+              {{ p.amount_bs|money_bs }}
+            </td>
+            <td class="px-4 py-3.5 text-right font-mono font-bold text-xs sm:text-sm whitespace-nowrap" style="color:var(--color-success);">
+              {{ p.amount_usd|money:active_tenant.currency_symbol }}
+            </td>
+            <td class="px-4 py-3.5 whitespace-nowrap">
+              {% if p.invoice.state == 'cancel' %}
+              <span class="inline-flex items-center gap-1 text-[10px] font-bold px-2.5 py-0.5 rounded-full border bg-rose-50 text-rose-700 border-rose-200 uppercase">
+                <span class="w-1.5 h-1.5 rounded-full bg-rose-600"></span>Anulado
+              </span>
+              {% else %}
+              <span class="inline-flex items-center gap-1 text-[10px] font-bold px-2.5 py-0.5 rounded-full border uppercase" style="background:color-mix(in srgb, var(--color-success) 12%, white); color:var(--color-success); border-color:color-mix(in srgb, var(--color-success) 35%, white);">
+                <span class="w-1.5 h-1.5 rounded-full" style="background:var(--color-success);"></span>Aprobado
+              </span>
+              {% endif %}
+            </td>
+            <td class="px-5 py-3.5 text-right whitespace-nowrap">
+              <button type="button" onclick="openPaymentDetailModal({{ p.pk }})" title="Ver detalle del pago" aria-label="Ver detalle del pago"
+                class="inline-flex items-center justify-center p-1.5 rounded-lg border bg-white hover:bg-slate-100 text-slate-700 transition cursor-pointer" style="border-color:#E2E0D8;">
+                <span class="material-symbols-outlined text-base">visibility</span>
+              </button>
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="9" class="p-8 text-center text-slate-400">No se encontraron pagos registrados con estos criterios.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Pagination Footer -->
+    <div class="px-4 sm:px-5 py-3 border-t flex flex-wrap items-center justify-between gap-3 text-xs text-slate-600" style="background:#FAF9F6; border-color:#EAE8E0;">
+      <div class="flex items-center gap-2">
+        <span>Mostrar</span>
+        <select name="per_page" onchange="document.getElementById('payment-filter-form').submit()" class="!w-20 !py-1 !px-2 !rounded-lg !bg-white text-xs font-bold">
+          <option value="10" {% if per_page == 10 %}selected{% endif %}>10</option>
+          <option value="25" {% if per_page == 25 %}selected{% endif %}>25</option>
+          <option value="50" {% if per_page == 50 %}selected{% endif %}>50</option>
+        </select>
+        <span>registros • Mostrando {{ page_obj.start_index|default:0 }}–{{ page_obj.end_index|default:0 }} de {{ filtered_count }}</span>
+      </div>
+      {% if page_obj.paginator.num_pages > 1 %}
+      <div class="flex items-center gap-1.5">
+        {% if page_obj.has_previous %}
+        <a href="?page={{ page_obj.previous_page_number }}&per_page={{ per_page }}{% if q %}&q={{ q|urlencode }}{% endif %}{% if date_from %}&date_from={{ date_from }}{% endif %}{% if date_to %}&date_to={{ date_to }}{% endif %}{% if payment_method %}&payment_method={{ payment_method }}{% endif %}{% if bank_filter %}&bank_name={{ bank_filter|urlencode }}{% endif %}{% if operator_filter %}&operator_id={{ operator_filter }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}"
+          class="px-3 py-1.5 rounded-lg border bg-white hover:bg-slate-100 font-semibold" style="border-color:#E2E0D8;">‹ Anterior</a>
+        {% endif %}
+        <span class="px-3 py-1.5 rounded-lg bg-white border font-mono font-bold" style="border-color:#E2E0D8;">Pág. {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+        {% if page_obj.has_next %}
+        <a href="?page={{ page_obj.next_page_number }}&per_page={{ per_page }}{% if q %}&q={{ q|urlencode }}{% endif %}{% if date_from %}&date_from={{ date_from }}{% endif %}{% if date_to %}&date_to={{ date_to }}{% endif %}{% if payment_method %}&payment_method={{ payment_method }}{% endif %}{% if bank_filter %}&bank_name={{ bank_filter|urlencode }}{% endif %}{% if operator_filter %}&operator_id={{ operator_filter }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}"
+          class="px-3 py-1.5 rounded-lg text-white font-bold" style="background:var(--color-secondary);">Siguiente ›</a>
+        {% endif %}
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</form>
+
+<!-- Detalle del Pago Modal -->
+<div id="view-payment-modal" class="hidden fixed inset-0 z-50 items-center justify-center bg-slate-900/60 backdrop-blur-sm p-3 sm:p-4">
+  <div class="bg-white rounded-2xl shadow-2xl border w-full max-w-3xl max-h-[90vh] flex flex-col mx-auto overflow-hidden" style="border-color:#E2E0D8;">
+    <!-- Header -->
+    <div class="px-5 py-4 border-b flex items-center justify-between gap-3 shrink-0" style="background:#FAF9F6; border-color:#EAE8E0;">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <span class="material-symbols-outlined" style="color:var(--color-primary);">payments</span>
+        <h3 class="font-display font-bold text-base sm:text-lg truncate" style="color:var(--color-secondary);">
+          Detalle del Pago — <span id="pd-code" class="font-mono" style="color:var(--color-primary);">PAY-000000</span>
+        </h3>
+        <span id="pd-status-badge"></span>
+      </div>
+      <button type="button" onclick="closePaymentDetailModal()" class="p-1.5 rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition cursor-pointer" aria-label="Cerrar">
+        <span class="material-symbols-outlined">close</span>
+      </button>
+    </div>
+
+    <!-- Loading -->
+    <div id="pd-loading" class="p-12 flex flex-col items-center justify-center min-h-[220px]">
+      <span class="material-symbols-outlined animate-spin text-4xl mb-2" style="color:var(--color-primary);">sync</span>
+      <p class="text-xs text-slate-500">Cargando detalle del pago...</p>
+    </div>
+
+    <!-- Body -->
+    <div id="pd-body" class="hidden flex-col overflow-y-auto p-5 sm:p-6 space-y-5">
+      <!-- Top Summary Row -->
+      <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 pb-4 border-b" style="border-color:#EAE8E0;">
+        <div class="col-span-2 sm:col-span-1">
+          <div class="text-[11px] text-slate-400 font-semibold">Titular</div>
+          <div id="pd-client" class="text-xs sm:text-sm font-bold text-slate-900 truncate">—</div>
+        </div>
+        <div>
+          <div class="text-[11px] text-slate-400 font-semibold">Fecha Registro</div>
+          <div id="pd-create-date" class="text-xs font-bold font-mono text-slate-800">—</div>
+        </div>
+        <div>
+          <div class="text-[11px] text-slate-400 font-semibold">Fecha Pago</div>
+          <div id="pd-pay-date" class="text-xs font-bold font-mono text-slate-800">—</div>
+        </div>
+        <div>
+          <div class="text-[11px] text-slate-400 font-semibold">Monto (Bs.)</div>
+          <div id="pd-amount-bs" class="text-xs sm:text-sm font-black font-mono" style="color:var(--color-secondary);">—</div>
+        </div>
+        <div>
+          <div class="text-[11px] text-slate-400 font-semibold">Monto (USD)</div>
+          <div id="pd-amount-usd" class="text-xs sm:text-sm font-black font-mono" style="color:var(--color-success);">—</div>
+        </div>
+      </div>
+
+      <!-- 2-Column Details + Digital Receipt Card -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+        <div class="space-y-3">
+          <h4 class="font-display font-bold text-sm" style="color:var(--color-secondary);">Detalles del Pago</h4>
+          <div>
+            <div class="text-[11px] font-semibold text-slate-500 mb-1">Banco de Destino</div>
+            <div id="pd-bank" class="px-3.5 py-2 rounded-xl border text-xs font-bold text-slate-800" style="background:#FAF9F6; border-color:#E2E0D8;">—</div>
+          </div>
+          <div>
+            <div class="text-[11px] font-semibold text-slate-500 mb-1">Nro. de Referencia Bancaria</div>
+            <div id="pd-ref" class="px-3.5 py-2 rounded-xl border text-xs font-mono font-bold text-slate-800" style="background:#FAF9F6; border-color:#E2E0D8;">—</div>
+          </div>
+          <div class="pt-1 text-xs space-y-1 text-slate-600">
+            <div>Método: <strong id="pd-method" class="text-slate-900">—</strong></div>
+            <div>Operador / Sucursal: <strong id="pd-operator" class="text-slate-900">—</strong></div>
+            <div id="pd-notes-row" class="hidden">Observación: <span id="pd-notes" class="italic text-slate-700"></span></div>
+          </div>
+        </div>
+
+        <div class="space-y-2">
+          <h4 class="font-display font-bold text-sm" style="color:var(--color-secondary);">Soporte de Pago</h4>
+          <div class="p-6 rounded-2xl border flex flex-col items-center justify-center text-center space-y-2 h-[190px]" style="background:#FAF9F6; border-color:#E2E0D8;">
+            <div class="w-14 h-14 rounded-2xl bg-white border flex items-center justify-center shadow-xs" style="border-color:#E2E0D8; color:var(--color-primary);">
+              <span class="material-symbols-outlined text-3xl">account_balance</span>
+            </div>
+            <div class="text-xs font-bold text-slate-800">Comprobante Digital Registrado</div>
+            <div id="pd-support-meta" class="text-[11px] font-mono text-slate-500">—</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Factura Asociada -->
+      <div class="space-y-2">
+        <h4 class="font-display font-bold text-sm" style="color:var(--color-secondary);">Factura Asociada</h4>
+        <div class="rounded-xl border overflow-x-auto" style="border-color:#E2E0D8;">
+          <table class="w-full text-left text-xs">
+            <thead class="font-mono text-[10px] uppercase text-slate-500 border-b" style="background:#FAF9F6; border-color:#EAE8E0;">
+              <tr>
+                <th class="px-4 py-2.5">Nro. Factura</th>
+                <th class="px-4 py-2.5">Guía / Tramo</th>
+                <th class="px-4 py-2.5 text-right">Total (Bs)</th>
+                <th class="px-4 py-2.5 text-right">Total (USD)</th>
+              </tr>
+            </thead>
+            <tbody class="bg-white">
+              <tr>
+                <td class="px-4 py-2.5 font-mono font-bold" id="pd-inv-num" style="color:var(--color-primary);">—</td>
+                <td class="px-4 py-2.5 text-slate-700" id="pd-inv-route">—</td>
+                <td class="px-4 py-2.5 text-right font-mono font-bold text-slate-900" id="pd-inv-bs">—</td>
+                <td class="px-4 py-2.5 text-right font-mono font-bold" style="color:var(--color-success);" id="pd-inv-usd">—</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Histórico -->
+      <div class="p-3.5 rounded-xl border text-xs text-slate-700" style="background:#FAF9F6; border-color:#E2E0D8;">
+        <div class="font-mono text-[10px] font-bold uppercase text-slate-500 mb-1 flex items-center gap-1">
+          <span class="material-symbols-outlined text-sm">history</span>
+          <span>Histórico</span>
+        </div>
+        <div id="pd-history">—</div>
+      </div>
+    </div>
+
+    <!-- Footer -->
+    <div class="px-5 py-3.5 border-t flex flex-wrap items-center justify-between gap-2 shrink-0" style="background:#FAF9F6; border-color:#EAE8E0;">
+      <div class="flex items-center gap-2">
+        <a id="pd-btn-pdf" href="#" target="_blank" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-white font-semibold text-xs shadow-xs hover:opacity-90 transition" style="background:var(--color-secondary);">
+          <span class="material-symbols-outlined text-base">picture_as_pdf</span>
+          <span>Exportar PDF</span>
+        </a>
+        <a id="pd-btn-invoice" href="#" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border bg-white hover:bg-slate-100 text-slate-700 font-semibold text-xs transition" style="border-color:#E2E0D8;">
+          <span class="material-symbols-outlined text-base">receipt_long</span>
+          <span>Ver Factura</span>
+        </a>
+      </div>
+      <button type="button" onclick="closePaymentDetailModal()" class="px-5 py-2 rounded-xl text-white font-bold text-xs shadow-xs hover:opacity-95 transition cursor-pointer" style="background:var(--color-primary);">
+        Cerrar
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+  (function () {
+    const btn = document.getElementById('btn-toggle-pay-filters');
+    const body = document.getElementById('pay-filters-body');
+    if (btn && body) {
+      btn.addEventListener('click', () => body.classList.toggle('hidden'));
+    }
+
+    const modal = document.getElementById('view-payment-modal');
+    const loadingEl = document.getElementById('pd-loading');
+    const bodyEl = document.getElementById('pd-body');
+
+    function fmtBs(v) {
+      if (window.UrbanUI && UrbanUI.formatBs) return UrbanUI.formatBs(v);
+      return `Bs. ${(Number(v) || 0).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    }
+
+    window.closePaymentDetailModal = function () {
+      if (!modal) return;
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    };
+
+    window.openPaymentDetailModal = async function (paymentId) {
+      if (!modal) return;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      loadingEl.classList.remove('hidden');
+      bodyEl.classList.add('hidden');
+      bodyEl.classList.remove('flex');
+
+      try {
+        const res = await fetch(`/api/payments/${paymentId}/detail/`);
+        const data = await res.json();
+        if (!data.success || !data.payment) throw new Error(data.error || 'Error cargando pago');
+        const p = data.payment;
+        const sym = p.currency_symbol || '$';
+
+        document.getElementById('pd-code').textContent = p.code;
+        document.getElementById('pd-status-badge').innerHTML = p.status === 'cancelled'
+          ? '<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-rose-50 border border-rose-200 text-rose-700 text-[10px] font-bold uppercase"><span class="w-1.5 h-1.5 rounded-full bg-rose-600"></span>ANULADO</span>'
+          : '<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase border" style="background:color-mix(in srgb, var(--color-success) 12%, white); color:var(--color-success); border-color:color-mix(in srgb, var(--color-success) 35%, white);"><span class="w-1.5 h-1.5 rounded-full" style="background:var(--color-success);"></span>APROBADO</span>';
+
+        document.getElementById('pd-client').textContent = p.invoice.client_name;
+        document.getElementById('pd-create-date').textContent = p.create_date;
+        document.getElementById('pd-pay-date').textContent = p.payment_date;
+        document.getElementById('pd-amount-bs').textContent = fmtBs(p.amount_bs);
+        document.getElementById('pd-amount-usd').textContent = `${sym}${(Number(p.amount_usd) || 0).toFixed(2)}`;
+
+        document.getElementById('pd-bank').textContent = p.bank_name;
+        document.getElementById('pd-ref').textContent = p.reference;
+        document.getElementById('pd-method').textContent = p.method_display;
+        document.getElementById('pd-operator').textContent = `${p.operator_name} (${p.branch_name}${p.branch_code ? ' • ' + p.branch_code : ''})`;
+        const notesRow = document.getElementById('pd-notes-row');
+        if (p.notes) {
+          document.getElementById('pd-notes').textContent = p.notes;
+          notesRow.classList.remove('hidden');
+        } else {
+          notesRow.classList.add('hidden');
+        }
+
+        document.getElementById('pd-support-meta').textContent = `${p.method_display} • Ref: ${p.reference}`;
+        document.getElementById('pd-inv-num').textContent = `${p.invoice.invoice_number} (Ctrl: ${p.invoice.control_number})`;
+        document.getElementById('pd-inv-route').textContent = `${p.invoice.tracking_code} • ${p.invoice.route_label}`;
+        document.getElementById('pd-inv-bs').textContent = fmtBs(p.invoice.total_bs);
+        document.getElementById('pd-inv-usd').textContent = `${sym}${(Number(p.invoice.total_usd) || 0).toFixed(2)}`;
+
+        document.getElementById('pd-history').textContent = p.status === 'cancelled'
+          ? `Factura ${p.invoice.invoice_number} anulada. ${p.invoice.cancellation_reason ? 'Motivo: ' + p.invoice.cancellation_reason : ''}`
+          : `[${p.create_date}] Pago registrado en taquilla por ${p.operator_name} para ${p.invoice.invoice_number}.`;
+
+        document.getElementById('pd-btn-pdf').href = p.invoice.pdf_url;
+        document.getElementById('pd-btn-invoice').href = p.invoice.detail_url;
+
+        loadingEl.classList.add('hidden');
+        bodyEl.classList.remove('hidden');
+        bodyEl.classList.add('flex');
+      } catch (err) {
+        loadingEl.innerHTML = `<p class="text-xs font-bold" style="color:var(--color-primary);">${err.message || 'Error al cargar el pago.'}</p>`;
+      }
+    };
+  })();
+</script>
+{% endblock %}
