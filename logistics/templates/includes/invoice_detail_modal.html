@@ -10,11 +10,11 @@
         </h3>
       </div>
 
-      <div class="flex flex-wrap items-center justify-end gap-2 w-full md:w-auto">
-        <a id="md-btn-edit" href="#" class="hidden px-3 py-1.5 bg-white border rounded-xl font-bold hover:bg-slate-100 transition-all items-center gap-1.5 text-xs whitespace-nowrap shrink-0" style="border-color:#D8D5CB; color:var(--color-secondary);">
+      <div id="md-view-actions" class="flex flex-wrap items-center justify-end gap-2 w-full md:w-auto">
+        <button id="md-btn-edit" type="button" class="hidden px-3 py-1.5 bg-white border rounded-xl font-bold hover:bg-slate-100 transition-all items-center gap-1.5 text-xs whitespace-nowrap shrink-0 cursor-pointer" style="border-color:#D8D5CB; color:var(--color-secondary);">
           <span class="material-symbols-outlined text-[17px]">edit</span>
           <span>Editar</span>
-        </a>
+        </button>
 
         <button id="md-btn-pay" type="button" class="hidden px-3.5 py-1.5 text-white rounded-xl font-bold hover:opacity-95 transition-all shadow-xs items-center gap-1.5 text-xs whitespace-nowrap shrink-0 cursor-pointer" style="background:var(--color-primary);">
           <span class="material-symbols-outlined text-[17px]">account_balance_wallet</span>
@@ -34,6 +34,17 @@
           </div>
         </div>
       </div>
+
+      <div id="md-edit-actions" class="hidden flex-wrap items-center justify-end gap-2 w-full md:w-auto">
+        <button id="md-btn-save-edit" type="button" class="px-4 py-1.5 text-white rounded-xl font-bold hover:opacity-95 transition-all shadow-xs inline-flex items-center gap-1.5 text-xs whitespace-nowrap shrink-0 cursor-pointer" style="background:var(--color-primary);">
+          <span class="material-symbols-outlined text-[17px]">save</span>
+          <span>Guardar</span>
+        </button>
+        <button id="md-btn-cancel-edit" type="button" class="px-3.5 py-1.5 bg-white border rounded-xl font-bold hover:bg-slate-100 transition-all inline-flex items-center gap-1.5 text-xs whitespace-nowrap shrink-0 cursor-pointer" style="border-color:#D8D5CB; color:var(--color-secondary);">
+          <span class="material-symbols-outlined text-[17px]">close</span>
+          <span>Cancelar</span>
+        </button>
+      </div>
     </div>
 
     <!-- Loading State -->
@@ -46,14 +57,51 @@
     <div id="md-invoice-body" class="hidden flex-col max-h-[70vh] overflow-y-auto">
       <!-- Top Client + Correlative -->
       <div class="p-5 sm:p-6 grid grid-cols-1 sm:grid-cols-2 gap-4 bg-white">
-        <div class="space-y-1">
+        <div id="md-client-view" class="space-y-1">
           <p class="font-mono text-[11px] text-slate-400 font-bold uppercase tracking-wider">Titular / Remitente</p>
           <p class="font-display font-bold text-base text-slate-900" id="md-client-name">—</p>
           <p class="text-xs text-slate-600 font-mono" id="md-client-doc">—</p>
           <p class="text-xs text-slate-500" id="md-client-phone">—</p>
           <p class="text-xs text-slate-500 break-words" id="md-client-address">—</p>
         </div>
-        <div class="space-y-1 sm:text-right">
+        <div id="md-client-edit" class="hidden sm:col-span-2 p-4 rounded-2xl border space-y-3" style="background:#FAF9F6; border-color:#E2E0D8;">
+          <div class="flex items-center justify-between">
+            <p class="font-mono text-[11px] font-bold uppercase tracking-wider" style="color:var(--color-primary);">Edición Auditada de Factura</p>
+            <span class="text-[11px] text-slate-500">Cada cambio queda en bitácora</span>
+          </div>
+          <div id="md-edit-error" class="hidden p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold"></div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block font-mono text-[10px] font-bold uppercase text-slate-500 mb-1">Titular / Razón Social *</label>
+              <input id="md-edit-client-name" type="text" class="!rounded-xl !bg-white text-xs w-full" required />
+            </div>
+            <div>
+              <label class="block font-mono text-[10px] font-bold uppercase text-slate-500 mb-1">C.I. / RIF *</label>
+              <input id="md-edit-client-doc" type="text" class="!rounded-xl !bg-white text-xs w-full font-mono" required />
+            </div>
+            <div>
+              <label class="block font-mono text-[10px] font-bold uppercase text-slate-500 mb-1">Teléfono</label>
+              <input id="md-edit-client-phone" type="text" class="!rounded-xl !bg-white text-xs w-full" />
+            </div>
+            <div>
+              <label class="block font-mono text-[10px] font-bold uppercase text-slate-500 mb-1">Método de Pago</label>
+              <select id="md-edit-payment-method" class="!rounded-xl !bg-white text-xs w-full"></select>
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block font-mono text-[10px] font-bold uppercase text-slate-500 mb-1">Dirección Fiscal</label>
+              <input id="md-edit-client-address" type="text" class="!rounded-xl !bg-white text-xs w-full" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block font-mono text-[10px] font-bold uppercase text-slate-500 mb-1">Observaciones</label>
+              <input id="md-edit-notes" type="text" class="!rounded-xl !bg-white text-xs w-full" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block font-mono text-[10px] font-bold uppercase mb-1" style="color:var(--color-primary);">Motivo de la modificación (Obligatorio) *</label>
+              <input id="md-edit-reason" type="text" placeholder="Ej: Corrección de RIF o nombre del titular..." class="!rounded-xl !bg-white text-xs w-full" required />
+            </div>
+          </div>
+        </div>
+        <div id="md-correlative-col" class="space-y-1 sm:text-right">
           <p class="font-mono text-[11px] text-slate-400 font-bold uppercase tracking-wider">Correlativo</p>
           <p class="font-mono font-black text-base" style="color:var(--color-primary);" id="md-invoice-number">—</p>
           <p class="text-xs text-slate-600 font-mono">Control: <strong id="md-control-number">—</strong></p>
@@ -243,10 +291,47 @@
       });
     }
 
+    let currentInvoice = null;
+    let mdDirty = false;
+
+    function setEditMode(enabled) {
+      const viewActs = document.getElementById('md-view-actions');
+      const editActs = document.getElementById('md-edit-actions');
+      const clientView = document.getElementById('md-client-view');
+      const clientEdit = document.getElementById('md-client-edit');
+      const corrCol = document.getElementById('md-correlative-col');
+      const errEl = document.getElementById('md-edit-error');
+      if (errEl) { errEl.classList.add('hidden'); errEl.textContent = ''; }
+
+      if (enabled && currentInvoice) {
+        document.getElementById('md-edit-client-name').value = currentInvoice.client_name || '';
+        document.getElementById('md-edit-client-doc').value = currentInvoice.client_document === 'Sin C.I./RIF' ? '' : (currentInvoice.client_document || '');
+        document.getElementById('md-edit-client-phone').value = currentInvoice.client_phone === '—' ? '' : (currentInvoice.client_phone || '');
+        document.getElementById('md-edit-client-address').value = currentInvoice.client_address === '—' ? '' : (currentInvoice.client_address || '');
+        document.getElementById('md-edit-notes').value = currentInvoice.notes || '';
+        document.getElementById('md-edit-reason').value = '';
+        const pmSel = document.getElementById('md-edit-payment-method');
+        pmSel.innerHTML = (currentInvoice.payment_method_choices || []).map(ch =>
+          `<option value="${ch.code}" ${ch.code === currentInvoice.payment_method ? 'selected' : ''}>${ch.label}</option>`
+        ).join('');
+      }
+
+      if (viewActs) { viewActs.classList.toggle('hidden', enabled); viewActs.classList.toggle('flex', !enabled); }
+      if (editActs) { editActs.classList.toggle('hidden', !enabled); editActs.classList.toggle('flex', enabled); }
+      if (clientView) clientView.classList.toggle('hidden', enabled);
+      if (corrCol) corrCol.classList.toggle('hidden', enabled);
+      if (clientEdit) clientEdit.classList.toggle('hidden', !enabled);
+    }
+
     window.closeInvoiceDetailModal = function () {
       if (!modal) return;
+      setEditMode(false);
       modal.classList.add('hidden');
       modal.classList.remove('flex');
+      if (mdDirty) {
+        mdDirty = false;
+        window.location.reload();
+      }
     };
 
     window.closeCancelFromDetailModal = function () {
@@ -272,6 +357,8 @@
           throw new Error(data.error || 'No se pudo cargar la factura.');
         }
         const inv = data.invoice;
+        currentInvoice = inv;
+        setEditMode(false);
         const sym = inv.currency_symbol || '$';
 
         document.getElementById('md-client-name').textContent = inv.client_name;
@@ -382,9 +469,59 @@
 
         // Actions & Links
         const btnEdit = document.getElementById('md-btn-edit');
-        btnEdit.href = inv.edit_url;
         btnEdit.classList.toggle('hidden', !inv.can_edit);
         btnEdit.classList.toggle('inline-flex', inv.can_edit);
+        btnEdit.onclick = () => setEditMode(true);
+
+        const btnCancelEdit = document.getElementById('md-btn-cancel-edit');
+        if (btnCancelEdit) btnCancelEdit.onclick = () => setEditMode(false);
+
+        const btnSaveEdit = document.getElementById('md-btn-save-edit');
+        if (btnSaveEdit && !btnSaveEdit.dataset.bound) {
+          btnSaveEdit.dataset.bound = '1';
+          btnSaveEdit.addEventListener('click', async () => {
+            if (!currentInvoice) return;
+            const errEl = document.getElementById('md-edit-error');
+            const fd = new FormData();
+            fd.append('client_name', document.getElementById('md-edit-client-name').value.trim());
+            fd.append('client_document', document.getElementById('md-edit-client-doc').value.trim());
+            fd.append('client_phone', document.getElementById('md-edit-client-phone').value.trim());
+            fd.append('client_address', document.getElementById('md-edit-client-address').value.trim());
+            fd.append('payment_method', document.getElementById('md-edit-payment-method').value);
+            fd.append('notes', document.getElementById('md-edit-notes').value.trim());
+            fd.append('edit_reason', document.getElementById('md-edit-reason').value.trim());
+
+            btnSaveEdit.disabled = true;
+            try {
+              const r = await fetch(currentInvoice.edit_url, {
+                method: 'POST',
+                headers: {
+                  'X-CSRFToken': UrbanUI.getCsrfToken(),
+                  'X-Requested-With': 'XMLHttpRequest',
+                  'Accept': 'application/json',
+                },
+                body: fd,
+              });
+              const resData = await r.json();
+              if (!resData.success) {
+                if (errEl) {
+                  errEl.textContent = resData.error || 'No se pudo guardar la factura.';
+                  errEl.classList.remove('hidden');
+                }
+                return;
+              }
+              mdDirty = true;
+              await window.openInvoiceDetailModal(currentInvoice.id);
+            } catch (e) {
+              if (errEl) {
+                errEl.textContent = 'Error de conexión al guardar los cambios.';
+                errEl.classList.remove('hidden');
+              }
+            } finally {
+              btnSaveEdit.disabled = false;
+            }
+          });
+        }
 
         const btnPay = document.getElementById('md-btn-pay');
         btnPay.classList.toggle('hidden', !inv.can_pay);

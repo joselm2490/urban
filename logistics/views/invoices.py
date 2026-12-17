@@ -197,6 +197,10 @@ def invoice_edit_view(request, pk):
         return redirect('logistics:invoice_detail', pk=invoice.pk)
 
     if request.method == 'POST':
+        is_ajax = (
+            request.headers.get('X-Requested-With') == 'XMLHttpRequest'
+            or 'application/json' in (request.headers.get('Accept') or '')
+        )
         reason = (request.POST.get('edit_reason') or '').strip()
         try:
             _, changed = update_invoice_with_audit(
@@ -212,15 +216,21 @@ def invoice_edit_view(request, pk):
                 user=request.user,
                 reason=reason,
             )
+            msg = (
+                f"Factura {invoice.invoice_number} actualizada correctamente. Todos los cambios quedaron registrados en la trazabilidad."
+                if changed
+                else "No se detectaron cambios en los datos de la factura."
+            )
+            if is_ajax:
+                return JsonResponse({'success': True, 'changed': changed, 'message': msg})
             if changed:
-                messages.success(
-                    request,
-                    f"Factura {invoice.invoice_number} actualizada correctamente. Todos los cambios quedaron registrados en la trazabilidad.",
-                )
+                messages.success(request, msg)
             else:
-                messages.info(request, "No se detectaron cambios en los datos de la factura.")
+                messages.info(request, msg)
             return redirect('logistics:invoice_detail', pk=invoice.pk)
         except ValueError as exc:
+            if is_ajax:
+                return JsonResponse({'success': False, 'error': str(exc)}, status=400)
             messages.error(request, str(exc))
 
     return render(request, 'invoices/invoice_edit.html', {
@@ -513,6 +523,8 @@ def api_invoice_detail_json(request, pk):
             'state_display': invoice.get_state_display(),
             'payment_method_display': invoice.get_payment_method_display(),
             'payment_method': invoice.payment_method,
+            'payment_method_choices': [{'code': c, 'label': l} for c, l in Invoice.PAYMENT_METHOD_CHOICES],
+            'notes': invoice.notes or '',
             'create_date': timezone.localtime(invoice.create_date).strftime('%d/%m/%Y %H:%M'),
             'client_name': invoice.client_name,
             'client_document': invoice.client_document or 'Sin C.I./RIF',
