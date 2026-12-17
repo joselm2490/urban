@@ -13,16 +13,16 @@ class Shipment(TenantScopedModel):
     """Core parcel/shipment entity with Zoom-style volumetric weight, SPE insurance, COD, PostGIS geometry & PoD."""
 
     STATUS_CHOICES = [
-        ('created', 'Registrado en Taquilla'),
-        ('assigned', 'Asignado a Ruta'),
-        ('in_transit', 'En Tránsito Nacional'),
-        ('at_relay_branch', 'En Sucursal de Relevo (Temporal)'),
-        ('at_destination_branch', 'Disponible para Retiro en Oficina'),
-        ('out_for_delivery', 'En Ruta a Oficina Destino'),
+        ('created', 'En Taquilla'),
+        ('assigned', 'Asignado'),
+        ('in_transit', 'En Tránsito'),
+        ('at_relay_branch', 'En Relevo'),
+        ('at_destination_branch', 'Por Retirar'),
+        ('out_for_delivery', 'En Reparto'),
         ('delivered', 'Entregado'),
-        ('damaged_return', 'En Devolución por Daño'),
-        ('returned_to_origin', 'Devuelto a Origen (Dañado)'),
-        ('failed', 'Entrega Fallida'),
+        ('damaged_return', 'En Devolución'),
+        ('returned_to_origin', 'Devuelto'),
+        ('failed', 'Fallido'),
         ('cancelled', 'Cancelado'),
     ]
 
