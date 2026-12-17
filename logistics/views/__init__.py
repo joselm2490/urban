@@ -60,6 +60,7 @@ from .routes import (
     route_detail_view,
     api_optimize_route_tsp,
     api_start_route,
+    api_cancel_route,
 )
 from .driver import (
     driver_dashboard_view,
@@ -103,7 +104,7 @@ __all__ = [
     'api_quote_shipment', 'api_update_shipment_status', 'api_scan_shipment_piece_view',
     'invoice_list_view', 'invoice_detail_view', 'invoice_edit_view', 'invoice_pdf_view',
     'invoice_cancel_view', 'invoice_pay_view', 'invoice_reissue_view',
-    'route_list_view', 'route_create_view', 'route_detail_view', 'api_optimize_route_tsp', 'api_start_route',
+    'route_list_view', 'route_create_view', 'route_detail_view', 'api_optimize_route_tsp', 'api_start_route', 'api_cancel_route',
     'driver_dashboard_view', 'driver_report_arrival_view',
     'driver_confirm_manifest_view', 'driver_arrive_manifest_view',
     'api_driver_confirm_delivery', 'api_driver_update_position',

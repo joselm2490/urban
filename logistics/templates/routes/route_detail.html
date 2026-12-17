@@ -5,17 +5,23 @@
 {% block page_subtitle %}Detalle y paradas de la ruta.{% endblock %}
 
 {% block header_actions %}
-{% if request.user|has_functionality:'optimize_routes' %}
-<button type="button" id="btn-optimize-tsp" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-violet-700 hover:bg-violet-800 text-white text-sm font-semibold shadow transition">
-  <span class="material-symbols-outlined text-lg">auto_fix_high</span>
-  Optimizar Mejor Ruta (TSP)
-</button>
-{% endif %}
-{% if route.status != 'in_progress' and route.status != 'completed' %}
-<button type="button" id="btn-start-route" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow transition">
-  <span class="material-symbols-outlined text-lg">play_arrow</span>
-  Despachar Ruta
-</button>
+{% if route.status == 'planned' or route.status == 'optimized' %}
+  {% if request.user|has_functionality:'optimize_routes' %}
+  <button type="button" id="btn-optimize-tsp" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-violet-700 hover:bg-violet-800 text-white text-sm font-semibold shadow transition cursor-pointer">
+    <span class="material-symbols-outlined text-lg">auto_fix_high</span>
+    Optimizar Mejor Ruta (TSP)
+  </button>
+  {% endif %}
+  <button type="button" id="btn-start-route" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow transition cursor-pointer">
+    <span class="material-symbols-outlined text-lg">play_arrow</span>
+    Despachar Ruta
+  </button>
+  {% if request.user|has_functionality:'optimize_routes' %}
+  <button type="button" id="btn-cancel-route" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold shadow transition cursor-pointer">
+    <span class="material-symbols-outlined text-lg">cancel</span>
+    Cancelar Ruta
+  </button>
+  {% endif %}
 {% endif %}
 {% endblock %}
 
@@ -91,6 +97,29 @@
 {{ relay_points_json|json_script:"route-relays-data" }}
 {{ depot_json|json_script:"route-depot-data" }}
 {{ route_coords|json_script:"route-coords-data" }}
+
+<!-- Cancel Route Confirmation Modal -->
+<div id="cancel-route-modal" class="hidden fixed inset-0 z-50 items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+  <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-elevation-3 space-y-4">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-xl bg-rose-50 border border-rose-200 text-rose-600 flex items-center justify-center shrink-0">
+        <span class="material-symbols-outlined text-xl">cancel</span>
+      </div>
+      <div>
+        <h3 class="text-base font-bold text-slate-900">Cancelar Ruta {{ route.code }}</h3>
+        <p class="text-xs text-slate-500">Los paquetes asignados volverán a estar disponibles en sucursal.</p>
+      </div>
+    </div>
+    <div class="flex items-center justify-end gap-2 pt-2">
+      <button type="button" id="btn-cancel-route-dismiss" class="px-4 py-2 rounded-xl border text-xs font-semibold text-slate-700 bg-[#FAF9F6] hover:bg-slate-100 transition cursor-pointer" style="border-color:#E2E0D8;">
+        Volver
+      </button>
+      <button type="button" id="btn-cancel-route-confirm" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow transition cursor-pointer">
+        Confirmar Cancelación
+      </button>
+    </div>
+  </div>
+</div>
 {% endblock %}
 
 {% block extra_js %}
@@ -98,6 +127,7 @@
 window.ROUTE_OPT_CONFIG = {
   optimizeUrl: "{% url 'logistics:api_optimize_route_tsp' route.pk %}",
   startUrl: "{% url 'logistics:api_start_route' route.pk %}",
+  cancelUrl: "{% url 'logistics:api_cancel_route' route.pk %}",
   primaryColor: "{{ brand_primary_color }}",
 };
 </script>

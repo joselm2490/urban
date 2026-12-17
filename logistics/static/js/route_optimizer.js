@@ -161,4 +161,45 @@
       });
     });
   }
+
+  const btnCancel = document.getElementById('btn-cancel-route');
+  const cancelModal = document.getElementById('cancel-route-modal');
+  const btnCancelDismiss = document.getElementById('btn-cancel-route-dismiss');
+  const btnCancelConfirm = document.getElementById('btn-cancel-route-confirm');
+  if (btnCancel && cancelModal) {
+    btnCancel.addEventListener('click', () => {
+      cancelModal.classList.remove('hidden');
+      cancelModal.classList.add('flex');
+    });
+    if (btnCancelDismiss) {
+      btnCancelDismiss.addEventListener('click', () => {
+        cancelModal.classList.add('hidden');
+        cancelModal.classList.remove('flex');
+      });
+    }
+    if (btnCancelConfirm) {
+      btnCancelConfirm.addEventListener('click', async () => {
+        btnCancelConfirm.disabled = true;
+        btnCancelConfirm.textContent = 'Cancelando...';
+        try {
+          const res = await fetch(cfg.cancelUrl, {
+            method: 'POST',
+            headers: {
+              'X-CSRFToken': UrbanUI.getCsrfToken(),
+              'X-Requested-With': 'XMLHttpRequest',
+            },
+          });
+          const data = await res.json();
+          cancelModal.classList.add('hidden');
+          cancelModal.classList.remove('flex');
+          showResultModal(data.success ? 'Ruta Cancelada' : 'Error', data.message || data.error, data.success, () => {
+            if (data.success) window.location.reload();
+          });
+        } finally {
+          btnCancelConfirm.disabled = false;
+          btnCancelConfirm.textContent = 'Confirmar Cancelación';
+        }
+      });
+    }
+  }
 })();

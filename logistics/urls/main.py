@@ -82,6 +82,7 @@ urlpatterns = [
     path('routes/<int:pk>/', views.route_detail_view, name='route_detail'),
     path('api/routes/<int:pk>/optimize/', views.api_optimize_route_tsp, name='api_optimize_route_tsp'),
     path('api/routes/<int:pk>/start/', views.api_start_route, name='api_start_route'),
+    path('api/routes/<int:pk>/cancel/', views.api_cancel_route, name='api_cancel_route'),
 
     # Driver Mobile View & Proof of Delivery
     path('driver/', views.driver_dashboard_view, name='driver_dashboard'),
