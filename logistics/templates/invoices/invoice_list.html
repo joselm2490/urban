@@ -255,9 +255,10 @@
             </td>
             <td class="px-5 py-3.5 text-right whitespace-nowrap space-x-1">
               {% if inv.state == 'draft' %}
-              <button type="button" onclick="openSinglePaymentModal({{ inv.pk }})" title="Procesar Pago"
-                class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-xs font-semibold text-white shadow-xs cursor-pointer">
-                <span class="material-symbols-outlined text-sm">payments</span>Cobrar
+              <button type="button" onclick="openSinglePaymentModal({{ inv.pk }})" title="Pagar Factura"
+                class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-white shadow-xs hover:opacity-95 transition cursor-pointer"
+                style="background:var(--color-primary);">
+                <span class="material-symbols-outlined text-sm">account_balance_wallet</span>Pagar
               </button>
               {% endif %}
               <button type="button" onclick="openInvoiceDetailModal({{ inv.pk }})" title="Ver detalle" aria-label="Ver detalle" class="inline-flex items-center justify-center p-1.5 rounded-lg border bg-white hover:bg-slate-100 text-slate-700 transition cursor-pointer" style="border-color:#E2E0D8;">
