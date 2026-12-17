@@ -3,64 +3,10 @@
 
 {% block title %}Depósito y Custodia — {{ branch.name }}{% endblock %}
 {% block page_title %}Depósito, Recepción y Transbordo — {{ branch.name }}{% endblock %}
-{% block page_subtitle %}
-Control físico de mercancía, acta de estado a la llegada y cadena de custodia entre conductores
-{% endblock %}
+{% block page_subtitle %}Control físico y cadena de custodia.{% endblock %}
 
 {% block content %}
 <div class="space-y-6">
-  <!-- Warehouse Custody Banner -->
-  <div
-    class="rounded-3xl p-5 sm:p-6 text-white shadow-lg flex flex-wrap items-center justify-between gap-4"
-    style="background: linear-gradient(135deg, var(--color-secondary) 0%, #26282C 100%);"
-  >
-    <div class="space-y-1.5 max-w-3xl">
-      <div class="flex flex-wrap items-center gap-2">
-        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-amber-400/25 text-amber-100 border border-amber-300/40">
-          CONTROL DE DEPÓSITO • {{ branch.code }}
-        </span>
-        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-white/15 border border-white/25">
-          {{ branch.level_short_label|upper }}
-        </span>
-        <span class="text-xs font-semibold text-sky-200">{{ branch.city }}, {{ branch.state }}</span>
-      </div>
-      <h2 class="text-2xl font-black tracking-tight text-white">
-        Andén y Depósito — {{ branch.name }}
-      </h2>
-      <p class="text-xs text-sky-100/95 leading-relaxed">
-        Ningún paquete entregado por un conductor se da por recibido hasta que el <strong>Depositario</strong>
-        verifique su estado físico. Si llega dañado o violado, recházalo aquí para registrar el acta sobre el tramo
-        del conductor y ordenar su devolución inmediata.
-      </p>
-    </div>
-
-    {% if can_switch_branches %}
-    <div>
-      <label class="block text-[10px] font-bold uppercase tracking-wider text-sky-200 mb-1">
-        Supervisar Depósito de Sucursal
-      </label>
-      <select
-        onchange="if(this.value) window.location.href=this.value;"
-        class="!bg-white !text-slate-900 !rounded-xl !text-xs !font-bold !py-2 !pl-3 min-w-[240px]"
-      >
-        {% for b in all_branches %}
-        <option
-          value="{% url 'logistics:warehouse_branch_portal' b.pk %}?tab={{ active_tab }}"
-          {% if b.id == branch.id %}selected{% endif %}
-        >
-          {{ b.select_display }}
-        </option>
-        {% endfor %}
-      </select>
-    </div>
-    {% else %}
-    <div class="px-4 py-2.5 rounded-2xl bg-white/15 border border-white/25 text-xs font-bold text-white">
-      <div class="text-[10px] uppercase text-sky-200">Depositario activo</div>
-      <div>{{ request.user.display_name }}</div>
-    </div>
-    {% endif %}
-  </div>
-
   <!-- 6 Operational Tabs -->
   <div class="grid grid-cols-2 lg:grid-cols-6 gap-3.5">
     <a
