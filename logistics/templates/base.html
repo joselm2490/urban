@@ -97,7 +97,7 @@
         {% if is_super_admin or request.user|has_functionality:'operate_branch' %}
         <a href="{% url 'logistics:dashboard' %}" class="flex items-center gap-3 px-3 py-2 rounded-lg transition {% if cur == 'dashboard' %}font-semibold text-white{% else %}text-slate-200 hover:bg-white/10{% endif %}" {% if cur == 'dashboard' %}style="background:var(--color-primary);"{% endif %}>
           <span class="material-symbols-outlined text-[20px] {% if cur == 'dashboard' %}text-white{% else %}text-[var(--color-primary)]{% endif %}">dashboard</span>
-          <span>Panel Principal</span>
+          <span>Estadística</span>
         </a>
         {% endif %}
 
@@ -145,13 +145,13 @@
           {% if request.user|has_functionality:'create_shipment' %}
           <a href="{% url 'logistics:shipment_create' %}" class="flex items-center gap-3 px-3 py-2 rounded-lg transition {% if cur == 'shipment_create' %}font-semibold text-white{% else %}text-slate-200 hover:bg-white/10{% endif %}" {% if cur == 'shipment_create' %}style="background:var(--color-primary);"{% endif %}>
             <span class="material-symbols-outlined text-[20px] {% if cur == 'shipment_create' %}text-white{% else %}text-[var(--color-primary)]{% endif %}">add_box</span>
-            <span>Nuevo Envío / Cotizador</span>
+            <span>Taquilla</span>
           </a>
           {% endif %}
           {% if request.user|has_functionality:'view_shipments' %}
           <a href="{% url 'logistics:shipment_list' %}" class="flex items-center gap-3 px-3 py-2 rounded-lg transition {% if cur == 'shipment_list' or cur == 'shipment_detail' or cur == 'shipment_edit' %}font-semibold text-white{% else %}text-slate-200 hover:bg-white/10{% endif %}" {% if cur == 'shipment_list' or cur == 'shipment_detail' or cur == 'shipment_edit' %}style="background:var(--color-primary);"{% endif %}>
             <span class="material-symbols-outlined text-[20px] {% if cur == 'shipment_list' or cur == 'shipment_detail' or cur == 'shipment_edit' %}text-white{% else %}text-[var(--color-primary)]{% endif %}">inventory_2</span>
-            <span>Guías y Envíos</span>
+            <span>Guías</span>
           </a>
           {% endif %}
           {% if request.user|has_functionality:'view_invoices' %}
