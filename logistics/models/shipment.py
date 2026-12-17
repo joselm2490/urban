@@ -18,7 +18,7 @@ class Shipment(TenantScopedModel):
         ('in_transit', 'En Tránsito'),
         ('at_relay_branch', 'En Relevo'),
         ('at_destination_branch', 'Por Retirar'),
-        ('out_for_delivery', 'En Reparto'),
+        ('out_for_delivery', 'En Tránsito'),
         ('delivered', 'Entregado'),
         ('damaged_return', 'En Devolución'),
         ('returned_to_origin', 'Devuelto'),
