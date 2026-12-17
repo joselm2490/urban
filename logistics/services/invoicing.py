@@ -651,6 +651,25 @@ def cancel_invoice_with_audit(invoice, user, reason):
         create_by=user if (user and getattr(user, 'is_authenticated', False)) else None,
         write_by=user if (user and getattr(user, 'is_authenticated', False)) else None,
     )
+
+    ship = getattr(invoice, 'shipment', None)
+    if ship and ship.status not in ('cancelled', 'delivered'):
+        from logistics.models import ShipmentEvent
+        ship.status = 'cancelled'
+        if user and getattr(user, 'is_authenticated', False):
+            ship.write_by = user
+        ship.save()
+        ShipmentEvent.objects.create(
+            tenant=ship.tenant,
+            shipment=ship,
+            status='cancelled',
+            title=f"Envío anulado por anulación de factura {invoice.invoice_number}",
+            description=f"Motivo: {clean_reason}",
+            location=ship.current_branch.location if ship.current_branch else ship.origin_location,
+            location_label=ship.current_branch.name if ship.current_branch else ship.origin_address,
+            create_by=user if (user and getattr(user, 'is_authenticated', False)) else None,
+        )
+
     return invoice
 
 

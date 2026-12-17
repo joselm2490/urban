@@ -23,7 +23,7 @@ class Shipment(TenantScopedModel):
         ('damaged_return', 'Devuelto'),
         ('returned_to_origin', 'Devuelto'),
         ('failed', 'Fallido'),
-        ('cancelled', 'Cancelado'),
+        ('cancelled', 'Anulado'),
     ]
 
     SERVICE_LEVEL_CHOICES = [
