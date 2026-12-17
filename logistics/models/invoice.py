@@ -42,7 +42,7 @@ class Invoice(TenantScopedModel):
     """
 
     STATE_CHOICES = [
-        ('draft', 'Pendiente de Pago'),
+        ('draft', 'Pendiente'),
         ('paid', 'Pagada'),
         ('cancel', 'Anulada'),
     ]

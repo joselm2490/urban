@@ -496,8 +496,8 @@ def process_invoice_payments(invoice, user, payments_data, note=''):
         invoice.paid_at = timezone.now()
         action_code = 'paid'
         verb = 'Registro de Pago Confirmado'
-        changes['state'] = {'label': 'Estado', 'old': 'Pendiente de Pago', 'new': 'Pagada'}
-        details.insert(0, "Estado: 'Pendiente de Pago' → 'Pagada'")
+        changes['state'] = {'label': 'Estado', 'old': 'Pendiente', 'new': 'Pagada'}
+        details.insert(0, "Estado: 'Pendiente' → 'Pagada'")
     else:
         action_code = 'partial_payment'
         verb = 'Abono / Pago Parcial Registrado'
@@ -545,7 +545,7 @@ def mark_invoice_paid(invoice, user, payment_method=None, note=''):
         return invoice
 
     changes = {'state': {'label': 'Estado', 'old': invoice.get_state_display(), 'new': 'Pagada'}}
-    details = ["Estado: 'Pendiente de Pago' → 'Pagada'"]
+    details = ["Estado: 'Pendiente' → 'Pagada'"]
 
     old_method = invoice.payment_method
     old_total_usd = invoice.total_usd
