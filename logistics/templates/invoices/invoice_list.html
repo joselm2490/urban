@@ -205,7 +205,7 @@
             <th class="px-5 py-3">Correlativo</th>
             <th class="px-4 py-3">Fecha / Hora</th>
             <th class="px-4 py-3">Titular / Remitente</th>
-            <th class="px-4 py-3">Guía &amp; Sucursal</th>
+            <th class="px-4 py-3">Guía &amp; Tramo</th>
             <th class="px-4 py-3 text-right">Monto (Bs)</th>
             <th class="px-4 py-3 text-right">Monto (USD)</th>
             <th class="px-4 py-3">Estatus</th>
@@ -231,7 +231,9 @@
             </td>
             <td class="px-4 py-3.5 whitespace-nowrap">
               <a href="{% url 'logistics:shipment_detail' inv.shipment_id %}" class="font-mono font-bold text-xs hover:underline" style="color:var(--color-secondary);">{{ inv.shipment.tracking_code }}</a>
-              <div class="text-[11px] text-slate-500">{{ inv.branch.name|default:"Agencia Principal" }}</div>
+              <div class="text-[11px] text-slate-500">
+                {{ inv.shipment.origin_branch.city|default:inv.branch.name|default:"Origen" }} → {{ inv.shipment.destination_branch.city|default:"Destino" }}
+              </div>
             </td>
             <td class="px-4 py-3.5 text-right font-mono whitespace-nowrap">
               <span class="font-bold text-xs sm:text-sm {% if inv.is_cancelled %}text-rose-500 line-through{% else %}text-slate-900{% endif %}">
@@ -251,7 +253,6 @@
               {% else %}
               <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full border bg-rose-50 text-rose-700 border-rose-200">{{ inv.get_state_display }}</span>
               {% endif %}
-              <div class="text-[10px] text-slate-500 mt-1">{{ inv.get_payment_method_display }}</div>
             </td>
             <td class="px-5 py-3.5 text-right whitespace-nowrap space-x-1">
               {% if inv.state == 'draft' %}
