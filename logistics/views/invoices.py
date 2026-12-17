@@ -6,6 +6,7 @@ from django.db.models import Q, Sum
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils import timezone
 from logistics.decorators import requires_functionality, tenant_required
 from logistics.models import Branch, Invoice, InvoicePayment, Shipment, User
 from logistics.services.invoicing import (
@@ -520,7 +521,7 @@ def api_invoice_detail_json(request, pk):
             'branch_name': invoice.branch.name if invoice.branch else 'Agencia Principal',
             'branch_code': invoice.branch.code if invoice.branch else '',
             'operator_name': invoice.create_by.display_name if invoice.create_by else 'Sistema',
-            'exchange_rate': float(invoice.exchange_rate or 0),
+            'exchange_rate': float(invoice.exchange_rate_value or 0),
             'zone_label': invoice.zone_label or 'Tarifa Nacional',
             'weight_kg': float(invoice.weight_kg or 0),
             'currency_symbol': sym,
