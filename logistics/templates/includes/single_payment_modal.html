@@ -6,17 +6,17 @@
 <div id="payment-modal"
     class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[220] hidden flex items-center justify-center p-2 sm:p-4"
     style="z-index: 2200;">
-    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-4xl max-h-[92vh] sm:max-h-[90vh] flex flex-col overflow-hidden transform scale-95 opacity-0 transition-all duration-300 my-auto"
-        id="payment-modal-content">
+    <div class="bg-white rounded-2xl shadow-2xl border w-full max-w-4xl max-h-[92vh] sm:max-h-[90vh] flex flex-col overflow-hidden transform scale-95 opacity-0 transition-all duration-300 my-auto"
+        id="payment-modal-content" style="border-color:#E2E0D8;">
 
         <!-- Header -->
-        <div class="px-5 py-3.5 border-b border-slate-200 bg-white flex justify-between items-center shrink-0">
+        <div class="px-5 py-3.5 border-b flex justify-between items-center shrink-0" style="background:#FAF9F6; border-color:#EAE8E0;">
             <div class="flex items-center gap-2.5">
-                <div class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center">
-                    <span class="material-symbols-outlined text-[19px]">payments</span>
+                <div class="w-9 h-9 rounded-xl border flex items-center justify-center" style="background:color-mix(in srgb, var(--color-primary) 12%, white); border-color:color-mix(in srgb, var(--color-primary) 28%, white); color:var(--color-primary);">
+                    <span class="material-symbols-outlined text-[19px]">account_balance_wallet</span>
                 </div>
                 <div>
-                    <h3 class="font-extrabold text-slate-900 text-base sm:text-lg leading-tight">Procesar Pago</h3>
+                    <h3 class="font-display font-bold text-base sm:text-lg leading-tight" style="color:var(--color-secondary);">Procesar Pago</h3>
                     <p id="payment-modal-subtitle" class="text-[11px] text-slate-500 font-mono">Factura Fiscal</p>
                 </div>
             </div>
@@ -47,44 +47,44 @@
 
                         <div id="bank-field-container" class="hidden">
                             <label for="payment-bank"
-                                class="text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1 block">
-                                Banco Destino <span class="text-rose-600">*</span>
+                                class="text-[11px] font-mono font-bold text-slate-600 uppercase tracking-wider mb-1 block">
+                                Banco Destino <span style="color:var(--color-primary);">*</span>
                             </label>
                             <select id="payment-bank"
-                                class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs sm:text-sm text-slate-900 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-all">
+                                class="w-full !bg-[#FAF9F6] border rounded-xl px-3 py-2 text-xs sm:text-sm text-slate-900 transition-all" style="border-color:#E2E0D8;">
                                 <option value="">Seleccione un banco</option>
                             </select>
                         </div>
 
                         <div>
                             <label for="payment-reference"
-                                class="text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1 block">
-                                Referencia / Nro. Operación <span id="payment-reference-required" class="text-rose-600">*</span>
+                                class="text-[11px] font-mono font-bold text-slate-600 uppercase tracking-wider mb-1 block">
+                                Referencia / Nro. Operación <span id="payment-reference-required" style="color:var(--color-primary);">*</span>
                             </label>
                             <input id="payment-reference" type="text" maxlength="20"
                                 placeholder="De 6 a 20 dígitos numéricos"
-                                class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs sm:text-sm text-slate-900 font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-500 transition-all" />
-                            <p id="payment-reference-error" class="hidden text-[11px] text-rose-600 font-semibold mt-1"></p>
+                                class="w-full !bg-[#FAF9F6] border rounded-xl px-3 py-2 text-xs sm:text-sm text-slate-900 font-mono transition-all" style="border-color:#E2E0D8;" />
+                            <p id="payment-reference-error" class="hidden text-[11px] font-semibold mt-1" style="color:var(--color-primary);"></p>
                         </div>
 
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <div>
                                 <label for="payment-date"
-                                    class="text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1 block">
-                                    Fecha <span class="text-rose-600">*</span>
+                                    class="text-[11px] font-mono font-bold text-slate-600 uppercase tracking-wider mb-1 block">
+                                    Fecha <span style="color:var(--color-primary);">*</span>
                                 </label>
                                 <input id="payment-date" type="date"
-                                    class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs sm:text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-500 transition-all" />
+                                    class="w-full !bg-[#FAF9F6] border rounded-xl px-3 py-2 text-xs sm:text-sm text-slate-800 transition-all" style="border-color:#E2E0D8;" />
                             </div>
                             <div>
                                 <label for="payment-amount"
-                                    class="text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1 block">
+                                    class="text-[11px] font-mono font-bold text-slate-600 uppercase tracking-wider mb-1 block">
                                     Monto a Pagar
                                 </label>
-                                <div class="flex items-center bg-white border border-slate-300 rounded-xl px-3 py-1.5 focus-within:ring-2 focus-within:ring-emerald-500/40 focus-within:border-emerald-500 transition-all">
-                                    <span class="text-xs sm:text-sm font-mono font-extrabold text-emerald-700 mr-1.5 select-none">Bs.</span>
+                                <div class="flex items-center bg-[#FAF9F6] border rounded-xl px-3 py-1.5 transition-all" style="border-color:#E2E0D8;">
+                                    <span class="text-xs sm:text-sm font-mono font-extrabold mr-1.5 select-none" style="color:var(--color-primary);">Bs.</span>
                                     <input id="payment-amount" type="number" step="0.01" min="0.01" placeholder="0.00"
-                                        class="w-full bg-transparent border-0 p-0 text-sm sm:text-base font-mono font-extrabold text-emerald-700 focus:outline-none focus:ring-0" />
+                                        class="w-full bg-transparent border-0 p-0 text-sm sm:text-base font-mono font-extrabold focus:outline-none focus:ring-0" style="color:var(--color-primary);" />
                                 </div>
                                 <div id="payment-amount-usd-hint" class="text-[10px] font-mono text-slate-500 mt-1">≈ $0.00</div>
                             </div>
@@ -92,18 +92,18 @@
 
                         <div>
                             <label for="payment-note"
-                                class="text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1 block">
+                                class="text-[11px] font-mono font-bold text-slate-600 uppercase tracking-wider mb-1 block">
                                 Observación (Opcional)
                             </label>
                             <input id="payment-note" type="text" maxlength="240"
                                 placeholder="Nota o detalle adicional del pago"
-                                class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs sm:text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-500 transition-all" />
+                                class="w-full !bg-[#FAF9F6] border rounded-xl px-3 py-2 text-xs sm:text-sm text-slate-800 transition-all" style="border-color:#E2E0D8;" />
                         </div>
 
                         <div class="pt-1" id="add-payment-method-container">
                             <button type="button" id="btn-add-payment-method" onclick="addPaymentMethod()"
-                                class="w-full py-2.5 px-4 bg-sky-50/70 hover:bg-sky-100 text-slate-900 rounded-xl font-bold transition-all flex items-center justify-center gap-2 text-xs sm:text-sm border border-slate-800 cursor-pointer active:scale-[0.99]">
-                                <span class="material-symbols-outlined text-[18px]">add_circle</span>
+                                class="w-full py-2.5 px-4 text-white rounded-xl font-bold transition-all flex items-center justify-center gap-2 text-xs sm:text-sm shadow-xs hover:opacity-90 cursor-pointer active:scale-[0.99]" style="background:var(--color-secondary);">
+                                <span class="material-symbols-outlined text-[18px]" style="color:var(--color-primary);">add_circle</span>
                                 <span>Registrar Pago</span>
                             </button>
                         </div>
@@ -114,11 +114,11 @@
                 <div class="flex flex-col space-y-4">
                     <!-- Dynamic Top Status -->
                     <div id="payment-status-pending" class="text-center py-2 space-y-1">
-                        <div class="w-11 h-11 rounded-full bg-sky-50 text-sky-600 border border-sky-200 flex items-center justify-center mx-auto mb-1.5">
+                        <div class="w-11 h-11 rounded-2xl border flex items-center justify-center mx-auto mb-1.5" style="background:color-mix(in srgb, var(--color-primary) 10%, white); border-color:color-mix(in srgb, var(--color-primary) 28%, white); color:var(--color-primary);">
                             <span class="material-symbols-outlined text-2xl">account_balance_wallet</span>
                         </div>
-                        <h4 class="text-sm sm:text-base font-extrabold text-slate-900">
-                            Saldo por Cubrir: <span id="status-pending-amount" class="font-mono text-sky-700">Bs. 0,00</span>
+                        <h4 class="text-sm sm:text-base font-extrabold" style="color:var(--color-secondary);">
+                            Saldo por Cubrir: <span id="status-pending-amount" class="font-mono" style="color:var(--color-primary);">Bs. 0,00</span>
                         </h4>
                         <p class="text-xs text-slate-500">
                             Ingrese los datos del pago y haga clic en <strong>Registrar Pago</strong> para añadirlo.
@@ -126,11 +126,11 @@
                     </div>
 
                     <div id="payment-covered-message" class="hidden text-center py-2 space-y-1">
-                        <div class="w-11 h-11 rounded-full bg-emerald-50 text-emerald-600 border-2 border-emerald-500 flex items-center justify-center mx-auto mb-1.5">
+                        <div class="w-11 h-11 rounded-2xl border-2 flex items-center justify-center mx-auto mb-1.5" style="background:color-mix(in srgb, var(--color-success) 10%, white); border-color:var(--color-success); color:var(--color-success);">
                             <span class="material-symbols-outlined text-2xl">check</span>
                         </div>
-                        <h4 class="text-sm sm:text-base font-extrabold text-slate-900">
-                            Monto Total Cubierto: <span id="status-covered-amount" class="font-mono">Bs. 0,00</span>
+                        <h4 class="text-sm sm:text-base font-extrabold" style="color:var(--color-secondary);">
+                            Monto Total Cubierto: <span id="status-covered-amount" class="font-mono" style="color:var(--color-success);">Bs. 0,00</span>
                         </h4>
                         <p class="text-xs text-slate-500">
                             El monto de la factura ha sido cubierto con los pagos añadidos.
@@ -138,7 +138,7 @@
                     </div>
 
                     <!-- Summary Card -->
-                    <div class="bg-slate-100/80 border border-slate-200 rounded-xl px-4 py-3 space-y-1.5 text-xs sm:text-sm">
+                    <div class="border rounded-xl px-4 py-3 space-y-1.5 text-xs sm:text-sm" style="background:#FAF9F6; border-color:#E2E0D8;">
                         <div class="flex justify-between items-center text-slate-600">
                             <span>Total Factura:</span>
                             <span id="modal-total-debt" class="font-bold text-slate-900 font-mono">Bs. 0,00</span>
@@ -170,13 +170,13 @@
             </div>
 
             <!-- Footer Buttons -->
-            <div class="px-5 py-3.5 border-t border-slate-200 flex justify-end gap-2.5 bg-white shrink-0">
+            <div class="px-5 py-3.5 border-t flex justify-end gap-2.5 shrink-0" style="background:#FAF9F6; border-color:#EAE8E0;">
                 <button type="button" onclick="closePaymentModal()"
-                    class="px-5 py-2 border border-slate-300 rounded-xl font-bold text-slate-700 hover:bg-slate-50 transition-colors text-xs sm:text-sm cursor-pointer">
+                    class="px-5 py-2 border bg-white rounded-xl font-bold text-slate-700 hover:bg-slate-100 transition-colors text-xs sm:text-sm cursor-pointer" style="border-color:#D8D5CB;">
                     Cancelar
                 </button>
                 <button type="button" onclick="submitPayment()" id="btn-submit-payment"
-                    class="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold active:scale-95 transition-all shadow-sm flex items-center justify-center gap-1.5 text-xs sm:text-sm cursor-pointer">
+                    class="px-5 py-2 text-white rounded-xl font-bold hover:opacity-95 active:scale-95 transition-all shadow-sm flex items-center justify-center gap-1.5 text-xs sm:text-sm cursor-pointer" style="background:var(--color-primary);">
                     <span class="material-symbols-outlined text-[18px]">check_circle</span>
                     <span>Confirmar Pago</span>
                 </button>
@@ -186,14 +186,14 @@
         <!-- Success Screen -->
         <div id="payment-success-container"
             class="hidden flex-col items-center justify-center p-6 sm:p-10 text-center overflow-y-auto">
-            <div class="w-14 h-14 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mb-3 mx-auto">
+            <div class="w-14 h-14 rounded-2xl border flex items-center justify-center mb-3 mx-auto" style="background:color-mix(in srgb, var(--color-success) 12%, white); border-color:color-mix(in srgb, var(--color-success) 28%, white); color:var(--color-success);">
                 <span class="material-symbols-outlined text-3xl">check_circle</span>
             </div>
             <h3 class="text-slate-900 text-lg sm:text-xl font-extrabold mb-1">¡Pago Procesado!</h3>
             <p class="text-slate-600 mb-5 font-mono font-bold text-xs sm:text-sm max-w-md break-words"
                 id="success-invoice-msg">Factura: FAC-000001</p>
             <button type="button" onclick="handleSinglePaymentSuccessAccept()"
-                class="w-full sm:w-auto px-8 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold transition-all text-xs sm:text-sm shadow-sm cursor-pointer">
+                class="w-full sm:w-auto px-8 py-2.5 text-white rounded-xl font-bold hover:opacity-95 transition-all text-xs sm:text-sm shadow-sm cursor-pointer" style="background:var(--color-primary);">
                 Aceptar
             </button>
         </div>
@@ -204,10 +204,10 @@
 <div id="single-payment-error-modal"
     class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[230] hidden flex items-center justify-center p-4"
     style="z-index: 2300;">
-    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-sm overflow-hidden transform scale-95 opacity-0 transition-all duration-300"
-        id="single-payment-error-modal-content">
+    <div class="bg-white rounded-2xl shadow-2xl border w-full max-w-sm overflow-hidden transform scale-95 opacity-0 transition-all duration-300"
+        id="single-payment-error-modal-content" style="border-color:#E2E0D8;">
         <div class="p-6 flex flex-col items-center text-center">
-            <div class="w-12 h-12 bg-amber-100 text-amber-600 rounded-full flex items-center justify-center mb-3">
+            <div class="w-12 h-12 rounded-2xl border flex items-center justify-center mb-3" style="background:color-mix(in srgb, var(--color-primary) 10%, white); border-color:color-mix(in srgb, var(--color-primary) 28%, white); color:var(--color-primary);">
                 <span class="material-symbols-outlined text-2xl">warning</span>
             </div>
             <h3 class="text-slate-900 mb-1.5 font-extrabold text-base">Atención</h3>
@@ -215,11 +215,11 @@
                 Mensaje de error.
             </p>
             <button type="button" onclick="closeSinglePaymentErrorModal()"
-                class="w-full py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl font-bold transition-all cursor-pointer text-xs sm:text-sm">
+                class="w-full py-2.5 text-white rounded-xl font-bold hover:opacity-90 transition-all cursor-pointer text-xs sm:text-sm" style="background:var(--color-secondary);">
                 Entendido
             </button>
         </div>
     </div>
 </div>
 
-<script src="{% static 'js/single_payment_modal.js' %}?v=2"></script>
+<script src="{% static 'js/single_payment_modal.js' %}?v=3"></script>

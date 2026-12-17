@@ -152,10 +152,13 @@
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = isSelected
-        ? "flex flex-col items-center justify-center gap-1 p-2 rounded-xl border-2 border-slate-800 bg-slate-200/75 text-slate-900 font-bold text-[11px] transition-all cursor-pointer shadow-xs"
-        : "flex flex-col items-center justify-center gap-1 p-2 rounded-xl border border-slate-200 bg-white hover:border-slate-400 text-slate-600 font-semibold text-[11px] transition-all cursor-pointer";
+        ? "flex flex-col items-center justify-center gap-1 p-2.5 rounded-xl border-2 text-white font-bold text-[11px] transition-all cursor-pointer shadow-xs"
+        : "flex flex-col items-center justify-center gap-1 p-2.5 rounded-xl border bg-white hover:bg-[#FAF9F6] text-slate-700 font-semibold text-[11px] transition-all cursor-pointer";
+      btn.style.cssText = isSelected
+        ? "background: var(--color-secondary); border-color: var(--color-primary);"
+        : "border-color: #E2E0D8;";
       btn.innerHTML = `
-        <span class="material-symbols-outlined text-[18px]">${ui.icon}</span>
+        <span class="material-symbols-outlined text-[18px]" style="${isSelected ? 'color: var(--color-primary);' : ''}">${ui.icon}</span>
         <span class="leading-tight text-center">${ui.shortLabel}</span>
       `;
       btn.addEventListener("click", () => {
