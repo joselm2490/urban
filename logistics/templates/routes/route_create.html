@@ -98,7 +98,7 @@
         <div class="flex flex-wrap gap-1.5 pl-7">
           {% for p in s.pieces.all %}
           <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-[11px] font-semibold text-slate-700 cursor-pointer">
-            <input type="checkbox" name="piece_ids" value="{{ p.id }}" data-piece-code="{{ p.piece_code|upper }}" data-parent-shipment="{{ s.id }}" {% if p.status == 'loaded' %}checked{% endif %} class="rounded text-sky-600" />
+            <input type="checkbox" name="piece_ids" value="{{ p.id }}" data-piece-code="{{ p.piece_code|upper }}" data-parent-shipment="{{ s.id }}" {% if p.status == 'loaded' %}checked{% endif %} class="rounded" />
             <span class="font-mono">{{ p.piece_code }}</span>
             <span class="text-slate-400">({{ p.weight_kg }} kg)</span>
           </label>

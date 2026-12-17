@@ -12,9 +12,28 @@
   input[type="number"],
   input[type="password"],
   input[type="date"],
+  input[type="tel"],
   select,
   textarea {
-    @apply w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2 text-sm text-on-surface focus:border-primary focus:ring-2 focus:ring-slate-900/15 outline-none transition-all;
+    @apply w-full rounded-xl border bg-white px-3.5 py-2 text-sm text-on-surface outline-none transition-all;
+    border-color: #D8D5CB;
+  }
+
+  input[type="text"]:focus,
+  input[type="email"]:focus,
+  input[type="number"]:focus,
+  input[type="password"]:focus,
+  input[type="date"]:focus,
+  input[type="tel"]:focus,
+  select:focus,
+  textarea:focus {
+    border-color: var(--color-primary, #FF4D00);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary, #FF4D00) 16%, transparent);
+  }
+
+  input[type="radio"],
+  input[type="checkbox"] {
+    accent-color: var(--color-primary, #FF4D00);
   }
 
   select {
