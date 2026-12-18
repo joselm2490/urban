@@ -6,7 +6,7 @@
 
 {% block header_actions %}
 <a href="{% url 'logistics:invoice_pdf' invoice.pk %}" target="_blank" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-white text-sm font-semibold shadow" style="background: var(--color-primary);">
-  <span class="material-symbols-outlined text-lg">picture_as_pdf</span>Descargar Factura PDF
+  <span class="material-symbols-outlined text-lg">receipt_long</span>Descargar Factura PDF
 </a>
 {% if invoice.can_edit %}
 <a href="{% url 'logistics:invoice_edit' invoice.pk %}" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold shadow">
