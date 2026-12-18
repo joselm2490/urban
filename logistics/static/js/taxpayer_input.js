@@ -253,13 +253,19 @@
               list.forEach((c) => {
                 const btn = document.createElement('button');
                 btn.type = 'button';
-                btn.className = 'w-full text-left px-3.5 py-2.5 hover:bg-[#FAF9F6] flex items-center justify-between gap-2 text-xs transition cursor-pointer';
+                btn.className = 'w-full text-left px-4 py-3 hover:bg-[#FAF9F6] flex items-center justify-between gap-3 text-xs transition cursor-pointer';
+                const solvencyBadge = c.is_solvent
+                  ? `<span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full border uppercase" style="background:color-mix(in srgb, var(--color-success) 12%, white); color:var(--color-success); border-color:color-mix(in srgb, var(--color-success) 35%, white);">SOLVENTE</span>`
+                  : `<span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full border bg-amber-50 text-amber-800 border-amber-200 uppercase">PENDIENTE (${c.pending_count})</span>`;
                 btn.innerHTML = `
                   <div class="min-w-0">
-                    <div class="font-bold text-slate-900 truncate">${c.name}</div>
-                    <div class="text-[11px] font-mono text-slate-500">${c.document}${c.phone ? ' • ' + c.phone : ''}</div>
+                    <div class="font-extrabold text-slate-900 uppercase truncate">${c.name}</div>
+                    <div class="text-xs font-mono text-slate-500 mt-0.5">${c.document}${c.phone ? ' • ' + c.phone : ''}</div>
                   </div>
-                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 shrink-0">${c.client_type_label}</span>
+                  <div class="flex flex-col items-end gap-1 shrink-0">
+                    <span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full border bg-white text-slate-700" style="border-color:#D8D5CB;">${c.client_type_label}</span>
+                    ${solvencyBadge}
+                  </div>
                 `;
                 btn.addEventListener('click', () => applyClient(c));
                 resultsBox.appendChild(btn);

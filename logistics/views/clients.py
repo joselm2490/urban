@@ -421,10 +421,12 @@ def api_client_search(request):
         .order_by('name')[:10]
     )
 
+    _, pending_counts = _build_client_metrics(request.tenant)
     results = []
     for c in qs:
         prefix, number = _split_doc(c.document)
         tp_type = 'firma_personal' if c.client_type == 'firma' else c.client_type
+        pending_n = pending_counts.get((c.document or '').strip().upper(), 0)
         results.append({
             'id': c.id,
             'name': c.name,
@@ -436,5 +438,7 @@ def api_client_search(request):
             'phone': c.phone or '',
             'email': c.email or '',
             'address': c.address or '',
+            'is_solvent': pending_n == 0,
+            'pending_count': pending_n,
         })
     return JsonResponse({'success': True, 'results': results})
