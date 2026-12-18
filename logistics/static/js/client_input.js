@@ -162,37 +162,14 @@
     const searchInput = group.querySelector('[data-tp-client-search]');
     const resultsBox = group.querySelector('[data-tp-client-results]');
     const statusBadge = group.querySelector('[data-tp-client-status]');
+    const summaryBox = group.querySelector('[data-tp-summary]');
+    const manualFields = group.querySelector('[data-tp-manual-fields]');
+    const sumType = group.querySelector('[data-tp-sum-type]');
+    const sumDoc = group.querySelector('[data-tp-sum-doc]');
+    const sumPhone = group.querySelector('[data-tp-sum-phone]');
+    const sumName = group.querySelector('[data-tp-sum-name]');
     if (searchInput && resultsBox) {
       let debounceTimer = null;
-
-      function setLocked(locked) {
-        const lockInputs = [numInput, phoneDigitsInput, nameInput].filter(Boolean);
-        lockInputs.forEach((el) => {
-          el.readOnly = locked;
-          el.classList.toggle('!bg-slate-100', locked);
-          el.classList.toggle('!bg-white', !locked);
-          el.classList.toggle('text-slate-600', locked);
-          el.classList.toggle('cursor-not-allowed', locked);
-        });
-
-        const lockSelects = [prefixSel, phonePrefixSel].filter(Boolean);
-        lockSelects.forEach((sel) => {
-          sel.classList.toggle('pointer-events-none', locked);
-          sel.classList.toggle('!bg-slate-100', locked);
-          sel.classList.toggle('!bg-white', !locked);
-          sel.classList.toggle('opacity-80', locked);
-          sel.tabIndex = locked ? -1 : 0;
-        });
-
-        radios.forEach((r) => {
-          const lbl = r.closest('label');
-          if (lbl) {
-            lbl.classList.toggle('pointer-events-none', locked);
-            lbl.classList.toggle('opacity-80', locked);
-          }
-          r.tabIndex = locked ? -1 : 0;
-        });
-      }
 
       function setStatus(text, isSuccess, showUnlock) {
         if (!statusBadge) return;
@@ -218,7 +195,8 @@
           const unlockBtn = statusBadge.querySelector('[data-tp-unlock]');
           if (unlockBtn) {
             unlockBtn.addEventListener('click', () => {
-              setLocked(false);
+              if (summaryBox) summaryBox.classList.add('hidden');
+              if (manualFields) manualFields.classList.add('hidden');
               searchInput.value = '';
               numInput.value = '';
               if (nameInput) nameInput.value = '';
@@ -260,14 +238,22 @@
           const emailInput = group.closest('form')?.querySelector('[name="recipient_email"]');
           if (emailInput && c.email) emailInput.value = c.email;
         }
+
+        if (sumType) sumType.textContent = c.client_type_label || 'Natural';
+        if (sumDoc) sumDoc.textContent = c.document || '—';
+        if (sumPhone) sumPhone.textContent = c.phone || '—';
+        if (sumName) sumName.textContent = c.name || '—';
+        if (manualFields) manualFields.classList.add('hidden');
+        if (summaryBox) summaryBox.classList.remove('hidden');
+
         searchInput.value = `${c.name} (${c.document})`;
         resultsBox.classList.add('hidden');
-        setLocked(true);
         setStatus('Cliente cargado', true, true);
       }
 
       function registerNewFromQuery(rawQuery) {
-        setLocked(false);
+        if (summaryBox) summaryBox.classList.add('hidden');
+        if (manualFields) manualFields.classList.remove('hidden');
         const q = (rawQuery || '').trim();
         const parsed = parseDoc(q);
         if (parsed.number && parsed.number.length >= 4) {
@@ -283,7 +269,7 @@
           numInput.focus();
         }
         resultsBox.classList.add('hidden');
-        setStatus('Nuevo cliente (se registrará al guardar)', false, false);
+        setStatus('Nuevo cliente (se registrará al guardar)', false, true);
       }
 
       searchInput.addEventListener('input', () => {

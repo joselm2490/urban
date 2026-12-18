@@ -37,7 +37,31 @@
       style="border-color:#D8D5CB;"
     ></div>
   </div>
+
+  <!-- Plain-text summary when an existing client is selected -->
+  <div data-tp-summary class="hidden rounded-xl border bg-white p-3.5 space-y-2" style="border-color:#E2E0D8;">
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+      <div>
+        <div class="font-mono text-[10px] font-bold uppercase text-slate-400">Tipo</div>
+        <div data-tp-sum-type class="font-semibold text-slate-800 mt-0.5">—</div>
+      </div>
+      <div>
+        <div class="font-mono text-[10px] font-bold uppercase text-slate-400">RIF / Cédula</div>
+        <div data-tp-sum-doc class="font-mono font-bold text-slate-900 mt-0.5">—</div>
+      </div>
+      <div>
+        <div class="font-mono text-[10px] font-bold uppercase text-slate-400">Teléfono</div>
+        <div data-tp-sum-phone class="font-mono font-semibold text-slate-800 mt-0.5">—</div>
+      </div>
+    </div>
+    <div class="pt-2 border-t text-xs" style="border-color:#EAE8E0;">
+      <div class="font-mono text-[10px] font-bold uppercase text-slate-400">Nombre / Razón Social</div>
+      <div data-tp-sum-name class="font-bold text-slate-900 mt-0.5">—</div>
+    </div>
+  </div>
   {% endif %}
+
+  <div data-tp-manual-fields class="{% if tp.label_base and not tp.doc_value %}hidden {% endif %}space-y-3.5">
 
   <!-- Row 1: Tipo de Cliente / Remitente -->
   <div>
@@ -192,5 +216,6 @@
         class="!w-full !rounded-xl !border-slate-300 !bg-white !pl-9 !pr-3 !py-2 text-xs sm:text-sm"
       />
     </div>
+  </div>
   </div>
 </div>
