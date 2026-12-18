@@ -225,11 +225,117 @@
     }
   })();
 
+  let currentShipmentDetail = null;
+
   function closeShipmentDetailModal() {
     const modal = document.getElementById('view-shipment-modal');
     if (modal) {
       modal.classList.add('hidden');
       modal.classList.remove('flex');
+    }
+    disableShipmentEditMode();
+  }
+
+  function enableShipmentEditMode() {
+    if (!currentShipmentDetail || !currentShipmentDetail.can_edit) return;
+    const s = currentShipmentDetail;
+    document.getElementById('sd-edit-error').classList.add('hidden');
+    document.getElementById('sd-edit-sender-name').value = s.sender_name || '';
+    document.getElementById('sd-edit-sender-doc').value = s.sender_document || '';
+    document.getElementById('sd-edit-sender-phone').value = s.sender_phone || '';
+    document.getElementById('sd-edit-recipient-name').value = s.recipient_name || '';
+    document.getElementById('sd-edit-recipient-doc').value = s.recipient_document || '';
+    document.getElementById('sd-edit-recipient-phone').value = s.recipient_phone || '';
+    document.getElementById('sd-edit-recipient-email').value = s.recipient_email || '';
+    document.getElementById('sd-edit-description').value = s.description || '';
+    document.getElementById('sd-edit-weight').value = s.weight_kg_raw || '';
+    document.getElementById('sd-edit-pieces').value = s.pieces_count || 1;
+    document.getElementById('sd-edit-declared').value = s.declared_value_raw || '0.00';
+    document.getElementById('sd-edit-modality').value = s.payment_modality || 'prepaid';
+    document.getElementById('sd-edit-reason').value = '';
+
+    const destSel = document.getElementById('sd-edit-dest-branch');
+    destSel.innerHTML = (s.destination_branches || [])
+      .map(b => `<option value="${b.id}" ${b.id === s.destination_branch_id ? 'selected' : ''}>${b.name} (${b.code})</option>`)
+      .join('');
+
+    document.getElementById('view-shipment-content').classList.add('hidden');
+    document.getElementById('sd-edit-body').classList.remove('hidden');
+    document.getElementById('sd-footer-view').classList.add('hidden');
+    document.getElementById('sd-view-actions').classList.add('hidden');
+    document.getElementById('sd-edit-actions').classList.remove('hidden');
+    document.getElementById('sd-edit-actions').classList.add('flex');
+  }
+
+  function disableShipmentEditMode() {
+    const editBody = document.getElementById('sd-edit-body');
+    const viewBody = document.getElementById('view-shipment-content');
+    const viewActions = document.getElementById('sd-view-actions');
+    const editActions = document.getElementById('sd-edit-actions');
+    const footerView = document.getElementById('sd-footer-view');
+    if (editBody) editBody.classList.add('hidden');
+    if (viewBody && currentShipmentDetail) viewBody.classList.remove('hidden');
+    if (footerView) footerView.classList.remove('hidden');
+    if (viewActions) viewActions.classList.remove('hidden');
+    if (editActions) {
+      editActions.classList.add('hidden');
+      editActions.classList.remove('flex');
+    }
+  }
+
+  async function saveShipmentEdit() {
+    if (!currentShipmentDetail) return;
+    const errBox = document.getElementById('sd-edit-error');
+    const saveBtn = document.getElementById('sd-btn-save-edit');
+    const reason = (document.getElementById('sd-edit-reason').value || '').trim();
+    if (reason.length < 5) {
+      errBox.textContent = 'Debes indicar el motivo de la modificación (mínimo 5 caracteres).';
+      errBox.classList.remove('hidden');
+      return;
+    }
+
+    const fd = new FormData();
+    fd.append('sender_name', document.getElementById('sd-edit-sender-name').value);
+    fd.append('sender_document', document.getElementById('sd-edit-sender-doc').value);
+    fd.append('sender_phone', document.getElementById('sd-edit-sender-phone').value);
+    fd.append('recipient_name', document.getElementById('sd-edit-recipient-name').value);
+    fd.append('recipient_document', document.getElementById('sd-edit-recipient-doc').value);
+    fd.append('recipient_phone', document.getElementById('sd-edit-recipient-phone').value);
+    fd.append('recipient_email', document.getElementById('sd-edit-recipient-email').value);
+    fd.append('destination_branch', document.getElementById('sd-edit-dest-branch').value);
+    fd.append('payment_modality', document.getElementById('sd-edit-modality').value);
+    fd.append('description', document.getElementById('sd-edit-description').value);
+    fd.append('weight_kg', document.getElementById('sd-edit-weight').value);
+    fd.append('pieces_count', document.getElementById('sd-edit-pieces').value);
+    fd.append('declared_value', document.getElementById('sd-edit-declared').value);
+    fd.append('edit_reason', reason);
+
+    const csrfInput = document.querySelector('#sd-cancel-invoice-form input[name="csrfmiddlewaretoken"]');
+    const csrfToken = csrfInput ? csrfInput.value : '';
+
+    saveBtn.disabled = true;
+    errBox.classList.add('hidden');
+    try {
+      const res = await fetch(currentShipmentDetail.edit_url, {
+        method: 'POST',
+        headers: {
+          'X-Requested-With': 'XMLHttpRequest',
+          'X-CSRFToken': csrfToken,
+        },
+        body: fd,
+      });
+      const data = await res.json();
+      if (!data.success) {
+        errBox.textContent = data.error || 'No se pudo actualizar la guía.';
+        errBox.classList.remove('hidden');
+        saveBtn.disabled = false;
+        return;
+      }
+      window.location.reload();
+    } catch (err) {
+      errBox.textContent = err.message || 'Error de red al guardar cambios.';
+      errBox.classList.remove('hidden');
+      saveBtn.disabled = false;
     }
   }
 
@@ -249,6 +355,8 @@
       const data = await res.json();
       if (!data.success) throw new Error(data.error || 'No se pudo cargar el detalle');
       const s = data.shipment;
+      currentShipmentDetail = s;
+      disableShipmentEditMode();
 
       document.getElementById('sd-tracking-code').textContent = s.tracking_code;
       document.getElementById('sd-status-badge').textContent = s.status_label;
@@ -302,7 +410,6 @@
 
       const editBtn = document.getElementById('sd-btn-edit');
       if (s.can_edit) {
-        editBtn.href = s.edit_url;
         editBtn.classList.remove('hidden');
         editBtn.classList.add('inline-flex');
       } else {
@@ -414,21 +521,33 @@
         </div>
       </div>
       <div class="flex items-center gap-2 shrink-0">
-        <a id="sd-btn-edit" href="#" class="hidden px-3 py-1.5 bg-white border rounded-xl font-bold hover:bg-slate-100 transition-all items-center gap-1.5 text-xs whitespace-nowrap" style="border-color:#D8D5CB; color:var(--color-secondary);">
-          <span class="material-symbols-outlined text-[16px]">edit</span>
-          <span>Editar</span>
-        </a>
-
-        <div id="sd-actions-menu-container" class="hidden relative inline-block text-left">
-          <button id="sd-btn-actions-toggle" type="button" onclick="toggleShipmentActionsMenu()" class="w-9 h-9 rounded-xl font-bold bg-white hover:bg-slate-100 text-slate-700 transition-all flex items-center justify-center border shadow-xs cursor-pointer" style="border-color:#E2E0D8;" title="Más opciones">
-            <span class="material-symbols-outlined text-[20px]">more_vert</span>
+        <div id="sd-view-actions" class="flex items-center gap-2">
+          <button id="sd-btn-edit" type="button" onclick="enableShipmentEditMode()" class="hidden px-3 py-1.5 bg-white border rounded-xl font-bold hover:bg-slate-100 transition-all items-center gap-1.5 text-xs whitespace-nowrap cursor-pointer" style="border-color:#D8D5CB; color:var(--color-secondary);">
+            <span class="material-symbols-outlined text-[16px]">edit</span>
+            <span>Editar</span>
           </button>
-          <div id="sd-actions-dropdown" style="min-width:190px; width:max-content; border-color:#E2E0D8;" class="hidden absolute right-0 mt-2 rounded-2xl bg-white shadow-2xl border p-2 z-[70] flex-col gap-1">
-            <button id="sd-btn-cancel" type="button" class="w-full text-left px-3.5 py-2 text-xs font-bold hover:bg-slate-50 rounded-xl flex items-center gap-2 transition-colors whitespace-nowrap cursor-pointer" style="color:var(--color-primary);">
-              <span class="material-symbols-outlined text-lg shrink-0">cancel</span>
-              <span>Anular Factura</span>
+
+          <div id="sd-actions-menu-container" class="hidden relative inline-block text-left">
+            <button id="sd-btn-actions-toggle" type="button" onclick="toggleShipmentActionsMenu()" class="w-9 h-9 rounded-xl font-bold bg-white hover:bg-slate-100 text-slate-700 transition-all flex items-center justify-center border shadow-xs cursor-pointer" style="border-color:#E2E0D8;" title="Más opciones">
+              <span class="material-symbols-outlined text-[20px]">more_vert</span>
             </button>
+            <div id="sd-actions-dropdown" style="min-width:190px; width:max-content; border-color:#E2E0D8;" class="hidden absolute right-0 mt-2 rounded-2xl bg-white shadow-2xl border p-2 z-[70] flex-col gap-1">
+              <button id="sd-btn-cancel" type="button" class="w-full text-left px-3.5 py-2 text-xs font-bold hover:bg-slate-50 rounded-xl flex items-center gap-2 transition-colors whitespace-nowrap cursor-pointer" style="color:var(--color-primary);">
+                <span class="material-symbols-outlined text-lg shrink-0">cancel</span>
+                <span>Anular Factura</span>
+              </button>
+            </div>
           </div>
+        </div>
+
+        <div id="sd-edit-actions" class="hidden items-center gap-2">
+          <button id="sd-btn-save-edit" type="button" onclick="saveShipmentEdit()" class="px-4 py-1.5 text-white rounded-xl font-bold hover:opacity-95 transition-all shadow-xs inline-flex items-center gap-1.5 text-xs whitespace-nowrap cursor-pointer" style="background:var(--color-primary);">
+            <span class="material-symbols-outlined text-[16px]">save</span>
+            <span>Guardar</span>
+          </button>
+          <button type="button" onclick="disableShipmentEditMode()" class="px-3.5 py-1.5 bg-white border rounded-xl font-bold hover:bg-slate-100 transition-all inline-flex items-center gap-1.5 text-xs whitespace-nowrap cursor-pointer" style="border-color:#D8D5CB; color:var(--color-secondary);">
+            <span>Cancelar</span>
+          </button>
         </div>
 
         <button type="button" onclick="closeShipmentDetailModal()" class="w-8 h-8 rounded-full hover:bg-slate-200/70 text-slate-500 flex items-center justify-center cursor-pointer" title="Cerrar">
@@ -493,7 +612,93 @@
       </div>
     </div>
 
-    <div class="px-5 py-3.5 border-t flex flex-wrap items-center gap-2 shrink-0" style="background:#FAF9F6; border-color:#EAE8E0;">
+    <!-- Inline Edit Body -->
+    <div id="sd-edit-body" class="hidden flex-1 overflow-y-auto p-5 space-y-4">
+      <div id="sd-edit-error" class="hidden p-3 rounded-xl border text-xs font-semibold bg-rose-50 border-rose-200 text-rose-800"></div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="p-4 rounded-2xl border space-y-2.5" style="background:#FAF9F6; border-color:#EAE8E0;">
+          <div class="text-[11px] font-mono uppercase font-bold" style="color:var(--color-secondary);">Remitente</div>
+          <div>
+            <label class="text-[11px] font-semibold text-slate-600 block mb-1">Nombre / Razón Social</label>
+            <input id="sd-edit-sender-name" type="text" class="!rounded-xl !bg-white text-xs sm:text-sm" />
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="text-[11px] font-semibold text-slate-600 block mb-1">C.I. / RIF</label>
+              <input id="sd-edit-sender-doc" type="text" class="!rounded-xl !bg-white text-xs font-mono" />
+            </div>
+            <div>
+              <label class="text-[11px] font-semibold text-slate-600 block mb-1">Teléfono</label>
+              <input id="sd-edit-sender-phone" type="text" class="!rounded-xl !bg-white text-xs font-mono" />
+            </div>
+          </div>
+        </div>
+
+        <div class="p-4 rounded-2xl border space-y-2.5" style="background:#FAF9F6; border-color:#EAE8E0;">
+          <div class="text-[11px] font-mono uppercase font-bold" style="color:var(--color-secondary);">Titular / Destinatario</div>
+          <div>
+            <label class="text-[11px] font-semibold text-slate-600 block mb-1">Nombre / Razón Social</label>
+            <input id="sd-edit-recipient-name" type="text" class="!rounded-xl !bg-white text-xs sm:text-sm" />
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="text-[11px] font-semibold text-slate-600 block mb-1">C.I. / RIF</label>
+              <input id="sd-edit-recipient-doc" type="text" class="!rounded-xl !bg-white text-xs font-mono" />
+            </div>
+            <div>
+              <label class="text-[11px] font-semibold text-slate-600 block mb-1">Teléfono</label>
+              <input id="sd-edit-recipient-phone" type="text" class="!rounded-xl !bg-white text-xs font-mono" />
+            </div>
+          </div>
+          <div>
+            <label class="text-[11px] font-semibold text-slate-600 block mb-1">Correo (Opcional)</label>
+            <input id="sd-edit-recipient-email" type="email" class="!rounded-xl !bg-white text-xs" />
+          </div>
+        </div>
+      </div>
+
+      <div class="p-4 rounded-2xl border space-y-3" style="background:#FAF9F6; border-color:#EAE8E0;">
+        <div class="text-[11px] font-mono uppercase font-bold" style="color:var(--color-secondary);">Ruta, Paquete y Tarifa</div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="text-[11px] font-semibold text-slate-600 block mb-1">Sucursal Destino</label>
+            <select id="sd-edit-dest-branch" class="!rounded-xl !bg-white text-xs sm:text-sm"></select>
+          </div>
+          <div>
+            <label class="text-[11px] font-semibold text-slate-600 block mb-1">Modalidad de Pago</label>
+            <select id="sd-edit-modality" class="!rounded-xl !bg-white text-xs sm:text-sm">
+              <option value="prepaid">Prepagado</option>
+              <option value="cod">COD (Cobro en Destino)</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="text-[11px] font-semibold text-slate-600 block mb-1">Contenido del Paquete</label>
+          <input id="sd-edit-description" type="text" class="!rounded-xl !bg-white text-xs sm:text-sm" />
+        </div>
+        <div class="grid grid-cols-3 gap-3">
+          <div>
+            <label class="text-[11px] font-semibold text-slate-600 block mb-1">Peso (kg)</label>
+            <input id="sd-edit-weight" type="number" step="0.01" min="0.1" class="!rounded-xl !bg-white text-xs font-mono" />
+          </div>
+          <div>
+            <label class="text-[11px] font-semibold text-slate-600 block mb-1">Piezas</label>
+            <input id="sd-edit-pieces" type="number" min="1" class="!rounded-xl !bg-white text-xs font-mono" />
+          </div>
+          <div>
+            <label class="text-[11px] font-semibold text-slate-600 block mb-1">Valor Declarado ($)</label>
+            <input id="sd-edit-declared" type="number" step="0.01" min="0" class="!rounded-xl !bg-white text-xs font-mono" />
+          </div>
+        </div>
+        <div>
+          <label class="text-[11px] font-mono uppercase font-bold block mb-1" style="color:var(--color-secondary);">Motivo de la modificación *</label>
+          <textarea id="sd-edit-reason" rows="3" placeholder="Explica el motivo de la corrección para auditoría..." class="!rounded-xl !bg-white !border-2 w-full p-2.5 text-xs sm:text-sm focus:outline-none" style="border-color:var(--color-secondary);"></textarea>
+        </div>
+      </div>
+    </div>
+
+    <div id="sd-footer-view" class="px-5 py-3.5 border-t flex flex-wrap items-center gap-2 shrink-0" style="background:#FAF9F6; border-color:#EAE8E0;">
       <a id="sd-btn-label" href="#" target="_blank" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border bg-white hover:bg-slate-100 text-xs font-bold text-slate-800 transition" style="border-color:#D8D5CB;">
         <span class="material-symbols-outlined text-base">qr_code_2</span>Guía PDF
       </a>

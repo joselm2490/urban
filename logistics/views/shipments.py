@@ -469,16 +469,23 @@ def shipment_edit_view(request, pk):
         messages.error(request, 'No tienes permisos para modificar guías de otras sucursales.')
         return redirect('logistics:shipment_list')
 
+    is_ajax = request.headers.get('X-Requested-With') == 'XMLHttpRequest'
+
     if not request.user.is_super_admin and request.user.branch_id and shipment.origin_branch_id != request.user.branch_id:
-        messages.error(request, 'Solo la sucursal de origen puede modificar los datos de un paquete en taquilla.')
+        msg = 'Solo la sucursal de origen puede modificar los datos de un paquete en taquilla.'
+        if is_ajax:
+            return JsonResponse({'success': False, 'error': msg}, status=403)
+        messages.error(request, msg)
         return redirect('logistics:shipment_detail', pk=shipment.pk)
 
     if not shipment.is_editable:
-        messages.error(
-            request,
+        msg = (
             f"Paquete bloqueado: la guía {shipment.tracking_code} ya pasó su fase inicial "
-            f"(estado actual: {shipment.get_status_display()}) y está fuera de taquilla. No puede modificarse.",
+            f"(estado actual: {shipment.get_status_display()}) y está fuera de taquilla. No puede modificarse."
         )
+        if is_ajax:
+            return JsonResponse({'success': False, 'error': msg}, status=400)
+        messages.error(request, msg)
         return redirect('logistics:shipment_detail', pk=shipment.pk)
 
     branches = list(Branch.objects.filter(active=True).order_by('-is_hub', 'name'))
@@ -486,7 +493,10 @@ def shipment_edit_view(request, pk):
     if request.method == 'POST':
         edit_reason = (request.POST.get('edit_reason') or '').strip()
         if not edit_reason:
-            messages.error(request, 'Debes indicar el motivo de la modificación del paquete para la trazabilidad.')
+            msg = 'Debes indicar el motivo de la modificación del paquete para la trazabilidad.'
+            if is_ajax:
+                return JsonResponse({'success': False, 'error': msg}, status=400)
+            messages.error(request, msg)
             return render(request, 'shipments/shipment_edit.html', {'shipment': shipment, 'branches': branches})
 
         try:
@@ -499,6 +509,8 @@ def shipment_edit_view(request, pk):
 
             is_valid_val, val_err = validate_declared_value(new_declared, package_type=shipment.package_type)
             if not is_valid_val:
+                if is_ajax:
+                    return JsonResponse({'success': False, 'error': val_err}, status=400)
                 messages.error(request, val_err)
                 return render(request, 'shipments/shipment_edit.html', {'shipment': shipment, 'branches': branches})
 
@@ -582,6 +594,8 @@ def shipment_edit_view(request, pk):
                 diffs.append(f"Total USD: ${old_price:.2f} → ${shipment.quoted_price:.2f}")
 
             if not diffs:
+                if is_ajax:
+                    return JsonResponse({'success': True, 'no_changes': True, 'message': 'No se detectaron cambios en los datos del paquete.'})
                 messages.info(request, "No se detectaron cambios en los datos del paquete.")
                 return redirect('logistics:shipment_detail', pk=shipment.pk)
 
@@ -607,12 +621,19 @@ def shipment_edit_view(request, pk):
 
                 sync_invoice_from_shipment(shipment, quote, request.user, reason=edit_reason)
 
+            if is_ajax:
+                return JsonResponse({
+                    'success': True,
+                    'message': f"Paquete {shipment.tracking_code} actualizado y su factura fiscal sincronizada.",
+                })
             messages.success(
                 request,
                 f"Paquete {shipment.tracking_code} actualizado y su factura fiscal sincronizada con trazabilidad completa.",
             )
             return redirect('logistics:shipment_detail', pk=shipment.pk)
         except Exception as exc:
+            if is_ajax:
+                return JsonResponse({'success': False, 'error': str(exc)}, status=400)
             messages.error(request, f"No se pudo modificar el paquete: {exc}")
 
     edit_ctx = {
@@ -984,6 +1005,11 @@ def api_shipment_detail_json(request, pk):
         for e in shipment.events.select_related('create_by').exclude(location_label='En recorrido GPS').order_by('-create_date', '-id')[:12]
     ]
 
+    dest_branches = [
+        {'id': b.id, 'name': b.name, 'code': b.code}
+        for b in Branch.objects.filter(active=True).exclude(pk=shipment.origin_branch_id).order_by('-is_hub', 'name')
+    ]
+
     curr = getattr(request.tenant, 'currency_symbol', '$') if getattr(request, 'tenant', None) else '$'
     return JsonResponse({
         'success': True,
@@ -992,23 +1018,30 @@ def api_shipment_detail_json(request, pk):
             'tracking_code': shipment.tracking_code,
             'status': shipment.status,
             'status_label': shipment.get_status_display(),
+            'payment_modality': shipment.payment_modality,
             'payment_modality_label': 'COD (Cobro en Destino)' if shipment.payment_modality == 'cod' else 'Prepagado',
             'create_date': timezone.localtime(shipment.create_date).strftime('%d/%m/%Y %H:%M') if shipment.create_date else '—',
             'origin_branch': f"{shipment.origin_branch.name} ({shipment.origin_branch.code})" if shipment.origin_branch else '—',
+            'destination_branch_id': shipment.destination_branch_id,
             'destination_branch': f"{shipment.destination_branch.name} ({shipment.destination_branch.code})" if shipment.destination_branch else 'Entrega directa',
             'current_branch': f"{shipment.current_branch.name} ({shipment.current_branch.code})" if shipment.current_branch else 'En tránsito',
             'destination_address': shipment.destination_address or '—',
             'sender_name': shipment.sender_name,
-            'sender_document': shipment.sender_document or '—',
-            'sender_phone': shipment.sender_phone or '—',
+            'sender_document': shipment.sender_document or '',
+            'sender_phone': shipment.sender_phone or '',
             'recipient_name': shipment.recipient_name,
-            'recipient_document': shipment.recipient_document or '—',
-            'recipient_phone': shipment.recipient_phone or '—',
-            'description': shipment.description or '—',
+            'recipient_document': shipment.recipient_document or '',
+            'recipient_phone': shipment.recipient_phone or '',
+            'recipient_email': shipment.recipient_email or '',
+            'description': shipment.description or '',
+            'external_reference': shipment.external_reference or '',
             'weight_kg': f"{shipment.weight_kg} kg",
+            'weight_kg_raw': str(shipment.weight_kg),
             'pieces_count': shipment.pieces_count,
+            'declared_value_raw': str(shipment.declared_value),
             'quoted_price': f"{curr} {shipment.quoted_price:,.2f}",
             'quoted_price_bs': f"Bs. {shipment.quoted_price_bs:,.2f}",
+            'destination_branches': dest_branches,
             'detail_url': reverse('logistics:shipment_detail', args=[shipment.pk]),
             'can_edit': bool(shipment.is_editable and request.user.has_functionality('edit_shipments')),
             'edit_url': reverse('logistics:shipment_edit', args=[shipment.pk]),
