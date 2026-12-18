@@ -932,3 +932,93 @@ def api_scan_shipment_piece_view(request, pk):
         return JsonResponse({'success': False, 'error': msg}, status=400)
     except Exception as exc:
         return JsonResponse({'success': False, 'error': str(exc)}, status=400)
+
+
+@login_required
+@tenant_required
+@requires_functionality('view_shipments')
+def api_shipment_detail_json(request, pk):
+    shipment = get_object_or_404(
+        Shipment.objects.select_related(
+            'origin_branch', 'destination_branch', 'current_branch',
+            'assigned_driver', 'assigned_vehicle', 'create_by',
+        ),
+        pk=pk,
+    )
+    if not _shipment_involves_user_branch(request.user, shipment):
+        return JsonResponse({'success': False, 'error': 'Sin acceso a esta guía.'}, status=403)
+
+    invoices = list(shipment.invoices.all())
+    active_invoice = next((inv for inv in invoices if inv.state != 'cancel'), invoices[0] if invoices else None)
+
+    pieces = [
+        {
+            'code': p.piece_code,
+            'status': p.status,
+            'status_display': p.get_status_display(),
+            'branch': p.current_branch.name if p.current_branch else '—',
+        }
+        for p in shipment.pieces.select_related('current_branch').order_by('piece_number', 'id')
+    ]
+
+    legs = [
+        {
+            'leg_number': l.leg_number,
+            'from_branch': l.from_branch.name if l.from_branch else '—',
+            'to_branch': l.to_branch.name if l.to_branch else '—',
+            'driver': l.driver.display_name if l.driver else '—',
+            'status_display': l.get_status_display(),
+        }
+        for l in shipment.legs.select_related('from_branch', 'to_branch', 'driver').order_by('leg_number', 'id')
+    ]
+
+    status_map = dict(Shipment.STATUS_CHOICES)
+    events = [
+        {
+            'status_display': e.title or status_map.get(e.status, e.status),
+            'note': e.description or '',
+            'location_label': e.location_label or '',
+            'date': timezone.localtime(e.create_date).strftime('%d/%m/%Y %H:%M') if e.create_date else '—',
+            'actor': e.create_by.display_name if e.create_by else 'Sistema',
+        }
+        for e in shipment.events.select_related('create_by').exclude(location_label='En recorrido GPS').order_by('-create_date', '-id')[:12]
+    ]
+
+    curr = getattr(request.tenant, 'currency_symbol', '$') if getattr(request, 'tenant', None) else '$'
+    return JsonResponse({
+        'success': True,
+        'shipment': {
+            'id': shipment.id,
+            'tracking_code': shipment.tracking_code,
+            'status': shipment.status,
+            'status_label': shipment.get_status_display(),
+            'payment_modality_label': 'COD (Cobro en Destino)' if shipment.payment_modality == 'cod' else 'Prepagado',
+            'create_date': timezone.localtime(shipment.create_date).strftime('%d/%m/%Y %H:%M') if shipment.create_date else '—',
+            'origin_branch': f"{shipment.origin_branch.name} ({shipment.origin_branch.code})" if shipment.origin_branch else '—',
+            'destination_branch': f"{shipment.destination_branch.name} ({shipment.destination_branch.code})" if shipment.destination_branch else 'Entrega directa',
+            'current_branch': f"{shipment.current_branch.name} ({shipment.current_branch.code})" if shipment.current_branch else 'En tránsito',
+            'destination_address': shipment.destination_address or '—',
+            'sender_name': shipment.sender_name,
+            'sender_document': shipment.sender_document or '—',
+            'sender_phone': shipment.sender_phone or '—',
+            'recipient_name': shipment.recipient_name,
+            'recipient_document': shipment.recipient_document or '—',
+            'recipient_phone': shipment.recipient_phone or '—',
+            'description': shipment.description or '—',
+            'weight_kg': f"{shipment.weight_kg} kg",
+            'pieces_count': shipment.pieces_count,
+            'quoted_price': f"{curr} {shipment.quoted_price:,.2f}",
+            'quoted_price_bs': f"Bs. {shipment.quoted_price_bs:,.2f}",
+            'detail_url': reverse('logistics:shipment_detail', args=[shipment.pk]),
+            'label_pdf_url': reverse('logistics:shipment_label_pdf', args=[shipment.pk]),
+            'tracking_url': reverse('logistics:public_tracking_detail', args=[shipment.tracking_code]),
+            'invoice': {
+                'number': active_invoice.invoice_number,
+                'state_label': active_invoice.get_state_display(),
+                'pdf_url': reverse('logistics:invoice_pdf', args=[active_invoice.pk]),
+            } if active_invoice else None,
+            'pieces': pieces,
+            'legs': legs,
+            'events': events,
+        },
+    })

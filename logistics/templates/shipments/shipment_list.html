@@ -190,13 +190,11 @@
             </td>
             <td class="px-5 py-3.5 text-right whitespace-nowrap">
               <div class="inline-flex items-center gap-1.5">
-                {% if s.is_editable and request.user|has_functionality:'edit_shipments' %}
-                <a href="{% url 'logistics:shipment_edit' s.pk %}" title="Editar paquete" aria-label="Editar paquete" class="w-9 h-9 rounded-xl inline-flex items-center justify-center bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 transition">
-                  <span class="material-symbols-outlined text-xl">edit</span>
-                </a>
-                {% endif %}
+                <button type="button" onclick="openShipmentDetailModal({{ s.pk }})" title="Ver detalle" aria-label="Ver detalle" class="w-9 h-9 rounded-xl inline-flex items-center justify-center border bg-white hover:bg-slate-100 text-slate-700 transition cursor-pointer" style="border-color:#E2E0D8;">
+                  <span class="material-symbols-outlined text-xl">visibility</span>
+                </button>
                 {% if request.user|has_functionality:'print_shipment_labels' %}
-                <a href="{% url 'logistics:shipment_label_pdf' s.pk %}" target="_blank" title="Etiqueta Guía PDF + QR" aria-label="Etiqueta Guía PDF + QR" class="w-9 h-9 rounded-xl inline-flex items-center justify-center border bg-white hover:bg-slate-100 text-slate-800 transition" style="border-color:#E2E0D8;">
+                <a href="{% url 'logistics:shipment_label_pdf' s.pk %}" target="_blank" title="Guía PDF + QR" aria-label="Guía PDF + QR" class="w-9 h-9 rounded-xl inline-flex items-center justify-center border bg-white hover:bg-slate-100 text-slate-800 transition" style="border-color:#E2E0D8;">
                   <span class="material-symbols-outlined text-xl">qr_code_2</span>
                 </a>
                 {% endif %}
@@ -209,9 +207,6 @@
                 {% endif %}
                 {% endwith %}
                 {% endif %}
-                <a href="{% url 'logistics:public_tracking_detail' s.tracking_code %}" target="_blank" title="Tracking Público" aria-label="Tracking Público" class="w-9 h-9 rounded-xl inline-flex items-center justify-center border bg-white hover:bg-slate-100 transition" style="border-color:#E2E0D8; color:var(--color-primary);">
-                  <span class="material-symbols-outlined text-xl">radar</span>
-                </a>
               </div>
             </td>
           </tr>
@@ -235,5 +230,169 @@
       });
     }
   })();
+
+  function closeShipmentDetailModal() {
+    const modal = document.getElementById('view-shipment-modal');
+    if (modal) {
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+  }
+
+  async function openShipmentDetailModal(shipmentId) {
+    const modal = document.getElementById('view-shipment-modal');
+    const loading = document.getElementById('view-shipment-loading');
+    const content = document.getElementById('view-shipment-content');
+    if (!modal) return;
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+    loading.classList.remove('hidden');
+    loading.classList.add('flex');
+    content.classList.add('hidden');
+
+    try {
+      const res = await fetch(`/api/shipments/${shipmentId}/detail/`);
+      const data = await res.json();
+      if (!data.success) throw new Error(data.error || 'No se pudo cargar el detalle');
+      const s = data.shipment;
+
+      document.getElementById('sd-tracking-code').textContent = s.tracking_code;
+      document.getElementById('sd-status-badge').textContent = s.status_label;
+      document.getElementById('sd-date').textContent = s.create_date;
+      document.getElementById('sd-modality').textContent = s.payment_modality_label;
+      document.getElementById('sd-origin').textContent = s.origin_branch;
+      document.getElementById('sd-destination').textContent = s.destination_branch;
+      document.getElementById('sd-current').textContent = s.current_branch;
+      document.getElementById('sd-address').textContent = s.destination_address;
+      document.getElementById('sd-sender').textContent = `${s.sender_name} (${s.sender_document}) • ${s.sender_phone}`;
+      document.getElementById('sd-recipient').textContent = `${s.recipient_name} (${s.recipient_document}) • ${s.recipient_phone}`;
+      document.getElementById('sd-package').textContent = `${s.description} • ${s.weight_kg} • ${s.pieces_count} pieza(s)`;
+      document.getElementById('sd-cost-usd').textContent = s.quoted_price;
+      document.getElementById('sd-cost-bs').textContent = s.quoted_price_bs;
+
+      const piecesBox = document.getElementById('sd-pieces-list');
+      piecesBox.innerHTML = s.pieces.length
+        ? s.pieces.map(p => `<div class="flex items-center justify-between px-3 py-2 rounded-xl border text-xs" style="background:#FAF9F6; border-color:#E2E0D8;"><span class="font-mono font-bold text-slate-900">${p.code}</span><span class="text-slate-500">${p.branch}</span><span class="font-semibold text-slate-800">${p.status_display}</span></div>`).join('')
+        : '<div class="text-xs text-slate-400 italic">Sin piezas registradas.</div>';
+
+      const eventsBox = document.getElementById('sd-events-list');
+      eventsBox.innerHTML = s.events.length
+        ? s.events.map(e => `<div class="px-3 py-2 rounded-xl border text-xs space-y-0.5" style="background:#FAF9F6; border-color:#E2E0D8;"><div class="flex items-center justify-between gap-2"><span class="font-bold text-slate-900">${e.status_display}</span><span class="font-mono text-[11px] text-slate-400">${e.date}</span></div><div class="text-slate-600">${e.note || e.location_label || 'Sin observaciones'}</div><div class="text-[11px] text-slate-400">${e.actor}</div></div>`).join('')
+        : '<div class="text-xs text-slate-400 italic">Sin movimientos en bitácora.</div>';
+
+      document.getElementById('sd-btn-full').href = s.detail_url;
+      document.getElementById('sd-btn-label').href = s.label_pdf_url;
+      const invBtn = document.getElementById('sd-btn-invoice');
+      if (s.invoice) {
+        invBtn.href = s.invoice.pdf_url;
+        invBtn.classList.remove('hidden');
+        invBtn.classList.add('inline-flex');
+      } else {
+        invBtn.classList.add('hidden');
+        invBtn.classList.remove('inline-flex');
+      }
+
+      loading.classList.add('hidden');
+      loading.classList.remove('flex');
+      content.classList.remove('hidden');
+    } catch (err) {
+      closeShipmentDetailModal();
+      alert(err.message || 'Error al cargar detalle de la guía');
+    }
+  }
 </script>
+
+<!-- Modal Detalle de Guía -->
+<div id="view-shipment-modal" class="hidden fixed inset-0 z-50 items-center justify-center bg-slate-900/60 backdrop-blur-sm p-3 sm:p-4" onclick="if(event.target === this) closeShipmentDetailModal()">
+  <div class="bg-white rounded-2xl shadow-2xl border w-full max-w-3xl max-h-[90vh] flex flex-col mx-auto overflow-hidden" style="border-color:#E2E0D8;">
+    <div class="px-5 py-4 border-b flex items-center justify-between gap-3 shrink-0" style="background:#FAF9F6; border-color:#EAE8E0;">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <span class="material-symbols-outlined" style="color:var(--color-primary);">inventory_2</span>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h3 class="font-display font-bold text-base sm:text-lg" style="color:var(--color-secondary);">Detalle de Guía <span id="sd-tracking-code" class="font-mono" style="color:var(--color-primary);"></span></h3>
+            <span id="sd-status-badge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full border bg-white text-slate-800" style="border-color:#D8D5CB;"></span>
+          </div>
+          <p class="text-[11px] text-slate-500"><span id="sd-modality"></span> • <span id="sd-date"></span></p>
+        </div>
+      </div>
+      <button type="button" onclick="closeShipmentDetailModal()" class="w-8 h-8 rounded-full hover:bg-slate-200/70 text-slate-500 flex items-center justify-center cursor-pointer" title="Cerrar">
+        <span class="material-symbols-outlined">close</span>
+      </button>
+    </div>
+
+    <div id="view-shipment-loading" class="p-12 flex-col items-center justify-center hidden">
+      <span class="material-symbols-outlined animate-spin text-4xl mb-2" style="color:var(--color-primary);">sync</span>
+      <p class="text-xs text-slate-500">Cargando detalle de la guía...</p>
+    </div>
+
+    <div id="view-shipment-content" class="hidden flex-1 overflow-y-auto p-5 space-y-4">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div class="p-3.5 rounded-xl border space-y-1" style="background:#FAF9F6; border-color:#EAE8E0;">
+          <div class="text-[10px] font-mono uppercase text-slate-400 font-bold">Remitente</div>
+          <div id="sd-sender" class="text-xs font-semibold text-slate-900"></div>
+        </div>
+        <div class="p-3.5 rounded-xl border space-y-1" style="background:#FAF9F6; border-color:#EAE8E0;">
+          <div class="text-[10px] font-mono uppercase text-slate-400 font-bold">Titular / Destinatario</div>
+          <div id="sd-recipient" class="text-xs font-semibold text-slate-900"></div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div class="p-3 rounded-xl border" style="background:#FAF9F6; border-color:#EAE8E0;">
+          <div class="text-[10px] font-mono uppercase text-slate-400 font-bold">Origen</div>
+          <div id="sd-origin" class="text-xs font-semibold text-slate-800 mt-0.5"></div>
+        </div>
+        <div class="p-3 rounded-xl border" style="background:#FAF9F6; border-color:#EAE8E0;">
+          <div class="text-[10px] font-mono uppercase text-slate-400 font-bold">Destino</div>
+          <div id="sd-destination" class="text-xs font-semibold text-slate-800 mt-0.5"></div>
+        </div>
+        <div class="p-3 rounded-xl border" style="background:#FAF9F6; border-color:#EAE8E0;">
+          <div class="text-[10px] font-mono uppercase text-slate-400 font-bold">Ubicación Actual</div>
+          <div id="sd-current" class="text-xs font-semibold text-slate-800 mt-0.5"></div>
+        </div>
+      </div>
+
+      <div class="p-3.5 rounded-xl border flex flex-wrap items-center justify-between gap-3" style="background:#FAF9F6; border-color:#EAE8E0;">
+        <div class="space-y-0.5">
+          <div class="text-[10px] font-mono uppercase text-slate-400 font-bold">Paquete y Dirección</div>
+          <div id="sd-package" class="text-xs font-semibold text-slate-900"></div>
+          <div id="sd-address" class="text-[11px] text-slate-500"></div>
+        </div>
+        <div class="text-right font-mono">
+          <div id="sd-cost-usd" class="text-sm font-extrabold text-slate-900"></div>
+          <div id="sd-cost-bs" class="text-xs font-bold" style="color:var(--color-success);"></div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="space-y-2">
+          <div class="text-[11px] font-mono uppercase font-bold text-slate-500">Piezas</div>
+          <div id="sd-pieces-list" class="space-y-1.5 max-h-48 overflow-y-auto"></div>
+        </div>
+        <div class="space-y-2">
+          <div class="text-[11px] font-mono uppercase font-bold text-slate-500">Bitácora</div>
+          <div id="sd-events-list" class="space-y-1.5 max-h-48 overflow-y-auto"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="px-5 py-3.5 border-t flex flex-wrap items-center justify-between gap-2 shrink-0" style="background:#FAF9F6; border-color:#EAE8E0;">
+      <div class="flex flex-wrap items-center gap-2">
+        <a id="sd-btn-label" href="#" target="_blank" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border bg-white hover:bg-slate-100 text-xs font-bold text-slate-800 transition" style="border-color:#D8D5CB;">
+          <span class="material-symbols-outlined text-base">qr_code_2</span>Guía PDF
+        </a>
+        <a id="sd-btn-invoice" href="#" target="_blank" class="hidden items-center gap-1.5 px-3.5 py-2 rounded-xl border bg-emerald-50 hover:bg-emerald-100 border-emerald-200 text-xs font-bold text-emerald-800 transition">
+          <span class="material-symbols-outlined text-base">receipt_long</span>Factura PDF
+        </a>
+        <a id="sd-btn-full" href="#" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-white text-xs font-bold shadow-xs hover:opacity-95 transition" style="background:var(--color-primary);">
+          <span class="material-symbols-outlined text-base">open_in_new</span>Gestión Completa
+        </a>
+      </div>
+      <button type="button" onclick="closeShipmentDetailModal()" class="px-4 py-2 rounded-xl border bg-white hover:bg-slate-100 text-xs font-bold text-slate-700 cursor-pointer" style="border-color:#D8D5CB;">
+        Cerrar
+      </button>
+    </div>
+  </div>
+</div>
 {% endblock %}

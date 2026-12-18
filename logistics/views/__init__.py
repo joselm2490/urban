@@ -41,6 +41,7 @@ from .shipments import (
     api_quote_shipment,
     api_update_shipment_status,
     api_scan_shipment_piece_view,
+    api_shipment_detail_json,
 )
 from .invoices import (
     invoice_list_view,

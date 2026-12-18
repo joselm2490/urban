@@ -63,6 +63,7 @@ urlpatterns = [
     path('api/shipments/quote/', views.api_quote_shipment, name='api_quote_shipment'),
     path('api/shipments/<int:pk>/status/', views.api_update_shipment_status, name='api_update_shipment_status'),
     path('api/shipments/<int:pk>/scan-piece/', views.api_scan_shipment_piece_view, name='api_scan_shipment_piece'),
+    path('api/shipments/<int:pk>/detail/', views.api_shipment_detail_json, name='api_shipment_detail_json'),
 
     # Fiscal Invoices (No-Delete, Annul with Reason, Edit with Full Audit Trail, PDF)
     path('invoices/', views.invoice_list_view, name='invoice_list'),
