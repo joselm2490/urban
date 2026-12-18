@@ -367,10 +367,6 @@
         <span class="material-symbols-outlined text-base">picture_as_pdf</span>
         <span>Exportar PDF</span>
       </a>
-      <a id="pd-btn-invoice" href="#" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border bg-white hover:bg-slate-100 text-slate-700 font-semibold text-xs transition" style="border-color:#E2E0D8;">
-        <span class="material-symbols-outlined text-base">receipt_long</span>
-        <span>Ver Factura</span>
-      </a>
     </div>
   </div>
 </div>
@@ -447,7 +443,6 @@
           : `[${p.create_date}] Pago registrado en taquilla por ${p.operator_name} para ${p.invoice.invoice_number}.`;
 
         document.getElementById('pd-btn-pdf').href = p.invoice.pdf_url;
-        document.getElementById('pd-btn-invoice').href = p.invoice.detail_url;
 
         loadingEl.classList.add('hidden');
         bodyEl.classList.remove('hidden');

@@ -400,12 +400,21 @@
         return html;
       }
 
+      const legsSection = document.getElementById('sd-legs-section');
+      const legsBox = document.getElementById('sd-legs-list');
+      if (s.legs && s.legs.length) {
+        legsSection.classList.remove('hidden');
+        legsBox.innerHTML = s.legs.map(l => `<div class="grid grid-cols-1 sm:grid-cols-4 items-center gap-2 px-3.5 py-2.5 rounded-xl border text-xs" style="background:#FAF9F6; border-color:#E2E0D8;"><span class="font-mono font-bold text-slate-900">Tramo #${l.leg_number}</span><span class="text-slate-700">${escapeHtml(l.from_branch)} → ${escapeHtml(l.to_branch)}</span><span class="text-slate-500">${escapeHtml(l.driver)}</span><span class="font-semibold text-slate-800 sm:text-right">${escapeHtml(l.status_display)}</span></div>`).join('');
+      } else {
+        legsSection.classList.add('hidden');
+        legsBox.innerHTML = '';
+      }
+
       const eventsBox = document.getElementById('sd-events-list');
       eventsBox.innerHTML = s.events.length
         ? s.events.map(e => `<div class="grid grid-cols-1 sm:grid-cols-12 items-start gap-2 px-3.5 py-2.5 rounded-xl border text-xs" style="background:#FAF9F6; border-color:#E2E0D8;"><div class="sm:col-span-4 font-bold text-slate-900">${escapeHtml(e.status_display)}</div><div class="sm:col-span-3 font-mono text-[11px] text-slate-400">${escapeHtml(e.date)}</div><div class="sm:col-span-5 text-slate-600">${formatBitacoraText(e.note || e.location_label, e.actor)}</div></div>`).join('')
         : '<div class="text-xs text-slate-400 italic">Sin movimientos en bitácora.</div>';
 
-      document.getElementById('sd-btn-full').href = s.detail_url;
       document.getElementById('sd-btn-label').href = s.label_pdf_url;
 
       const editBtn = document.getElementById('sd-btn-edit');
@@ -605,6 +614,10 @@
           <div class="text-[11px] font-mono uppercase font-bold text-slate-500">Piezas</div>
           <div id="sd-pieces-list" class="space-y-1.5 max-h-48 overflow-y-auto"></div>
         </div>
+        <div id="sd-legs-section" class="hidden space-y-2">
+          <div class="text-[11px] font-mono uppercase font-bold text-slate-500">Tramos / Custodia</div>
+          <div id="sd-legs-list" class="space-y-1.5 max-h-48 overflow-y-auto"></div>
+        </div>
         <div class="space-y-2">
           <div class="text-[11px] font-mono uppercase font-bold text-slate-500">Bitácora</div>
           <div id="sd-events-list" class="space-y-1.5 max-h-48 overflow-y-auto"></div>
@@ -704,9 +717,6 @@
       </a>
       <a id="sd-btn-invoice" href="#" target="_blank" class="hidden items-center gap-1.5 px-3.5 py-2 rounded-xl border bg-emerald-50 hover:bg-emerald-100 border-emerald-200 text-xs font-bold text-emerald-800 transition">
         <span class="material-symbols-outlined text-base">receipt_long</span>Factura PDF
-      </a>
-      <a id="sd-btn-full" href="#" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-white text-xs font-bold shadow-xs hover:opacity-95 transition" style="background:var(--color-primary);">
-        <span class="material-symbols-outlined text-base">open_in_new</span>Gestión Completa
       </a>
     </div>
   </div>
