@@ -19,8 +19,8 @@
       <span><strong>Fase Inicial Activa ({{ shipment.get_status_display }}):</strong> Este paquete aún se encuentra en taquilla de origen. Al guardar, se recalculará la tarifa por peso y se sincronizará automáticamente su factura fiscal con trazabilidad.</span>
     </div>
 
-    {% include "includes/taxpayer_field.html" with tp=sender_tp %}
-    {% include "includes/taxpayer_field.html" with tp=recipient_tp %}
+    {% include "includes/client_field.html" with tp=sender_tp %}
+    {% include "includes/client_field.html" with tp=recipient_tp %}
 
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
       <div>
