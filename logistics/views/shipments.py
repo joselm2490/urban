@@ -636,33 +636,7 @@ def shipment_edit_view(request, pk):
                 return JsonResponse({'success': False, 'error': str(exc)}, status=400)
             messages.error(request, f"No se pudo modificar el paquete: {exc}")
 
-    edit_ctx = {
-        'shipment': shipment,
-        'branches': branches,
-        'sender_tp': {
-            'radio_name': 'sender_taxpayer_type',
-            'label_base': 'Remitente',
-            'doc_field': 'sender_document',
-            'doc_value': shipment.sender_document,
-            'name_field': 'sender_name',
-            'name_value': shipment.sender_name,
-            'phone_field': 'sender_phone',
-            'phone_value': shipment.sender_phone,
-            'required': True,
-        },
-        'recipient_tp': {
-            'radio_name': 'recipient_taxpayer_type',
-            'label_base': 'Destinatario',
-            'doc_field': 'recipient_document',
-            'doc_value': shipment.recipient_document,
-            'name_field': 'recipient_name',
-            'name_value': shipment.recipient_name,
-            'phone_field': 'recipient_phone',
-            'phone_value': shipment.recipient_phone,
-            'required': True,
-        },
-    }
-    return render(request, 'shipments/shipment_edit.html', edit_ctx)
+    return redirect(f"{reverse('logistics:shipment_list')}?open={shipment.pk}&edit=1")
 
 
 def _shipment_involves_user_branch(user, shipment) -> bool:
@@ -689,77 +663,12 @@ def _shipment_involves_user_branch(user, shipment) -> bool:
 @tenant_required
 @requires_functionality('view_shipments')
 def shipment_detail_view(request, pk):
-    shipment = get_object_or_404(
-        Shipment.objects.select_related(
-            'origin_branch', 'destination_branch', 'current_branch',
-            'assigned_driver', 'assigned_vehicle', 'tariff_rule',
-            'create_by', 'recipient_notified_by', 'delivered_by',
-        ),
-        pk=pk,
-    )
+    shipment = get_object_or_404(Shipment, pk=pk)
     if not _shipment_involves_user_branch(request.user, shipment):
         messages.error(request, 'Solo puedes consultar guías donde esté involucrada tu sucursal.')
         return redirect('logistics:shipment_list')
 
-    events = (
-        shipment.events
-        .select_related('create_by', 'create_by__branch', 'vehicle')
-        .exclude(location_label='En recorrido GPS')
-        .order_by('create_date', 'id')
-    )
-    drivers = User.objects.filter(tenant=request.tenant, role='driver', is_active=True)
-    vehicles = Vehicle.objects.filter(active=True)
-    if not request.user.is_super_admin and request.user.branch_id:
-        drivers = drivers.filter(branch_id=request.user.branch_id)
-        vehicles = vehicles.filter(home_branch_id=request.user.branch_id)
-    tracking_url = request.build_absolute_uri(reverse('logistics:public_tracking_detail', args=[shipment.tracking_code]))
-
-    invoices = list(shipment.invoices.select_related('branch', 'cancelled_by').all())
-    active_invoice = next((inv for inv in invoices if inv.state != 'cancel'), invoices[0] if invoices else None)
-    pieces = list(shipment.pieces.select_related('current_branch', 'last_inspected_by').order_by('piece_number', 'id'))
-    missing_pieces_count = sum(1 for p in pieces if p.status == 'missing')
-    legs = list(
-        shipment.legs.select_related(
-            'from_branch', 'to_branch', 'driver', 'vehicle', 'dispatched_by', 'received_by', 'manifest'
-        ).order_by('leg_number', 'id')
-    )
-    relay_plan = None
-    if shipment.origin_branch and shipment.destination_branch:
-        try:
-            from logistics.services.pricing import plan_multi_leg_hub_route
-            relay_plan = plan_multi_leg_hub_route(shipment.origin_branch, shipment.destination_branch)
-        except Exception:
-            relay_plan = None
-
-    from logistics.services.custody import build_shipment_fsm_state
-    fsm_state = build_shipment_fsm_state(shipment, request.user)
-    can_deliver_counter = fsm_state['can_deliver']
-
-    from logistics.services.tracking_sse import (
-        get_shipment_relay_points,
-        get_shipment_route_coords_through_relays,
-    )
-    relay_points_json = get_shipment_relay_points(shipment, relay_plan=relay_plan)
-    route_coords = get_shipment_route_coords_through_relays(shipment, relay_points=relay_points_json)
-
-    return render(request, 'shipments/shipment_detail.html', {
-        'shipment': shipment,
-        'events': events,
-        'drivers': drivers,
-        'vehicles': vehicles,
-        'tracking_url': tracking_url,
-        'route_coords': route_coords,
-        'relay_points_json': relay_points_json,
-        'status_choices': [(c, l) for c, l in Shipment.STATUS_CHOICES if c not in ('out_for_delivery', 'damaged_return')],
-        'active_invoice': active_invoice,
-        'invoices': invoices,
-        'pieces': pieces,
-        'missing_pieces_count': missing_pieces_count,
-        'legs': legs,
-        'relay_plan': relay_plan,
-        'can_deliver_counter': can_deliver_counter,
-        'fsm_state': fsm_state,
-    })
+    return redirect(f"{reverse('logistics:shipment_list')}?open={shipment.pk}")
 
 
 @login_required

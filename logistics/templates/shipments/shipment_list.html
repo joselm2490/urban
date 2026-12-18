@@ -512,6 +512,16 @@
         submitBtn.disabled = len < 10;
       });
     }
+
+    const params = new URLSearchParams(window.location.search);
+    const openId = params.get('open');
+    if (openId) {
+      openShipmentDetailModal(openId).then(() => {
+        if (params.get('edit') === '1') {
+          enableShipmentEditMode();
+        }
+      });
+    }
   })();
 </script>
 

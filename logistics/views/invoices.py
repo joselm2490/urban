@@ -163,20 +163,7 @@ def invoice_detail_view(request, pk):
         messages.error(request, 'Solo puedes consultar facturas donde esté involucrada tu sucursal.')
         return redirect('logistics:invoice_list')
 
-    audit_logs = list(invoice.audit_logs.select_related('actor').all())
-    payments = list(invoice.payments.select_related('create_by').all())
-    replacement_invoices = list(invoice.replacement_invoices.all())
-    has_active_replacement = invoice.shipment.invoices.exclude(state='cancel').exists()
-
-    return render(request, 'invoices/invoice_detail.html', {
-        'invoice': invoice,
-        'shipment': invoice.shipment,
-        'audit_logs': audit_logs,
-        'payments': payments,
-        'replacement_invoices': replacement_invoices,
-        'has_active_replacement': has_active_replacement,
-        'payment_method_choices': Invoice.PAYMENT_METHOD_CHOICES,
-    })
+    return redirect(f"{reverse('logistics:invoice_list')}?open={invoice.pk}")
 
 
 @login_required
@@ -237,22 +224,7 @@ def invoice_edit_view(request, pk):
                 return JsonResponse({'success': False, 'error': str(exc)}, status=400)
             messages.error(request, str(exc))
 
-    return render(request, 'invoices/invoice_edit.html', {
-        'invoice': invoice,
-        'shipment': invoice.shipment,
-        'payment_method_choices': Invoice.PAYMENT_METHOD_CHOICES,
-        'client_tp': {
-            'radio_name': 'inv_taxpayer_type',
-            'label_base': '',
-            'doc_field': 'client_document',
-            'doc_value': invoice.client_document,
-            'name_field': 'client_name',
-            'name_value': invoice.client_name,
-            'phone_field': 'client_phone',
-            'phone_value': invoice.client_phone,
-            'required': True,
-        },
-    })
+    return redirect(f"{reverse('logistics:invoice_list')}?open={invoice.pk}&edit=1")
 
 
 @login_required

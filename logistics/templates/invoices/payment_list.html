@@ -464,6 +464,12 @@
         loadingEl.innerHTML = `<p class="text-xs font-bold" style="color:var(--color-primary);">${err.message || 'Error al cargar el pago.'}</p>`;
       }
     };
+
+    const params = new URLSearchParams(window.location.search);
+    const openId = params.get('open');
+    if (openId) {
+      window.openPaymentDetailModal(openId);
+    }
   })();
 </script>
 {% endblock %}

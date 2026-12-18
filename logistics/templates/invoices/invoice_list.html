@@ -290,6 +290,15 @@
         body.classList.toggle('hidden');
       });
     }
+    const params = new URLSearchParams(window.location.search);
+    const openId = params.get('open');
+    if (openId && typeof openInvoiceDetailModal === 'function') {
+      openInvoiceDetailModal(openId).then(() => {
+        if (params.get('edit') === '1' && typeof enableInvoiceEditMode === 'function') {
+          enableInvoiceEditMode();
+        }
+      });
+    }
   })();
 </script>
 {% endblock %}
