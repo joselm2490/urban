@@ -85,6 +85,7 @@ urlpatterns = [
     path('api/clients/<int:pk>/detail/', views.api_client_detail_json, name='api_client_detail_json'),
     path('api/clients/save/', views.api_client_save, name='api_client_save'),
     path('api/clients/search/', views.api_client_search, name='api_client_search'),
+    path('api/clients/check-document/', views.api_client_check_document, name='api_client_check_document'),
     path('invoices/payments/check-reference/', views.api_check_payment_reference_view, name='api_check_payment_reference'),
     path('invoices/<int:pk>/reissue/', views.invoice_reissue_view, name='invoice_reissue'),
 

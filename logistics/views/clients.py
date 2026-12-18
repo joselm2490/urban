@@ -442,3 +442,49 @@ def api_client_search(request):
             'pending_count': pending_n,
         })
     return JsonResponse({'success': True, 'results': results})
+
+
+@login_required
+@tenant_required
+@requires_functionality('view_shipments,create_shipment,view_invoices')
+def api_client_check_document(request):
+    """Check exact document uniqueness (prefix + number, e.g. V-20651005 != J-20651005)."""
+    raw_doc = (request.GET.get('document') or '').strip().upper()
+    exclude_id = (request.GET.get('exclude_id') or '').strip()
+    if not raw_doc:
+        return JsonResponse({'exists': False})
+
+    prefix, number = _split_doc(raw_doc)
+    if not number:
+        return JsonResponse({'exists': False})
+
+    normalized = f"{prefix}-{number}"
+    compact = f"{prefix}{number}"
+    qs = Client.all_objects.filter(
+        tenant=request.tenant,
+        document__in=[normalized, compact],
+    )
+    if exclude_id.isdigit():
+        qs = qs.exclude(pk=int(exclude_id))
+
+    existing = qs.first()
+    if not existing:
+        return JsonResponse({'exists': False, 'document': normalized})
+
+    tp_type = 'firma_personal' if existing.client_type == 'firma' else existing.client_type
+    return JsonResponse({
+        'exists': True,
+        'document': normalized,
+        'client': {
+            'id': existing.id,
+            'name': existing.name,
+            'document': existing.document,
+            'doc_prefix': prefix,
+            'doc_number': number,
+            'client_type': tp_type,
+            'client_type_label': existing.get_client_type_display(),
+            'phone': existing.phone or '',
+            'email': existing.email or '',
+            'address': existing.address or '',
+        },
+    })

@@ -331,6 +331,65 @@
         }, 250);
       });
 
+      const docExistsMsg = group.querySelector('[data-tp-doc-exists-msg]');
+      let docCheckTimer = null;
+
+      function clearDocWarning() {
+        numInput.setCustomValidity('');
+        if (docExistsMsg) {
+          docExistsMsg.classList.add('hidden');
+          docExistsMsg.innerHTML = '';
+        }
+      }
+
+      async function checkDuplicateDocument() {
+        if (!manualFields || manualFields.classList.contains('hidden')) {
+          clearDocWarning();
+          return;
+        }
+        const fullDoc = (hiddenDoc.value || '').trim();
+        if (!fullDoc || (numInput.value || '').length < 6) {
+          clearDocWarning();
+          return;
+        }
+        try {
+          const res = await fetch(`/api/clients/check-document/?document=${encodeURIComponent(fullDoc)}`);
+          const data = await res.json();
+          if (data && data.exists && data.client) {
+            const c = data.client;
+            numInput.setCustomValidity(`El documento ${c.document} ya está registrado.`);
+            if (docExistsMsg) {
+              docExistsMsg.innerHTML = `<span>Ya existe <strong>${c.name}</strong> (${c.document}).</span>`;
+              const useBtn = document.createElement('button');
+              useBtn.type = 'button';
+              useBtn.className = 'underline font-extrabold cursor-pointer shrink-0';
+              useBtn.style.color = 'var(--color-primary)';
+              useBtn.textContent = 'Cargar cliente';
+              useBtn.addEventListener('click', () => {
+                clearDocWarning();
+                applyClient(c);
+              });
+              docExistsMsg.appendChild(useBtn);
+              docExistsMsg.classList.remove('hidden');
+            }
+          } else {
+            clearDocWarning();
+          }
+        } catch (_) {
+          clearDocWarning();
+        }
+      }
+
+      function scheduleDocCheck() {
+        clearTimeout(docCheckTimer);
+        docCheckTimer = setTimeout(checkDuplicateDocument, 250);
+      }
+
+      prefixSel.addEventListener('change', scheduleDocCheck);
+      numInput.addEventListener('input', scheduleDocCheck);
+      numInput.addEventListener('blur', checkDuplicateDocument);
+      radios.forEach((r) => r.addEventListener('change', scheduleDocCheck));
+
       document.addEventListener('click', (e) => {
         if (!group.contains(e.target)) {
           resultsBox.classList.add('hidden');
