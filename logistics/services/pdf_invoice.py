@@ -85,32 +85,32 @@ def generate_invoice_pdf(invoice, tracking_url: str) -> bytes:
     margin = 16 * mm
     content_w = width - 2 * margin
 
-    # ── Top Header Banner (Obsidian #141517 + Signal #FF4D00) ──
+    # ── Top Header Banner (ink-saving white background + thin primary accent stripe) ──
     header_h = 34 * mm
-    c.setFillColor(navy)
+    c.setFillColor(colors.white)
     c.rect(0, height - header_h, width, header_h, fill=1, stroke=0)
     c.setFillColor(primary)
-    c.rect(0, height - header_h, width, 3.2 * mm, fill=1, stroke=0)
+    c.rect(0, height - header_h, width, 1.8 * mm, fill=1, stroke=0)
 
     # UK Isotipo Badge (top-left inside header)
     logo_x = margin
     logo_y = height - 15.5 * mm
-    c.setFillColor(colors.HexColor('#1A1B1E'))
-    c.setStrokeColor(colors.HexColor('#26282C'))
-    c.setLineWidth(0.6)
+    c.setFillColor(light_bg)
+    c.setStrokeColor(primary)
+    c.setLineWidth(0.8)
     c.roundRect(logo_x, logo_y, 10 * mm, 10 * mm, 1.8 * mm, fill=1, stroke=1)
     c.setFillColor(primary)
     c.setFont("Helvetica-Bold", 9.5)
     c.drawCentredString(logo_x + 5 * mm, logo_y + 3.4 * mm, "UK")
 
     text_x = margin + 12.5 * mm
-    c.setFillColor(colors.white)
+    c.setFillColor(dark_text)
     c.setFont("Helvetica-Bold", 15.5)
     company_name = (tenant.name if tenant else 'UrbiKargo — Logística Urbana')[:34]
     c.drawString(text_x, height - 10.5 * mm, company_name)
 
     c.setFont("Helvetica", 8)
-    c.setFillColor(colors.HexColor('#E2E0D8'))
+    c.setFillColor(muted_text)
     rif_str = f"RIF: {tenant.rif}" if (tenant and tenant.rif) else "RIF: J-40819204-5"
     branch_str = f"Sucursal Emisora: {branch.name} ({branch.code})" if branch else "Sucursal Emisora: Agencia Principal"
     c.drawString(text_x, height - 16 * mm, f"{rif_str}  •  {branch_str}"[:68])
@@ -123,14 +123,16 @@ def generate_invoice_pdf(invoice, tracking_url: str) -> bytes:
     if attended_by:
         attended_str = f"Atendido por: {attended_by.display_name} ({attended_by.worker_code or attended_by.username})"
         c.setFont("Helvetica-Bold", 7.6)
-        c.setFillColor(colors.HexColor('#FAF9F6'))
+        c.setFillColor(dark_text)
         c.drawString(margin, height - 26.5 * mm, attended_str[:76])
 
     # Right Fiscal Document Badge inside Header
     box_w = 56 * mm
     box_x = width - margin - box_w
     c.setFillColor(colors.white)
-    c.roundRect(box_x, height - 26.5 * mm, box_w, 20.5 * mm, 2.5 * mm, fill=1, stroke=0)
+    c.setStrokeColor(primary)
+    c.setLineWidth(0.9)
+    c.roundRect(box_x, height - 26.5 * mm, box_w, 20.5 * mm, 2.5 * mm, fill=1, stroke=1)
     c.setFillColor(primary)
     c.setFont("Helvetica-Bold", 8.5)
     c.drawCentredString(box_x + box_w / 2.0, height - 11.5 * mm, "FACTURA FISCAL")
