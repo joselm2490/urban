@@ -241,11 +241,11 @@
               {% for inv in recent_invoices %}
               <tr class="hover:bg-[#FAF9F6] transition-colors">
                 <td class="px-4 py-3">
-                  <a href="{% url 'logistics:invoice_detail' inv.pk %}" class="font-bold text-slate-900 hover:underline block text-xs">{{ inv.client_name }}</a>
+                  <span class="font-bold text-slate-900 block text-xs">{{ inv.client_name }}</span>
                   <span class="font-mono text-[10px] text-slate-400">{{ inv.client_document|default:inv.invoice_number }}</span>
                 </td>
                 <td class="px-4 py-3 whitespace-nowrap">
-                  <a href="{% url 'logistics:shipment_detail' inv.shipment_id %}" class="font-mono font-bold text-xs hover:underline" style="color:var(--color-primary);">{{ inv.shipment.tracking_code }}</a>
+                  <span class="font-mono font-bold text-xs" style="color:var(--color-primary);">{{ inv.shipment.tracking_code }}</span>
                 </td>
                 <td class="px-4 py-3 text-right font-mono font-bold text-xs text-slate-900 whitespace-nowrap">{{ inv.total_bs|money_bs }}</td>
                 <td class="px-4 py-3 text-right font-mono font-bold text-xs whitespace-nowrap" style="color:var(--color-success);">{{ inv.total_usd|money:active_tenant.currency_symbol }}</td>

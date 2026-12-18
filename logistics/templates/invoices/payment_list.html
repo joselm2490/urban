@@ -190,9 +190,9 @@
           {% for p in payments %}
           <tr class="hover:bg-[#FAF9F6] transition-colors {% if p.invoice.state == 'cancel' %}bg-rose-50/30{% endif %}">
             <td class="px-5 py-3.5 whitespace-nowrap">
-              <button type="button" onclick="openPaymentDetailModal({{ p.pk }})" class="font-mono font-bold hover:underline cursor-pointer" style="color:var(--color-primary);">
+              <span class="font-mono font-bold" style="color:var(--color-primary);">
                 PAY-{{ p.pk|stringformat:"06d" }}
-              </button>
+              </span>
             </td>
             <td class="px-4 py-3.5 whitespace-nowrap text-xs text-slate-700 font-mono">
               {{ p.payment_date|date:"d/m/Y" }}
@@ -200,7 +200,7 @@
             <td class="px-4 py-3.5 min-w-[180px]">
               <div class="font-bold text-slate-900 text-xs sm:text-sm">{{ p.invoice.client_name }}</div>
               <div class="text-[11px] font-mono text-slate-500">
-                <a href="{% url 'logistics:invoice_detail' p.invoice_id %}" class="hover:underline" style="color:var(--color-secondary);">{{ p.invoice.invoice_number }}</a>
+                <span style="color:var(--color-secondary);">{{ p.invoice.invoice_number }}</span>
                 • {{ p.invoice.client_document|default:"Sin C.I./RIF" }}
               </div>
             </td>

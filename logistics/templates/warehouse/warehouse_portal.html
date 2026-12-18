@@ -190,7 +190,7 @@
           {% for s in in_office_shipments %}
           <tr class="hover:bg-slate-50">
             <td class="px-5 py-3.5">
-              <a href="{% url 'logistics:shipment_detail' s.pk %}" class="font-extrabold text-sky-700 hover:underline font-mono">{{ s.tracking_code }}</a>
+              <span class="font-extrabold text-sky-700 font-mono">{{ s.tracking_code }}</span>
               <div class="text-xs text-slate-500">{{ s.sender_name }} → {{ s.recipient_name }}</div>
             </td>
             <td class="px-4 py-3.5 text-xs">
@@ -751,7 +751,7 @@
                   {% for leg in m.legs.all %}
                   <tr class="hover:bg-slate-50">
                     <td class="px-3 py-2.5">
-                      <a href="{% url 'logistics:shipment_detail' leg.shipment.pk %}" class="font-extrabold text-sky-700 hover:underline font-mono">{{ leg.shipment.tracking_code }}</a>
+                      <span class="font-extrabold text-sky-700 font-mono">{{ leg.shipment.tracking_code }}</span>
                       {% if leg.trip_code %}<div class="text-[10px] font-mono text-slate-400">{{ leg.trip_code }}</div>{% endif %}
                     </td>
                     <td class="px-3 py-2.5">
@@ -1054,9 +1054,9 @@
           {% for leg in recent_inspections %}
           <tr class="hover:bg-slate-50">
             <td class="px-5 py-3">
-              <a href="{% url 'logistics:shipment_detail' leg.shipment_id %}" class="font-bold text-slate-900 hover:text-primary">
+              <span class="font-bold text-slate-900">
                 {{ leg.shipment.tracking_code }}
-              </a>
+              </span>
               <div class="text-[11px] text-slate-500">Tramo #{{ leg.leg_number }}</div>
             </td>
             <td class="px-4 py-3 text-xs font-semibold text-slate-700">

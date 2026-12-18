@@ -166,7 +166,7 @@
           {% for s in shipments %}
           <tr class="hover:bg-[#FAF9F6] transition-colors">
             <td class="px-5 py-3.5 whitespace-nowrap">
-              <a href="{% url 'logistics:shipment_detail' s.pk %}" class="font-mono font-bold hover:underline" style="color:var(--color-primary);">{{ s.tracking_code }}</a>
+              <span class="font-mono font-bold" style="color:var(--color-primary);">{{ s.tracking_code }}</span>
               <div class="text-[11px] text-slate-400">{% if s.payment_modality == 'cod' %}COD{% else %}Prepagado{% endif %}</div>
             </td>
             <td class="px-4 py-3.5 whitespace-nowrap text-xs text-slate-600">

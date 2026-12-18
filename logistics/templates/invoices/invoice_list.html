@@ -216,9 +216,9 @@
           {% for inv in invoices %}
           <tr class="hover:bg-[#FAF9F6] transition-colors {% if inv.is_cancelled %}bg-rose-50/40{% endif %}">
             <td class="px-5 py-3.5 whitespace-nowrap">
-              <a href="{% url 'logistics:invoice_detail' inv.pk %}" class="font-mono font-bold hover:underline {% if inv.is_cancelled %}line-through text-rose-700{% endif %}" style="{% if not inv.is_cancelled %}color:var(--color-primary);{% endif %}">
+              <span class="font-mono font-bold {% if inv.is_cancelled %}line-through text-rose-700{% endif %}" style="{% if not inv.is_cancelled %}color:var(--color-primary);{% endif %}">
                 {{ inv.invoice_number }}
-              </a>
+              </span>
               <div class="text-[11px] font-mono text-slate-500">Ctrl: {{ inv.control_number }}</div>
             </td>
             <td class="px-4 py-3.5 whitespace-nowrap text-xs text-slate-600">
@@ -230,7 +230,7 @@
               <div class="text-[11px] font-mono text-slate-500">{{ inv.client_document|default:"Sin C.I./RIF" }}</div>
             </td>
             <td class="px-4 py-3.5 whitespace-nowrap">
-              <a href="{% url 'logistics:shipment_detail' inv.shipment_id %}" class="font-mono font-bold text-xs hover:underline" style="color:var(--color-secondary);">{{ inv.shipment.tracking_code }}</a>
+              <span class="font-mono font-bold text-xs" style="color:var(--color-secondary);">{{ inv.shipment.tracking_code }}</span>
               <div class="text-[11px] text-slate-500">
                 {{ inv.shipment.origin_branch.city|default:inv.branch.name|default:"Origen" }} → {{ inv.shipment.destination_branch.city|default:"Destino" }}
               </div>
