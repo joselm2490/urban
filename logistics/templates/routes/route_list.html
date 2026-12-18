@@ -110,18 +110,18 @@
     {% with is_active=status_filter|default:'' %}
     <a href="?{% if card.code %}status={{ card.code }}{% endif %}{% if q %}{% if card.code %}&{% endif %}q={{ q|urlencode }}{% endif %}{% if date_from %}{% if card.code or q %}&{% endif %}date_from={{ date_from }}{% endif %}{% if date_to %}{% if card.code or q or date_from %}&{% endif %}date_to={{ date_to }}{% endif %}{% if origin_branch_filter %}{% if card.code or q or date_from or date_to %}&{% endif %}origin_branch_id={{ origin_branch_filter }}{% endif %}{% if driver_filter %}{% if card.code or q or date_from or date_to or origin_branch_filter %}&{% endif %}driver_id={{ driver_filter }}{% endif %}{% if tsp_filter %}{% if card.code or q or date_from or date_to or origin_branch_filter or driver_filter %}&{% endif %}tsp={{ tsp_filter }}{% endif %}"
       title="{{ card.full_label }}"
-      class="group rounded-2xl border-2 p-3.5 flex items-center gap-3 transition-all duration-150 cursor-pointer hover:-translate-y-0.5 hover:shadow-md {% if is_active == card.code %}text-white shadow-md{% else %}bg-white shadow-xs hover:bg-slate-50{% endif %}"
+      class="group rounded-2xl border-2 p-4 flex items-center gap-3.5 transition-all duration-150 cursor-pointer hover:-translate-y-1 hover:shadow-lg {% if is_active == card.code %}text-white shadow-md{% else %}bg-white shadow-xs hover:bg-slate-50{% endif %}"
       style="{% if is_active == card.code %}background:var(--color-secondary); border-color:var(--color-primary);{% else %}border-color:#E2E0D8;{% endif %}">
-      <div class="w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 transition-colors"
+      <div class="w-11 h-11 rounded-xl border flex items-center justify-center shrink-0 transition-colors"
         style="{% if is_active == card.code %}background:var(--color-primary); border-color:var(--color-primary); color:#FFFFFF;{% else %}background:color-mix(in srgb, var(--color-primary) 10%, white); border-color:color-mix(in srgb, var(--color-primary) 28%, white); color:var(--color-primary);{% endif %}">
         <span class="material-symbols-outlined text-xl">{{ card.icon }}</span>
       </div>
       <div class="min-w-0 flex-1">
-        <div class="flex items-center justify-between gap-1">
-          <span class="font-mono text-xs sm:text-[13px] font-extrabold uppercase tracking-wide truncate {% if is_active == card.code %}text-white/95{% else %}text-slate-700{% endif %}">{{ card.label }}</span>
+        <div class="flex items-center justify-between gap-1.5">
+          <span class="font-mono text-xs sm:text-sm font-extrabold uppercase tracking-wider truncate {% if is_active == card.code %}text-white/95{% else %}text-slate-700{% endif %}">{{ card.label }}</span>
           {% if is_active == card.code %}<span class="w-2 h-2 rounded-full shrink-0" style="background:var(--color-primary);"></span>{% endif %}
         </div>
-        <div class="text-lg sm:text-xl font-black leading-tight mt-0.5 {% if is_active == card.code %}text-white{% endif %}" {% if is_active != card.code %}style="color:var(--color-primary);"{% endif %}>{{ card.count }}</div>
+        <div class="text-xl sm:text-2xl font-black truncate mt-0.5 {% if is_active == card.code %}text-white{% endif %}" {% if is_active != card.code %}style="color:var(--color-primary);"{% endif %}>{{ card.count }}</div>
       </div>
     </a>
     {% endwith %}
