@@ -80,6 +80,8 @@ urlpatterns = [
 
     # Clients Directory
     path('clients/', views.client_list_view, name='client_list'),
+    path('clients/new/', views.client_create_view, name='client_create'),
+    path('clients/<int:pk>/edit/', views.client_edit_view, name='client_edit'),
     path('api/clients/<int:pk>/detail/', views.api_client_detail_json, name='api_client_detail_json'),
     path('api/clients/save/', views.api_client_save, name='api_client_save'),
     path('invoices/payments/check-reference/', views.api_check_payment_reference_view, name='api_check_payment_reference'),

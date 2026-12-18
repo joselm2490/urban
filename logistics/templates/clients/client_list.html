@@ -4,12 +4,12 @@
 {% block page_title %}Clientes{% endblock %}
 {% block page_subtitle %}Gestione y visualice la base de datos de remitentes y titulares.{% endblock %}
 {% block header_actions %}
-<button type="button" onclick="openClientFormModal()" title="Nuevo Cliente" aria-label="Nuevo Cliente"
-  class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-white text-xs sm:text-sm font-bold shadow transition hover:opacity-90 cursor-pointer"
+<a href="{% url 'logistics:client_create' %}" title="Nuevo Cliente" aria-label="Nuevo Cliente"
+  class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-white text-xs sm:text-sm font-bold shadow transition hover:opacity-90"
   style="background:var(--color-primary);">
   <span class="material-symbols-outlined text-lg">person_add</span>
   <span class="hidden sm:inline">Nuevo Cliente</span>
-</button>
+</a>
 {% endblock %}
 
 {% block content %}
@@ -242,10 +242,10 @@
         </div>
       </div>
       <div class="flex items-center gap-2 shrink-0">
-        <button id="cd-btn-edit" type="button" onclick="editCurrentClient()" class="px-3 py-1.5 bg-white border rounded-xl font-bold hover:bg-slate-100 transition-all inline-flex items-center gap-1.5 text-xs whitespace-nowrap cursor-pointer" style="border-color:#D8D5CB; color:var(--color-secondary);">
+        <a id="cd-btn-edit" href="#" class="px-3 py-1.5 bg-white border rounded-xl font-bold hover:bg-slate-100 transition-all inline-flex items-center gap-1.5 text-xs whitespace-nowrap" style="border-color:#D8D5CB; color:var(--color-secondary);">
           <span class="material-symbols-outlined text-[16px]">edit</span>
           <span>Editar</span>
-        </button>
+        </a>
         <button type="button" onclick="closeClientDetailModal()" class="w-8 h-8 rounded-full hover:bg-slate-200/70 text-slate-500 flex items-center justify-center cursor-pointer" title="Cerrar">
           <span class="material-symbols-outlined">close</span>
         </button>
@@ -437,6 +437,7 @@
       document.getElementById('cd-email').textContent = c.email || '—';
       document.getElementById('cd-status').textContent = `${c.is_active ? 'Activo' : 'Inactivo'} • ${c.is_solvent ? 'Solvente' : `Saldo Pendiente (${c.pending_count})`}`;
       document.getElementById('cd-address').textContent = c.address || 'Sin dirección registrada.';
+      document.getElementById('cd-btn-edit').href = c.edit_url;
 
       const shipBox = document.getElementById('cd-shipments-list');
       shipBox.innerHTML = c.shipments.length

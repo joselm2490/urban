@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% block title %}{% if is_edit %}Editar Cliente {{ client.document }}{% else %}Nuevo Cliente{% endif %} — {{ active_tenant.name|default:"UrbiKargo" }}{% endblock %}
+{% block page_title %}{% if is_edit %}Editar Cliente{% else %}Registro de Nuevo Cliente{% endif %}{% endblock %}
+{% block page_subtitle %}{% if is_edit %}Actualiza los datos fiscales y de contacto de {{ client.name }}.{% else %}Complete el formulario para formalizar el registro del cliente en el sistema.{% endif %}{% endblock %}
+{% block header_actions %}
+<a href="{% url 'logistics:client_list' %}" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border bg-white hover:bg-slate-100 text-xs font-bold transition" style="border-color:#D8D5CB; color:var(--color-secondary);">
+  <span class="material-symbols-outlined text-base">arrow_back</span>
+  <span>Volver a Clientes</span>
+</a>
+{% endblock %}
+
+{% block content %}
+<form method="post" class="space-y-4 max-w-5xl mx-auto">
+  {% csrf_token %}
+
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+    <!-- Left Card: Datos Personales / Jurídicos -->
+    <div class="lg:col-span-7 bg-white rounded-2xl border shadow-xs p-5 space-y-4" style="border-color:#E2E0D8;">
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b" style="border-color:#EAE8E0;">
+        <div class="flex items-center gap-2 font-display font-bold text-sm sm:text-base" style="color:var(--color-secondary);">
+          <span class="material-symbols-outlined text-lg" style="color:var(--color-primary);">badge</span>
+          <span>Datos Personales / Jurídicos</span>
+        </div>
+        <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border text-xs font-bold cursor-pointer" style="background:#FAF9F6; border-color:#D8D5CB; color:var(--color-secondary);">
+          <input type="checkbox" name="is_active" value="1" {% if form_data.is_active %}checked{% endif %} class="w-4 h-4 rounded accent-[var(--color-primary)]" />
+          <span>Cliente Activo</span>
+        </label>
+      </div>
+
+      <div>
+        <label class="block text-[11px] font-mono font-bold uppercase text-slate-500 mb-2">Tipo de Cliente *</label>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <label class="flex items-center justify-center gap-2 p-3 rounded-xl border-2 bg-[#FAF9F6] cursor-pointer text-xs font-bold transition has-[:checked]:bg-white has-[:checked]:border-[var(--color-primary)] has-[:checked]:text-[var(--color-primary)]" style="border-color:#E2E0D8;">
+            <input type="radio" name="client_type" value="natural" {% if form_data.client_type == 'natural' %}checked{% endif %} class="accent-[var(--color-primary)]" />
+            <span>Natural</span>
+          </label>
+          <label class="flex items-center justify-center gap-2 p-3 rounded-xl border-2 bg-[#FAF9F6] cursor-pointer text-xs font-bold transition has-[:checked]:bg-white has-[:checked]:border-[var(--color-primary)] has-[:checked]:text-[var(--color-primary)]" style="border-color:#E2E0D8;">
+            <input type="radio" name="client_type" value="juridico" {% if form_data.client_type == 'juridico' %}checked{% endif %} class="accent-[var(--color-primary)]" />
+            <span>Jurídico</span>
+          </label>
+          <label class="flex items-center justify-center gap-2 p-3 rounded-xl border-2 bg-[#FAF9F6] cursor-pointer text-xs font-bold transition has-[:checked]:bg-white has-[:checked]:border-[var(--color-primary)] has-[:checked]:text-[var(--color-primary)]" style="border-color:#E2E0D8;">
+            <input type="radio" name="client_type" value="firma" {% if form_data.client_type == 'firma' %}checked{% endif %} class="accent-[var(--color-primary)]" />
+            <span>Firma Personal</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+        <div class="sm:col-span-5">
+          <label class="block text-[11px] font-mono font-bold uppercase text-slate-500 mb-1">RIF / Cédula *</label>
+          <div class="flex gap-1.5">
+            <select name="doc_prefix" class="!w-20 !rounded-xl !bg-[#FAF9F6] text-xs font-mono font-bold">
+              {% for p in doc_prefixes %}
+              <option value="{{ p }}" {% if form_data.doc_prefix == p %}selected{% endif %}>{{ p }}</option>
+              {% endfor %}
+            </select>
+            <input name="doc_number" type="text" required value="{{ form_data.doc_number }}" placeholder="Ej. 12345678" class="!rounded-xl !bg-[#FAF9F6] text-xs sm:text-sm font-mono flex-1" />
+          </div>
+        </div>
+        <div class="sm:col-span-7">
+          <label class="block text-[11px] font-mono font-bold uppercase text-slate-500 mb-1">Nombre o Razón Social *</label>
+          <input name="name" type="text" required value="{{ form_data.name }}" placeholder="Ej. Juan Pérez / Inversiones C.A." class="!rounded-xl !bg-[#FAF9F6] text-xs sm:text-sm" />
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-[11px] font-mono font-bold uppercase text-slate-500 mb-1">Observaciones (Opcional)</label>
+        <textarea name="notes" rows="2" placeholder="Notas internas del cliente..." class="!rounded-xl !bg-[#FAF9F6] w-full p-2.5 text-xs sm:text-sm border" style="border-color:#D8D5CB;">{{ form_data.notes }}</textarea>
+      </div>
+    </div>
+
+    <!-- Right Card: Datos de Contacto -->
+    <div class="lg:col-span-5 bg-white rounded-2xl border shadow-xs p-5 space-y-4" style="border-color:#E2E0D8;">
+      <div class="flex items-center gap-2 pb-3 border-b font-display font-bold text-sm sm:text-base" style="border-color:#EAE8E0; color:var(--color-secondary);">
+        <span class="material-symbols-outlined text-lg" style="color:var(--color-primary);">contact_phone</span>
+        <span>Datos de Contacto</span>
+      </div>
+
+      <div>
+        <label class="block text-[11px] font-mono font-bold uppercase text-slate-500 mb-1">Correo Electrónico (Opcional)</label>
+        <input name="email" type="email" value="{{ form_data.email }}" placeholder="ejemplo@correo.com" class="!rounded-xl !bg-[#FAF9F6] text-xs sm:text-sm" />
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label class="block text-[11px] font-mono font-bold uppercase text-slate-500 mb-1">Teléfono Móvil *</label>
+          <input name="phone" type="text" required value="{{ form_data.phone }}" placeholder="0414-1234567" class="!rounded-xl !bg-[#FAF9F6] text-xs sm:text-sm font-mono" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-mono font-bold uppercase text-slate-500 mb-1">Teléfono Fijo (Opcional)</label>
+          <input name="phone_secondary" type="text" value="{{ form_data.phone_secondary }}" placeholder="0212-1234567" class="!rounded-xl !bg-[#FAF9F6] text-xs sm:text-sm font-mono" />
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-[11px] font-mono font-bold uppercase text-slate-500 mb-1">Domicilio / Dirección Fiscal</label>
+        <textarea name="address" rows="3" placeholder="Dirección completa del cliente..." class="!rounded-xl !bg-[#FAF9F6] w-full p-2.5 text-xs sm:text-sm border" style="border-color:#D8D5CB;">{{ form_data.address }}</textarea>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Action Bar -->
+  <div class="bg-white rounded-2xl border shadow-xs px-5 py-4 flex flex-wrap items-center justify-between gap-3" style="border-color:#E2E0D8;">
+    <div class="text-xs text-slate-500 flex items-center gap-2">
+      <span class="material-symbols-outlined text-base" style="color:var(--color-primary);">info</span>
+      <span>Los campos marcados con <strong>*</strong> son obligatorios.</span>
+    </div>
+    <div class="flex items-center gap-2.5">
+      <a href="{% url 'logistics:client_list' %}" class="px-4 py-2.5 rounded-xl border bg-white hover:bg-slate-100 text-xs font-bold transition" style="border-color:#D8D5CB; color:var(--color-secondary);">
+        Cancelar
+      </a>
+      <button type="submit" class="px-5 py-2.5 rounded-xl text-white text-xs sm:text-sm font-bold shadow-xs hover:opacity-95 transition inline-flex items-center gap-1.5 cursor-pointer" style="background:var(--color-primary);">
+        <span class="material-symbols-outlined text-base">save</span>
+        <span>{% if is_edit %}Guardar Cambios{% else %}Registrar Cliente{% endif %}</span>
+      </button>
+    </div>
+  </div>
+</form>
+{% endblock %}

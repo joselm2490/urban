@@ -1,7 +1,9 @@
+from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db.models import Q
 from django.http import JsonResponse
-from django.shortcuts import get_object_or_404, render
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 
 from logistics.decorators import requires_functionality, tenant_required
@@ -205,6 +207,7 @@ def api_client_detail_json(request, pk):
             'created_at': timezone.localtime(client.create_date).strftime('%d/%m/%Y') if client.create_date else '—',
             'is_solvent': pending_count == 0,
             'pending_count': pending_count,
+            'edit_url': reverse('logistics:client_edit', args=[client.pk]),
             'shipments': [
                 {
                     'id': s.id,
@@ -232,14 +235,15 @@ def api_client_detail_json(request, pk):
     })
 
 
-@login_required
-@tenant_required
-@requires_functionality('view_shipments,create_shipment,view_invoices')
-def api_client_save(request):
-    if request.method != 'POST':
-        return JsonResponse({'success': False, 'error': 'Método no permitido.'}, status=405)
+def _split_doc(doc: str):
+    raw = (doc or '').strip().upper()
+    parts = raw.split('-', 1)
+    if len(parts) == 2 and parts[0] in ('V', 'E', 'J', 'G', 'P'):
+        return parts[0], parts[1]
+    return 'V', raw
 
-    client_id = (request.POST.get('client_id') or '').strip()
+
+def _parse_and_save_client(request, obj=None):
     client_type = (request.POST.get('client_type') or 'natural').strip()
     if client_type not in ('natural', 'juridico', 'firma'):
         client_type = 'natural'
@@ -254,25 +258,23 @@ def api_client_save(request):
     email = (request.POST.get('email') or '').strip()
     address = (request.POST.get('address') or '').strip()
     notes = (request.POST.get('notes') or '').strip()
-    is_active = (request.POST.get('is_active') or '1').strip() in ('1', 'true', 'True', 'on')
+    is_active = (request.POST.get('is_active') or '').strip() in ('1', 'true', 'True', 'on')
 
     if not doc_number:
-        return JsonResponse({'success': False, 'error': 'El número de C.I. / RIF es obligatorio.'}, status=400)
+        return None, 'El número de C.I. / RIF es obligatorio.'
     if not name:
-        return JsonResponse({'success': False, 'error': 'El nombre o razón social es obligatorio.'}, status=400)
+        return None, 'El nombre o razón social es obligatorio.'
     if not phone:
-        return JsonResponse({'success': False, 'error': 'El teléfono móvil es obligatorio.'}, status=400)
+        return None, 'El teléfono móvil es obligatorio.'
 
     full_doc = f"{doc_prefix}-{doc_number}"
-
     dup_qs = Client.all_objects.filter(tenant=request.tenant, document=full_doc)
-    if client_id.isdigit():
-        dup_qs = dup_qs.exclude(pk=int(client_id))
+    if obj and obj.pk:
+        dup_qs = dup_qs.exclude(pk=obj.pk)
     if dup_qs.exists():
-        return JsonResponse({'success': False, 'error': f'Ya existe un cliente registrado con el documento {full_doc}.'}, status=400)
+        return None, f'Ya existe un cliente registrado con el documento {full_doc}.'
 
-    if client_id.isdigit():
-        obj = get_object_or_404(Client, pk=int(client_id), tenant=request.tenant)
+    if obj and obj.pk:
         obj.write_by = request.user
     else:
         obj = Client(
@@ -292,6 +294,110 @@ def api_client_save(request):
     obj.notes = notes
     obj.is_active = is_active
     obj.save()
+    return obj, None
+
+
+@login_required
+@tenant_required
+@requires_functionality('view_shipments,create_shipment,view_invoices')
+def client_create_view(request):
+    form_data = {
+        'client_type': 'natural',
+        'doc_prefix': 'V',
+        'doc_number': '',
+        'name': '',
+        'phone': '',
+        'phone_secondary': '',
+        'email': '',
+        'address': '',
+        'notes': '',
+        'is_active': True,
+    }
+    if request.method == 'POST':
+        obj, err = _parse_and_save_client(request)
+        if err:
+            messages.error(request, err)
+            form_data = {
+                'client_type': request.POST.get('client_type', 'natural'),
+                'doc_prefix': request.POST.get('doc_prefix', 'V'),
+                'doc_number': request.POST.get('doc_number', ''),
+                'name': request.POST.get('name', ''),
+                'phone': request.POST.get('phone', ''),
+                'phone_secondary': request.POST.get('phone_secondary', ''),
+                'email': request.POST.get('email', ''),
+                'address': request.POST.get('address', ''),
+                'notes': request.POST.get('notes', ''),
+                'is_active': (request.POST.get('is_active') or '') in ('1', 'true', 'True', 'on'),
+            }
+        else:
+            messages.success(request, f'Cliente {obj.name} ({obj.document}) registrado correctamente.')
+            return redirect('logistics:client_list')
+
+    return render(request, 'clients/client_form.html', {
+        'is_edit': False,
+        'form_data': form_data,
+        'doc_prefixes': ('V', 'E', 'J', 'G', 'P'),
+    })
+
+
+@login_required
+@tenant_required
+@requires_functionality('view_shipments,create_shipment,view_invoices')
+def client_edit_view(request, pk):
+    client = get_object_or_404(Client, pk=pk, tenant=request.tenant)
+    doc_prefix, doc_number = _split_doc(client.document)
+    form_data = {
+        'client_type': client.client_type,
+        'doc_prefix': doc_prefix,
+        'doc_number': doc_number,
+        'name': client.name,
+        'phone': client.phone,
+        'phone_secondary': client.phone_secondary,
+        'email': client.email,
+        'address': client.address,
+        'notes': client.notes,
+        'is_active': client.is_active,
+    }
+    if request.method == 'POST':
+        obj, err = _parse_and_save_client(request, obj=client)
+        if err:
+            messages.error(request, err)
+            form_data = {
+                'client_type': request.POST.get('client_type', client.client_type),
+                'doc_prefix': request.POST.get('doc_prefix', doc_prefix),
+                'doc_number': request.POST.get('doc_number', doc_number),
+                'name': request.POST.get('name', ''),
+                'phone': request.POST.get('phone', ''),
+                'phone_secondary': request.POST.get('phone_secondary', ''),
+                'email': request.POST.get('email', ''),
+                'address': request.POST.get('address', ''),
+                'notes': request.POST.get('notes', ''),
+                'is_active': (request.POST.get('is_active') or '') in ('1', 'true', 'True', 'on'),
+            }
+        else:
+            messages.success(request, f'Cliente {obj.name} ({obj.document}) actualizado correctamente.')
+            return redirect('logistics:client_list')
+
+    return render(request, 'clients/client_form.html', {
+        'is_edit': True,
+        'client': client,
+        'form_data': form_data,
+        'doc_prefixes': ('V', 'E', 'J', 'G', 'P'),
+    })
+
+
+@login_required
+@tenant_required
+@requires_functionality('view_shipments,create_shipment,view_invoices')
+def api_client_save(request):
+    if request.method != 'POST':
+        return JsonResponse({'success': False, 'error': 'Método no permitido.'}, status=405)
+
+    client_id = (request.POST.get('client_id') or '').strip()
+    existing = get_object_or_404(Client, pk=int(client_id), tenant=request.tenant) if client_id.isdigit() else None
+    obj, err = _parse_and_save_client(request, obj=existing)
+    if err:
+        return JsonResponse({'success': False, 'error': err}, status=400)
 
     return JsonResponse({
         'success': True,
