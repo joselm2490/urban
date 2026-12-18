@@ -165,13 +165,45 @@
     if (searchInput && resultsBox) {
       let debounceTimer = null;
 
-      function setStatus(text, isSuccess) {
+      function setLocked(locked) {
+        const lockInputs = [numInput, phoneDigitsInput, nameInput].filter(Boolean);
+        lockInputs.forEach((el) => {
+          el.readOnly = locked;
+          el.classList.toggle('!bg-slate-100', locked);
+          el.classList.toggle('!bg-white', !locked);
+          el.classList.toggle('text-slate-600', locked);
+          el.classList.toggle('cursor-not-allowed', locked);
+        });
+
+        const lockSelects = [prefixSel, phonePrefixSel].filter(Boolean);
+        lockSelects.forEach((sel) => {
+          sel.classList.toggle('pointer-events-none', locked);
+          sel.classList.toggle('!bg-slate-100', locked);
+          sel.classList.toggle('!bg-white', !locked);
+          sel.classList.toggle('opacity-80', locked);
+          sel.tabIndex = locked ? -1 : 0;
+        });
+
+        radios.forEach((r) => {
+          const lbl = r.closest('label');
+          if (lbl) {
+            lbl.classList.toggle('pointer-events-none', locked);
+            lbl.classList.toggle('opacity-80', locked);
+          }
+          r.tabIndex = locked ? -1 : 0;
+        });
+      }
+
+      function setStatus(text, isSuccess, showUnlock) {
         if (!statusBadge) return;
         if (!text) {
           statusBadge.classList.add('hidden');
+          statusBadge.innerHTML = '';
           return;
         }
-        statusBadge.textContent = text;
+        statusBadge.innerHTML = showUnlock
+          ? `<span>${text}</span> <button type="button" data-tp-unlock class="ml-1.5 underline font-extrabold cursor-pointer">Cambiar</button>`
+          : text;
         statusBadge.classList.remove('hidden');
         if (isSuccess) {
           statusBadge.style.background = 'color-mix(in srgb, var(--color-success) 12%, white)';
@@ -181,6 +213,23 @@
           statusBadge.style.background = 'color-mix(in srgb, var(--color-primary) 10%, white)';
           statusBadge.style.color = 'var(--color-primary)';
           statusBadge.style.borderColor = 'color-mix(in srgb, var(--color-primary) 28%, white)';
+        }
+        if (showUnlock) {
+          const unlockBtn = statusBadge.querySelector('[data-tp-unlock]');
+          if (unlockBtn) {
+            unlockBtn.addEventListener('click', () => {
+              setLocked(false);
+              searchInput.value = '';
+              numInput.value = '';
+              if (nameInput) nameInput.value = '';
+              if (phoneDigitsInput) phoneDigitsInput.value = '';
+              if (phonePrefixSel) phonePrefixSel.value = '';
+              syncHidden();
+              syncPhoneHidden();
+              setStatus('', false, false);
+              searchInput.focus();
+            });
+          }
         }
       }
 
@@ -213,10 +262,12 @@
         }
         searchInput.value = `${c.name} (${c.document})`;
         resultsBox.classList.add('hidden');
-        setStatus(`Cliente cargado`, true);
+        setLocked(true);
+        setStatus('Cliente cargado', true, true);
       }
 
       function registerNewFromQuery(rawQuery) {
+        setLocked(false);
         const q = (rawQuery || '').trim();
         const parsed = parseDoc(q);
         if (parsed.number && parsed.number.length >= 4) {
@@ -232,7 +283,7 @@
           numInput.focus();
         }
         resultsBox.classList.add('hidden');
-        setStatus('Nuevo cliente (se registrará al guardar)', false);
+        setStatus('Nuevo cliente (se registrará al guardar)', false, false);
       }
 
       searchInput.addEventListener('input', () => {
