@@ -148,6 +148,12 @@
             <span>Taquilla</span>
           </a>
           {% endif %}
+          {% if request.user|has_functionality:'view_shipments,create_shipment,view_invoices' %}
+          <a href="{% url 'logistics:client_list' %}" class="flex items-center gap-3 px-3 py-2 rounded-lg transition {% if cur == 'client_list' %}font-semibold text-white{% else %}text-slate-200 hover:bg-white/10{% endif %}" {% if cur == 'client_list' %}style="background:var(--color-primary);"{% endif %}>
+            <span class="material-symbols-outlined text-[20px] {% if cur == 'client_list' %}text-white{% else %}text-[var(--color-primary)]{% endif %}">groups</span>
+            <span>Clientes</span>
+          </a>
+          {% endif %}
           {% if request.user|has_functionality:'view_shipments' %}
           <a href="{% url 'logistics:shipment_list' %}" class="flex items-center gap-3 px-3 py-2 rounded-lg transition {% if cur == 'shipment_list' or cur == 'shipment_detail' or cur == 'shipment_edit' %}font-semibold text-white{% else %}text-slate-200 hover:bg-white/10{% endif %}" {% if cur == 'shipment_list' or cur == 'shipment_detail' or cur == 'shipment_edit' %}style="background:var(--color-primary);"{% endif %}>
             <span class="material-symbols-outlined text-[20px] {% if cur == 'shipment_list' or cur == 'shipment_detail' or cur == 'shipment_edit' %}text-white{% else %}text-[var(--color-primary)]{% endif %}">inventory_2</span>
@@ -162,12 +168,6 @@
           <a href="{% url 'logistics:payment_list' %}" class="flex items-center gap-3 px-3 py-2 rounded-lg transition {% if cur == 'payment_list' %}font-semibold text-white{% else %}text-slate-200 hover:bg-white/10{% endif %}" {% if cur == 'payment_list' %}style="background:var(--color-primary);"{% endif %}>
             <span class="material-symbols-outlined text-[20px] {% if cur == 'payment_list' %}text-white{% else %}text-[var(--color-primary)]{% endif %}">payments</span>
             <span>Pagos</span>
-          </a>
-          {% endif %}
-          {% if request.user|has_functionality:'view_shipments,create_shipment,view_invoices' %}
-          <a href="{% url 'logistics:client_list' %}" class="flex items-center gap-3 px-3 py-2 rounded-lg transition {% if cur == 'client_list' %}font-semibold text-white{% else %}text-slate-200 hover:bg-white/10{% endif %}" {% if cur == 'client_list' %}style="background:var(--color-primary);"{% endif %}>
-            <span class="material-symbols-outlined text-[20px] {% if cur == 'client_list' %}text-white{% else %}text-[var(--color-primary)]{% endif %}">groups</span>
-            <span>Clientes</span>
           </a>
           {% endif %}
           {% if request.user|has_functionality:'operate_warehouse' %}
