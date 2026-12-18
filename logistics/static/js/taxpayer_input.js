@@ -157,6 +157,143 @@
     prefixSel.addEventListener('change', syncHidden);
     numInput.addEventListener('input', syncHidden);
     numInput.addEventListener('blur', syncHidden);
+
+    // Client Search Lookup (for Remitente & Destinatario)
+    const searchInput = group.querySelector('[data-tp-client-search]');
+    const resultsBox = group.querySelector('[data-tp-client-results]');
+    const statusBadge = group.querySelector('[data-tp-client-status]');
+    if (searchInput && resultsBox) {
+      let debounceTimer = null;
+
+      function setStatus(text, isSuccess) {
+        if (!statusBadge) return;
+        if (!text) {
+          statusBadge.classList.add('hidden');
+          return;
+        }
+        statusBadge.textContent = text;
+        statusBadge.classList.remove('hidden');
+        if (isSuccess) {
+          statusBadge.style.background = 'color-mix(in srgb, var(--color-success) 12%, white)';
+          statusBadge.style.color = 'var(--color-success)';
+          statusBadge.style.borderColor = 'color-mix(in srgb, var(--color-success) 35%, white)';
+        } else {
+          statusBadge.style.background = 'color-mix(in srgb, var(--color-primary) 10%, white)';
+          statusBadge.style.color = 'var(--color-primary)';
+          statusBadge.style.borderColor = 'color-mix(in srgb, var(--color-primary) 28%, white)';
+        }
+      }
+
+      function applyClient(c) {
+        const t = c.client_type || 'natural';
+        radios.forEach((r) => { r.checked = r.value === t; });
+        populatePrefixes(t, c.doc_prefix);
+        updateLabelsAndLimits(t);
+        if (c.doc_number) numInput.value = c.doc_number;
+        syncHidden();
+
+        if (nameInput) nameInput.value = c.name || '';
+        if (phoneHidden && phoneDigitsInput) {
+          const ph = parsePhone(c.phone || '');
+          if (phonePrefixSel && ph.prefix) {
+            if (!Array.from(phonePrefixSel.options).some((o) => o.value === ph.prefix)) {
+              const opt = document.createElement('option');
+              opt.value = ph.prefix;
+              opt.textContent = ph.prefix;
+              phonePrefixSel.appendChild(opt);
+            }
+            phonePrefixSel.value = ph.prefix;
+          }
+          phoneDigitsInput.value = ph.number || '';
+          syncPhoneHidden();
+        }
+        if ((group.dataset.tpLabelBase || '').toLowerCase() === 'destinatario') {
+          const emailInput = group.closest('form')?.querySelector('[name="recipient_email"]');
+          if (emailInput && c.email) emailInput.value = c.email;
+        }
+        searchInput.value = `${c.name} (${c.document})`;
+        resultsBox.classList.add('hidden');
+        setStatus(`Cliente cargado`, true);
+      }
+
+      function registerNewFromQuery(rawQuery) {
+        const q = (rawQuery || '').trim();
+        const parsed = parseDoc(q);
+        if (parsed.number && parsed.number.length >= 4) {
+          const t = ['J', 'G', 'C'].includes(parsed.prefix) ? 'juridico' : 'natural';
+          radios.forEach((r) => { r.checked = r.value === t; });
+          populatePrefixes(t, parsed.prefix);
+          updateLabelsAndLimits(t);
+          numInput.value = parsed.number;
+          syncHidden();
+          if (nameInput) nameInput.focus();
+        } else if (nameInput && q) {
+          nameInput.value = q;
+          numInput.focus();
+        }
+        resultsBox.classList.add('hidden');
+        setStatus('Nuevo cliente (se registrará al guardar)', false);
+      }
+
+      searchInput.addEventListener('input', () => {
+        clearTimeout(debounceTimer);
+        const q = searchInput.value.trim();
+        if (q.length < 2) {
+          resultsBox.classList.add('hidden');
+          resultsBox.innerHTML = '';
+          return;
+        }
+        debounceTimer = setTimeout(async () => {
+          try {
+            const res = await fetch(`/api/clients/search/?q=${encodeURIComponent(q)}`);
+            const data = await res.json();
+            const list = (data && data.results) || [];
+            if (list.length > 0) {
+              resultsBox.innerHTML = '';
+              list.forEach((c) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'w-full text-left px-3.5 py-2.5 hover:bg-[#FAF9F6] flex items-center justify-between gap-2 text-xs transition cursor-pointer';
+                btn.innerHTML = `
+                  <div class="min-w-0">
+                    <div class="font-bold text-slate-900 truncate">${c.name}</div>
+                    <div class="text-[11px] font-mono text-slate-500">${c.document}${c.phone ? ' • ' + c.phone : ''}</div>
+                  </div>
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 shrink-0">${c.client_type_label}</span>
+                `;
+                btn.addEventListener('click', () => applyClient(c));
+                resultsBox.appendChild(btn);
+              });
+              resultsBox.classList.remove('hidden');
+            } else {
+              resultsBox.innerHTML = '';
+              const emptyDiv = document.createElement('div');
+              emptyDiv.className = 'p-3 text-xs space-y-2';
+              emptyDiv.innerHTML = `
+                <div class="text-slate-500">No se encontró <strong class="text-slate-800">"${q.replace(/</g, '&lt;')}"</strong> en Clientes.</div>
+              `;
+              const regBtn = document.createElement('button');
+              regBtn.type = 'button';
+              regBtn.className = 'w-full py-2 px-3 rounded-lg text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer';
+              regBtn.style.background = 'var(--color-primary)';
+              regBtn.innerHTML = '<span class="material-symbols-outlined text-sm">person_add</span><span>Registrar nuevo cliente</span>';
+              regBtn.addEventListener('click', () => registerNewFromQuery(q));
+              emptyDiv.appendChild(regBtn);
+              resultsBox.appendChild(emptyDiv);
+              resultsBox.classList.remove('hidden');
+            }
+          } catch (_) {
+            resultsBox.classList.add('hidden');
+          }
+        }, 250);
+      });
+
+      document.addEventListener('click', (e) => {
+        if (!group.contains(e.target)) {
+          resultsBox.classList.add('hidden');
+        }
+      });
+    }
   }
 
   function initAll() {

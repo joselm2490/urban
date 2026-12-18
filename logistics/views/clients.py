@@ -404,3 +404,37 @@ def api_client_save(request):
         'client_id': obj.pk,
         'message': f'Cliente {obj.name} ({obj.document}) guardado correctamente.',
     })
+
+
+@login_required
+@tenant_required
+@requires_functionality('view_shipments,create_shipment,view_invoices')
+def api_client_search(request):
+    q = (request.GET.get('q') or '').strip()
+    if len(q) < 2:
+        return JsonResponse({'success': True, 'results': []})
+
+    _sync_clients_for_tenant(request.tenant, request.user)
+    qs = (
+        Client.objects.filter(tenant=request.tenant, is_active=True)
+        .filter(Q(document__icontains=q) | Q(name__icontains=q) | Q(phone__icontains=q))
+        .order_by('name')[:10]
+    )
+
+    results = []
+    for c in qs:
+        prefix, number = _split_doc(c.document)
+        tp_type = 'firma_personal' if c.client_type == 'firma' else c.client_type
+        results.append({
+            'id': c.id,
+            'name': c.name,
+            'document': c.document,
+            'doc_prefix': prefix,
+            'doc_number': number,
+            'client_type': tp_type,
+            'client_type_label': c.get_client_type_display(),
+            'phone': c.phone or '',
+            'email': c.email or '',
+            'address': c.address or '',
+        })
+    return JsonResponse({'success': True, 'results': results})

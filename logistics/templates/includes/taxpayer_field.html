@@ -12,6 +12,33 @@
     data-tp-hidden-doc
   />
 
+  {% if tp.label_base %}
+  <!-- Client Search Lookup -->
+  <div class="relative">
+    <div class="flex items-center justify-between gap-2 mb-1">
+      <label class="font-mono text-[10px] font-bold uppercase tracking-wider text-slate-600">
+        BUSCAR {{ tp.label_base|upper }} REGISTRADO
+      </label>
+      <span data-tp-client-status class="hidden text-[10px] font-bold px-2 py-0.5 rounded-full border"></span>
+    </div>
+    <div class="relative">
+      <span class="material-symbols-outlined text-slate-400 text-[18px] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none">search</span>
+      <input
+        type="text"
+        data-tp-client-search
+        autocomplete="off"
+        placeholder="Buscar por C.I., RIF o Nombre..."
+        class="!w-full !rounded-xl !border-slate-300 !bg-white !pl-9 !pr-3 !py-2 text-xs sm:text-sm"
+      />
+    </div>
+    <div
+      data-tp-client-results
+      class="hidden absolute left-0 right-0 mt-1.5 rounded-xl bg-white border shadow-xl z-30 max-h-60 overflow-y-auto divide-y divide-slate-100"
+      style="border-color:#D8D5CB;"
+    ></div>
+  </div>
+  {% endif %}
+
   <!-- Row 1: Tipo de Contribuyente / Remitente -->
   <div>
     <div class="font-mono text-[10px] font-bold uppercase tracking-wider text-slate-600 mb-1.5">

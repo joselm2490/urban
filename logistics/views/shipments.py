@@ -331,6 +331,26 @@ def shipment_create_view(request):
                 from logistics.services.custody import initialize_shipment_legs
                 initialize_shipment_legs(shipment, actor=request.user)
 
+                from logistics.models import Client
+                Client.upsert_from_party(
+                    tenant=request.tenant,
+                    document=shipment.sender_document,
+                    name=shipment.sender_name,
+                    phone=shipment.sender_phone,
+                    branch=origin_branch,
+                    user=request.user,
+                )
+                Client.upsert_from_party(
+                    tenant=request.tenant,
+                    document=shipment.recipient_document,
+                    name=shipment.recipient_name,
+                    phone=shipment.recipient_phone,
+                    email=shipment.recipient_email,
+                    address=shipment.destination_address,
+                    branch=origin_branch,
+                    user=request.user,
+                )
+
                 pieces_summary = (
                     ' (' + ', '.join(
                         f"{'S' if pt == 'document' else 'P'}{i}: {pw} kg"
