@@ -198,9 +198,13 @@
     <!-- Footer -->
     <div class="px-4 sm:px-6 py-3.5 border-t flex flex-wrap items-center justify-between gap-2 shrink-0" style="background:#FAF9F6; border-color:#EAE8E0;">
       <div class="flex items-center gap-2">
-        <a id="md-btn-pdf" href="#" target="_blank" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-white font-semibold text-xs shadow-xs hover:opacity-90 transition" style="background:var(--color-secondary);">
-          <span class="material-symbols-outlined text-base">picture_as_pdf</span>
-          <span>Exportar PDF</span>
+        <a id="md-btn-label-pdf" href="#" target="_blank" class="hidden items-center gap-1.5 px-3.5 py-2 rounded-xl text-white font-bold text-xs shadow-xs hover:opacity-90 transition" style="background:var(--color-secondary);">
+          <span class="material-symbols-outlined text-base">qr_code_2</span>
+          <span>Guía PDF</span>
+        </a>
+        <a id="md-btn-pdf" href="#" target="_blank" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-white font-bold text-xs shadow-xs hover:opacity-95 transition" style="background:var(--color-primary);">
+          <span class="material-symbols-outlined text-base">receipt_long</span>
+          <span>Factura PDF</span>
         </a>
       </div>
       <button type="button" onclick="closeInvoiceDetailModal()" class="px-5 py-2 rounded-xl text-white font-bold text-xs shadow-xs hover:opacity-95 transition cursor-pointer" style="background:var(--color-primary);">
@@ -547,6 +551,15 @@
         };
 
         document.getElementById('md-btn-pdf').href = inv.pdf_url;
+        const mdLabelBtn = document.getElementById('md-btn-label-pdf');
+        if (inv.label_pdf_url) {
+          mdLabelBtn.href = inv.label_pdf_url;
+          mdLabelBtn.classList.remove('hidden');
+          mdLabelBtn.classList.add('inline-flex');
+        } else {
+          mdLabelBtn.classList.add('hidden');
+          mdLabelBtn.classList.remove('inline-flex');
+        }
 
         loadingEl.classList.add('hidden');
         bodyEl.classList.remove('hidden');

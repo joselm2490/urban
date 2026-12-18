@@ -363,9 +363,13 @@
 
     <!-- Footer -->
     <div class="px-5 py-3.5 border-t flex flex-wrap items-center gap-2 shrink-0" style="background:#FAF9F6; border-color:#EAE8E0;">
-      <a id="pd-btn-pdf" href="#" target="_blank" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-white font-semibold text-xs shadow-xs hover:opacity-90 transition" style="background:var(--color-secondary);">
-        <span class="material-symbols-outlined text-base">picture_as_pdf</span>
-        <span>Exportar PDF</span>
+      <a id="pd-btn-label-pdf" href="#" target="_blank" class="hidden items-center gap-1.5 px-3.5 py-2 rounded-xl text-white font-bold text-xs shadow-xs hover:opacity-90 transition" style="background:var(--color-secondary);">
+        <span class="material-symbols-outlined text-base">qr_code_2</span>
+        <span>Guía PDF</span>
+      </a>
+      <a id="pd-btn-pdf" href="#" target="_blank" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-white font-bold text-xs shadow-xs hover:opacity-95 transition" style="background:var(--color-primary);">
+        <span class="material-symbols-outlined text-base">receipt_long</span>
+        <span>Factura PDF</span>
       </a>
     </div>
   </div>
@@ -443,6 +447,15 @@
           : `[${p.create_date}] Pago registrado en taquilla por ${p.operator_name} para ${p.invoice.invoice_number}.`;
 
         document.getElementById('pd-btn-pdf').href = p.invoice.pdf_url;
+        const pdLabelBtn = document.getElementById('pd-btn-label-pdf');
+        if (p.invoice.label_pdf_url) {
+          pdLabelBtn.href = p.invoice.label_pdf_url;
+          pdLabelBtn.classList.remove('hidden');
+          pdLabelBtn.classList.add('inline-flex');
+        } else {
+          pdLabelBtn.classList.add('hidden');
+          pdLabelBtn.classList.remove('inline-flex');
+        }
 
         loadingEl.classList.add('hidden');
         bodyEl.classList.remove('hidden');

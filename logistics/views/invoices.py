@@ -601,6 +601,7 @@ def api_invoice_detail_json(request, pk):
             'can_cancel': can_cancel,
             'edit_url': reverse('logistics:invoice_edit', args=[invoice.pk]),
             'pdf_url': reverse('logistics:invoice_pdf', args=[invoice.pk]),
+            'label_pdf_url': reverse('logistics:shipment_label_pdf', args=[ship.pk]) if ship else '',
             'detail_url': reverse('logistics:invoice_detail', args=[invoice.pk]),
             'cancel_url': reverse('logistics:invoice_cancel', args=[invoice.pk]),
             'shipment_url': reverse('logistics:shipment_detail', args=[ship.pk]) if ship else '#',
@@ -766,6 +767,7 @@ def api_payment_detail_json(request, pk):
                     else 'Nacional'
                 ),
                 'pdf_url': reverse('logistics:invoice_pdf', args=[inv.pk]),
+                'label_pdf_url': reverse('logistics:shipment_label_pdf', args=[ship.pk]) if ship else '',
                 'detail_url': reverse('logistics:invoice_detail', args=[inv.pk]),
                 'cancellation_reason': inv.cancellation_reason or '',
             },
