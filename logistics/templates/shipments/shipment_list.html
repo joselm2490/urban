@@ -158,7 +158,8 @@
             <th class="px-4 py-3">Fecha / Hora</th>
             <th class="px-4 py-3">Remitente → Titular</th>
             <th class="px-4 py-3">Estado</th>
-            <th class="px-4 py-3 text-right">Costo</th>
+            <th class="px-4 py-3 text-right">Monto (Bs)</th>
+            <th class="px-4 py-3 text-right">Monto ($)</th>
             <th class="px-5 py-3 text-right">Acciones</th>
           </tr>
         </thead>
@@ -184,9 +185,11 @@
             <td class="px-4 py-3.5 whitespace-nowrap">
               <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full border {{ s.status|status_badge }}">{{ s.get_status_display }}</span>
             </td>
-            <td class="px-4 py-3.5 text-right font-mono whitespace-nowrap">
-              <div class="font-bold text-slate-900 text-xs sm:text-sm">{{ s.quoted_price_bs|money_bs }}</div>
-              <div class="text-[11px] font-semibold" style="color:var(--color-success);">{{ s.quoted_price|money:active_tenant.currency_symbol }}</div>
+            <td class="px-4 py-3.5 text-right font-mono font-bold text-xs sm:text-sm text-slate-900 whitespace-nowrap">
+              {{ s.quoted_price_bs|money_bs }}
+            </td>
+            <td class="px-4 py-3.5 text-right font-mono font-bold text-xs sm:text-sm whitespace-nowrap" style="color:var(--color-success);">
+              {{ s.quoted_price|money:active_tenant.currency_symbol }}
             </td>
             <td class="px-5 py-3.5 text-right whitespace-nowrap">
               <div class="inline-flex items-center gap-1.5">
@@ -198,20 +201,11 @@
                   <span class="material-symbols-outlined text-xl">qr_code_2</span>
                 </a>
                 {% endif %}
-                {% if request.user|has_functionality:'view_invoices' %}
-                {% with inv=s.active_invoice %}
-                {% if inv %}
-                <a href="{% url 'logistics:invoice_pdf' inv.pk %}" target="_blank" title="Factura Fiscal {{ inv.invoice_number }}" aria-label="Factura Fiscal {{ inv.invoice_number }}" class="w-9 h-9 rounded-xl inline-flex items-center justify-center bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 transition">
-                  <span class="material-symbols-outlined text-xl">receipt_long</span>
-                </a>
-                {% endif %}
-                {% endwith %}
-                {% endif %}
               </div>
             </td>
           </tr>
           {% empty %}
-          <tr><td colspan="6" class="p-8 text-center text-slate-400">No se encontraron envíos con estos criterios.</td></tr>
+          <tr><td colspan="7" class="p-8 text-center text-slate-400">No se encontraron envíos con estos criterios.</td></tr>
           {% endfor %}
         </tbody>
       </table>
