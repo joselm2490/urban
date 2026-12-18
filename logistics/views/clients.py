@@ -82,7 +82,13 @@ def _build_client_metrics(tenant):
 @tenant_required
 @requires_functionality('view_shipments,create_shipment,view_invoices')
 def client_list_view(request):
-    _sync_clients_for_tenant(request.tenant, request.user)
+    from django.db.utils import ProgrammingError
+    try:
+        _sync_clients_for_tenant(request.tenant, request.user)
+    except ProgrammingError:
+        from django.core.management import call_command
+        call_command('migrate', '--noinput')
+        _sync_clients_for_tenant(request.tenant, request.user)
 
     client_type = (request.GET.get('client_type') or '').strip()
     status_filter = (request.GET.get('status') or '').strip()
