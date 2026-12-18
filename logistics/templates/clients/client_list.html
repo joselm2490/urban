@@ -4,12 +4,11 @@
 {% block page_title %}Clientes{% endblock %}
 {% block page_subtitle %}Gestione y visualice la base de datos de remitentes y titulares.{% endblock %}
 {% block header_actions %}
-<a href="{% url 'logistics:client_create' %}" title="Nuevo Cliente" aria-label="Nuevo Cliente"
-  class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-white text-xs sm:text-sm font-bold shadow transition hover:opacity-90"
-  style="background:var(--color-primary);">
-  <span class="material-symbols-outlined text-lg">person_add</span>
-  <span class="hidden sm:inline">Nuevo Cliente</span>
+{% if request.user|has_functionality:'create_shipment' %}
+<a href="{% url 'logistics:shipment_create' %}" title="Nuevo Envío" aria-label="Nuevo Envío" class="w-10 h-10 rounded-xl text-white shadow inline-flex items-center justify-center transition hover:opacity-90" style="background: var(--color-primary);">
+  <span class="material-symbols-outlined text-xl">add_box</span>
 </a>
+{% endif %}
 {% endblock %}
 
 {% block content %}
@@ -22,11 +21,19 @@
         <span>Filtros de Clientes</span>
         <span class="material-symbols-outlined text-base text-slate-400">expand_more</span>
       </button>
-      {% if client_type or status_filter or solvency_filter or q %}
-      <a href="{% url 'logistics:client_list' %}" class="text-xs font-bold hover:underline flex items-center gap-1" style="color:var(--color-primary);">
-        <span class="material-symbols-outlined text-sm">close</span>Limpiar
-      </a>
-      {% endif %}
+      <div class="flex items-center gap-3">
+        {% if client_type or status_filter or solvency_filter or q %}
+        <a href="{% url 'logistics:client_list' %}" class="text-xs font-bold hover:underline flex items-center gap-1" style="color:var(--color-primary);">
+          <span class="material-symbols-outlined text-sm">close</span>Limpiar
+        </a>
+        {% endif %}
+        <a href="{% url 'logistics:client_create' %}" title="Nuevo Cliente" aria-label="Nuevo Cliente"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-white text-xs font-bold shadow-xs transition hover:opacity-95"
+          style="background:var(--color-primary);">
+          <span class="material-symbols-outlined text-base">person_add</span>
+          <span>Nuevo Cliente</span>
+        </a>
+      </div>
     </div>
 
     <div id="client-filters-body" class="p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
