@@ -157,9 +157,9 @@
             <th class="px-5 py-3">Guía</th>
             <th class="px-4 py-3">Fecha / Hora</th>
             <th class="px-4 py-3">Remitente → Titular</th>
-            <th class="px-4 py-3">Estado</th>
             <th class="px-4 py-3 text-right">Monto (Bs)</th>
             <th class="px-4 py-3 text-right">Monto ($)</th>
+            <th class="px-4 py-3">Estado</th>
             <th class="px-5 py-3 text-right">Acciones</th>
           </tr>
         </thead>
@@ -182,14 +182,14 @@
               </div>
               <div class="text-[11px] text-slate-500 truncate max-w-md">{{ s.destination_address }}</div>
             </td>
-            <td class="px-4 py-3.5 whitespace-nowrap">
-              <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full border {{ s.status|status_badge }}">{{ s.get_status_display }}</span>
-            </td>
             <td class="px-4 py-3.5 text-right font-mono font-bold text-xs sm:text-sm text-slate-900 whitespace-nowrap">
               {{ s.quoted_price_bs|money_bs }}
             </td>
             <td class="px-4 py-3.5 text-right font-mono font-bold text-xs sm:text-sm whitespace-nowrap" style="color:var(--color-success);">
               {{ s.quoted_price|money:active_tenant.currency_symbol }}
+            </td>
+            <td class="px-4 py-3.5 whitespace-nowrap">
+              <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full border {{ s.status|status_badge }}">{{ s.get_status_display }}</span>
             </td>
             <td class="px-5 py-3.5 text-right whitespace-nowrap">
               <div class="inline-flex items-center gap-1.5">
