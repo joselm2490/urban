@@ -299,6 +299,31 @@
 
       document.getElementById('sd-btn-full').href = s.detail_url;
       document.getElementById('sd-btn-label').href = s.label_pdf_url;
+
+      const editBtn = document.getElementById('sd-btn-edit');
+      if (s.can_edit) {
+        editBtn.href = s.edit_url;
+        editBtn.classList.remove('hidden');
+        editBtn.classList.add('inline-flex');
+      } else {
+        editBtn.classList.add('hidden');
+        editBtn.classList.remove('inline-flex');
+      }
+
+      const menuBox = document.getElementById('sd-actions-menu-container');
+      const cancelBtn = document.getElementById('sd-btn-cancel');
+      if (s.invoice && s.invoice.can_cancel) {
+        menuBox.classList.remove('hidden');
+        menuBox.classList.add('inline-block');
+        cancelBtn.onclick = () => {
+          toggleShipmentActionsMenu(false);
+          openShipmentCancelModal(s);
+        };
+      } else {
+        menuBox.classList.add('hidden');
+        menuBox.classList.remove('inline-block');
+      }
+
       const invBtn = document.getElementById('sd-btn-invoice');
       if (s.invoice) {
         invBtn.href = s.invoice.pdf_url;
@@ -317,6 +342,61 @@
       alert(err.message || 'Error al cargar detalle de la guía');
     }
   }
+
+  function toggleShipmentActionsMenu(force) {
+    const dd = document.getElementById('sd-actions-dropdown');
+    if (!dd) return;
+    const show = typeof force === 'boolean' ? force : dd.classList.contains('hidden');
+    dd.classList.toggle('hidden', !show);
+    dd.classList.toggle('flex', show);
+  }
+
+  document.addEventListener('click', (e) => {
+    const box = document.getElementById('sd-actions-menu-container');
+    if (box && !box.contains(e.target)) {
+      toggleShipmentActionsMenu(false);
+    }
+  });
+
+  function openShipmentCancelModal(s) {
+    const modal = document.getElementById('sd-cancel-invoice-modal');
+    const form = document.getElementById('sd-cancel-invoice-form');
+    const invNum = document.getElementById('sd-cancel-inv-number');
+    const clientInfo = document.getElementById('sd-cancel-client-info');
+    const reasonEl = document.getElementById('sd-cancel-reason');
+    const countEl = document.getElementById('sd-cancel-char-count');
+    const submitBtn = document.getElementById('sd-cancel-submit-btn');
+    if (!modal || !s.invoice) return;
+    form.action = s.invoice.cancel_url;
+    invNum.textContent = s.invoice.number;
+    clientInfo.textContent = `${s.recipient_name} (${s.tracking_code})`;
+    reasonEl.value = '';
+    countEl.textContent = '0 / 10';
+    submitBtn.disabled = true;
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+  }
+
+  function closeShipmentCancelModal() {
+    const modal = document.getElementById('sd-cancel-invoice-modal');
+    if (modal) {
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+  }
+
+  (function () {
+    const reasonEl = document.getElementById('sd-cancel-reason');
+    const countEl = document.getElementById('sd-cancel-char-count');
+    const submitBtn = document.getElementById('sd-cancel-submit-btn');
+    if (reasonEl && countEl && submitBtn) {
+      reasonEl.addEventListener('input', () => {
+        const len = reasonEl.value.trim().length;
+        countEl.textContent = `${len} / 10`;
+        submitBtn.disabled = len < 10;
+      });
+    }
+  })();
 </script>
 
 <!-- Modal Detalle de Guía -->
@@ -333,9 +413,28 @@
           <p class="text-[11px] text-slate-500"><span id="sd-modality"></span> • <span id="sd-date"></span></p>
         </div>
       </div>
-      <button type="button" onclick="closeShipmentDetailModal()" class="w-8 h-8 rounded-full hover:bg-slate-200/70 text-slate-500 flex items-center justify-center cursor-pointer" title="Cerrar">
-        <span class="material-symbols-outlined">close</span>
-      </button>
+      <div class="flex items-center gap-2 shrink-0">
+        <a id="sd-btn-edit" href="#" class="hidden px-3 py-1.5 bg-white border rounded-xl font-bold hover:bg-slate-100 transition-all items-center gap-1.5 text-xs whitespace-nowrap" style="border-color:#D8D5CB; color:var(--color-secondary);">
+          <span class="material-symbols-outlined text-[16px]">edit</span>
+          <span>Editar</span>
+        </a>
+
+        <div id="sd-actions-menu-container" class="hidden relative inline-block text-left">
+          <button id="sd-btn-actions-toggle" type="button" onclick="toggleShipmentActionsMenu()" class="w-9 h-9 rounded-xl font-bold bg-white hover:bg-slate-100 text-slate-700 transition-all flex items-center justify-center border shadow-xs cursor-pointer" style="border-color:#E2E0D8;" title="Más opciones">
+            <span class="material-symbols-outlined text-[20px]">more_vert</span>
+          </button>
+          <div id="sd-actions-dropdown" style="min-width:190px; width:max-content; border-color:#E2E0D8;" class="hidden absolute right-0 mt-2 rounded-2xl bg-white shadow-2xl border p-2 z-[70] flex-col gap-1">
+            <button id="sd-btn-cancel" type="button" class="w-full text-left px-3.5 py-2 text-xs font-bold hover:bg-slate-50 rounded-xl flex items-center gap-2 transition-colors whitespace-nowrap cursor-pointer" style="color:var(--color-primary);">
+              <span class="material-symbols-outlined text-lg shrink-0">cancel</span>
+              <span>Anular Factura</span>
+            </button>
+          </div>
+        </div>
+
+        <button type="button" onclick="closeShipmentDetailModal()" class="w-8 h-8 rounded-full hover:bg-slate-200/70 text-slate-500 flex items-center justify-center cursor-pointer" title="Cerrar">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
     </div>
 
     <div id="view-shipment-loading" class="p-12 flex-col items-center justify-center hidden">
@@ -406,5 +505,50 @@
       </a>
     </div>
   </div>
+</div>
+
+<!-- Modal Anular Factura desde Detalle de Guía -->
+<div id="sd-cancel-invoice-modal" class="hidden fixed inset-0 z-[60] items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4" onclick="if(event.target === this) closeShipmentCancelModal()">
+  <form id="sd-cancel-invoice-form" method="post" action="" class="bg-white rounded-3xl max-w-md w-full shadow-2xl border overflow-hidden" style="border-color:#E2E0D8;">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ request.get_full_path }}" />
+    <div class="p-6 space-y-4">
+      <div class="flex flex-col items-center text-center space-y-2.5">
+        <div class="w-12 h-12 rounded-2xl border flex items-center justify-center" style="background:color-mix(in srgb, var(--color-primary) 12%, white); border-color:color-mix(in srgb, var(--color-primary) 28%, white); color:var(--color-primary);">
+          <span class="material-symbols-outlined text-2xl">warning</span>
+        </div>
+        <h3 class="font-display text-lg font-extrabold leading-snug" style="color:var(--color-secondary);">
+          ¿Deseas anular la factura <span id="sd-cancel-inv-number" class="font-mono" style="color:var(--color-primary);"></span>?
+        </h3>
+      </div>
+
+      <div class="p-3.5 rounded-2xl border text-xs text-slate-600 leading-relaxed" style="background:#FAF9F6; border-color:#E2E0D8;">
+        Esta acción es permanente. Se anulará la factura y guía asociada de
+        <strong class="text-slate-900" id="sd-cancel-client-info">—</strong>.
+      </div>
+
+      <div class="space-y-1.5">
+        <div class="flex items-center justify-between">
+          <label for="sd-cancel-reason" class="font-mono text-[11px] font-bold uppercase tracking-wider" style="color:var(--color-secondary);">Motivo de la anulación</label>
+          <span class="font-mono text-[10px] font-bold px-2 py-0.5 rounded-full border" style="background:color-mix(in srgb, var(--color-primary) 10%, white); border-color:color-mix(in srgb, var(--color-primary) 25%, white); color:var(--color-primary);">Obligatorio</span>
+        </div>
+        <textarea id="sd-cancel-reason" name="cancellation_reason" rows="3" required minlength="10" placeholder="Ingrese la razón detallada de la anulación..." class="!rounded-2xl !border-2 text-xs sm:text-sm w-full p-3 focus:outline-none" style="border-color:var(--color-secondary);"></textarea>
+        <div class="flex items-center justify-between text-[11px] text-slate-500">
+          <span>Justificación detallada (mín. 10 caracteres)</span>
+          <span id="sd-cancel-char-count" class="font-mono font-bold">0 / 10</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="px-6 py-4 border-t grid grid-cols-2 gap-2.5" style="background:#FAF9F6; border-color:#EAE8E0;">
+      <button type="button" onclick="closeShipmentCancelModal()" class="w-full py-2.5 rounded-xl border bg-white hover:bg-slate-100 text-xs font-bold transition cursor-pointer" style="border-color:#D8D5CB; color:var(--color-secondary);">
+        Cancelar
+      </button>
+      <button id="sd-cancel-submit-btn" type="submit" disabled class="w-full py-2.5 rounded-xl text-white text-xs font-bold shadow inline-flex items-center justify-center gap-1.5 transition cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed" style="background:var(--color-primary);">
+        <span class="material-symbols-outlined text-base">cancel</span>
+        <span>Confirmar Anulación</span>
+      </button>
+    </div>
+  </form>
 </div>
 {% endblock %}

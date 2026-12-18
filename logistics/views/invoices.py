@@ -305,6 +305,9 @@ def invoice_cancel_view(request, pk):
             )
         except ValueError as exc:
             messages.error(request, str(exc))
+    next_url = (request.POST.get('next') or '').strip()
+    if next_url and next_url.startswith('/'):
+        return redirect(next_url)
     return redirect('logistics:invoice_detail', pk=invoice.pk)
 
 
@@ -326,6 +329,9 @@ def invoice_pay_view(request, pk):
             messages.success(request, f"Pago registrado para la factura {invoice.invoice_number}.")
         except ValueError as exc:
             messages.error(request, str(exc))
+    next_url = (request.POST.get('next') or '').strip()
+    if next_url and next_url.startswith('/'):
+        return redirect(next_url)
     return redirect('logistics:invoice_detail', pk=invoice.pk)
 
 
@@ -356,6 +362,9 @@ def invoice_reissue_view(request, pk):
             return redirect('logistics:invoice_detail', pk=new_inv.pk)
         except ValueError as exc:
             messages.error(request, str(exc))
+    next_url = (request.POST.get('next') or '').strip()
+    if next_url and next_url.startswith('/'):
+        return redirect(next_url)
     return redirect('logistics:invoice_detail', pk=invoice.pk)
 
 
