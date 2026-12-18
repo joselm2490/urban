@@ -34,24 +34,25 @@ def generate_shipping_label_pdf(shipment, tracking_url: str) -> bytes:
     border_color = colors.HexColor('#E2E0D8')
     light_bg = colors.HexColor('#F6F5F0')
 
-    # Header bar (Obsidian #141517 + Signal #FF4D00 stripe)
-    c.setFillColor(obsidian)
+    # Header bar (ink-saving white background + thin primary accent stripe)
+    c.setFillColor(colors.white)
     c.rect(0, height - 22 * mm, width, 22 * mm, fill=1, stroke=0)
     c.setFillColor(primary)
-    c.rect(0, height - 22 * mm, width, 2.2 * mm, fill=1, stroke=0)
+    c.rect(0, height - 22 * mm, width, 1.5 * mm, fill=1, stroke=0)
 
     # UK Isotipo Badge
-    c.setFillColor(colors.HexColor('#1A1B1E'))
-    c.setStrokeColor(colors.HexColor('#26282C'))
-    c.setLineWidth(0.5)
+    c.setFillColor(light_bg)
+    c.setStrokeColor(primary)
+    c.setLineWidth(0.8)
     c.roundRect(5 * mm, height - 16.5 * mm, 8.5 * mm, 8.5 * mm, 1.5 * mm, fill=1, stroke=1)
     c.setFillColor(primary)
     c.setFont("Helvetica-Bold", 8.5)
     c.drawCentredString(9.25 * mm, height - 13.5 * mm, "UK")
 
-    c.setFillColor(colors.white)
+    c.setFillColor(dark_text)
     c.setFont("Helvetica-Bold", 12)
     c.drawString(15.5 * mm, height - 10 * mm, (tenant.name if tenant else 'UrbiKargo')[:26])
+    c.setFillColor(muted_text)
     c.setFont("Helvetica", 7.2)
     rif_str = f"RIF: {tenant.rif}" if (tenant and tenant.rif) else "UrbiKargo • Logística Urbana"
     c.drawString(15.5 * mm, height - 15.2 * mm, rif_str)
@@ -59,7 +60,9 @@ def generate_shipping_label_pdf(shipment, tracking_url: str) -> bytes:
     # Service badge
     badge_text = shipment.get_service_level_display().upper()
     c.setFillColor(colors.white)
-    c.roundRect(width - 31 * mm, height - 15 * mm, 25 * mm, 8 * mm, 2 * mm, fill=1, stroke=0)
+    c.setStrokeColor(primary)
+    c.setLineWidth(0.8)
+    c.roundRect(width - 31 * mm, height - 15 * mm, 25 * mm, 8 * mm, 2 * mm, fill=1, stroke=1)
     c.setFillColor(primary)
     c.setFont("Helvetica-Bold", 7.5)
     c.drawCentredString(width - 18.5 * mm, height - 12.2 * mm, badge_text[:12])
