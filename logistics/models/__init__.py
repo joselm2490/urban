@@ -13,6 +13,7 @@ from .shipment_event import ShipmentEvent
 from .delivery_route import DeliveryRoute, RouteStop
 from .exchange_rate import ExchangeRate
 from .invoice import Invoice, InvoiceAuditLog, InvoicePayment
+from .client import Client
 
 __all__ = [
     'SubscriptionPlan',
@@ -36,4 +37,5 @@ __all__ = [
     'Invoice',
     'InvoiceAuditLog',
     'InvoicePayment',
+    'Client',
 ]

@@ -1,0 +1,553 @@
+{% extends "base.html" %}
+{% load logistics_tags %}
+{% block title %}Clientes — {{ active_tenant.name|default:"UrbiKargo" }}{% endblock %}
+{% block page_title %}Clientes{% endblock %}
+{% block page_subtitle %}Gestione y visualice la base de datos de remitentes y titulares.{% endblock %}
+{% block header_actions %}
+<button type="button" onclick="openClientFormModal()" title="Nuevo Cliente" aria-label="Nuevo Cliente"
+  class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-white text-xs sm:text-sm font-bold shadow transition hover:opacity-90 cursor-pointer"
+  style="background:var(--color-primary);">
+  <span class="material-symbols-outlined text-lg">person_add</span>
+  <span class="hidden sm:inline">Nuevo Cliente</span>
+</button>
+{% endblock %}
+
+{% block content %}
+<form id="client-filter-form" method="get" class="space-y-4">
+  <!-- 1. Filters Card -->
+  <div class="bg-white rounded-2xl border shadow-xs overflow-hidden" style="border-color:#E2E0D8;">
+    <div class="px-4 sm:px-5 py-3 border-b flex items-center justify-between gap-3" style="background:#FAF9F6; border-color:#EAE8E0;">
+      <button type="button" id="btn-toggle-client-filters" class="flex items-center gap-2 text-xs sm:text-sm font-bold cursor-pointer" style="color:var(--color-secondary);">
+        <span class="material-symbols-outlined text-base" style="color:var(--color-primary);">filter_alt</span>
+        <span>Filtros de Clientes</span>
+        <span class="material-symbols-outlined text-base text-slate-400">expand_more</span>
+      </button>
+      {% if client_type or status_filter or solvency_filter or q %}
+      <a href="{% url 'logistics:client_list' %}" class="text-xs font-bold hover:underline flex items-center gap-1" style="color:var(--color-primary);">
+        <span class="material-symbols-outlined text-sm">close</span>Limpiar
+      </a>
+      {% endif %}
+    </div>
+
+    <div id="client-filters-body" class="p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
+      <div>
+        <label class="block text-[11px] font-mono font-bold uppercase text-slate-500 mb-1">Tipo de Cliente</label>
+        <select name="client_type" class="!rounded-xl !bg-[#FAF9F6] text-xs sm:text-sm">
+          <option value="">Todos los tipos</option>
+          {% for code, label in client_type_choices %}
+          <option value="{{ code }}" {% if client_type == code %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label class="block text-[11px] font-mono font-bold uppercase text-slate-500 mb-1">Estatus</label>
+        <select name="status" class="!rounded-xl !bg-[#FAF9F6] text-xs sm:text-sm">
+          <option value="">Todos los estatus</option>
+          <option value="active" {% if status_filter == 'active' %}selected{% endif %}>Activo</option>
+          <option value="inactive" {% if status_filter == 'inactive' %}selected{% endif %}>Inactivo</option>
+        </select>
+      </div>
+      <div>
+        <label class="block text-[11px] font-mono font-bold uppercase text-slate-500 mb-1">Condición</label>
+        <select name="solvency" class="!rounded-xl !bg-[#FAF9F6] text-xs sm:text-sm">
+          <option value="">Todas las condiciones</option>
+          <option value="solvent" {% if solvency_filter == 'solvent' %}selected{% endif %}>Solvente</option>
+          <option value="pending" {% if solvency_filter == 'pending' %}selected{% endif %}>Saldo Pendiente</option>
+        </select>
+      </div>
+      <div class="flex items-center gap-2">
+        <button type="submit" class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl text-white text-xs font-bold shadow-xs transition hover:opacity-95 cursor-pointer" style="background:var(--color-secondary);">
+          <span class="material-symbols-outlined text-sm">filter_list</span>Aplicar
+        </button>
+        <a href="{% url 'logistics:client_list' %}" class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl border text-xs font-semibold text-slate-700 bg-[#FAF9F6] hover:bg-slate-100 transition" style="border-color:#E2E0D8;">
+          <span class="material-symbols-outlined text-sm">restart_alt</span>Limpiar
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. Horizontal 4-Card Clickable KPI Strip -->
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+    <!-- Total Clientes -->
+    <a href="?{% if q %}q={{ q|urlencode }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}"
+      class="group rounded-2xl border-2 p-4 flex items-center gap-3.5 transition-all duration-150 cursor-pointer hover:-translate-y-1 hover:shadow-lg {% if not client_type and not solvency_filter %}text-white shadow-md{% else %}bg-white shadow-xs hover:bg-slate-50{% endif %}"
+      style="{% if not client_type and not solvency_filter %}background:var(--color-secondary); border-color:var(--color-primary);{% else %}border-color:#E2E0D8;{% endif %}">
+      <div class="w-11 h-11 rounded-xl border flex items-center justify-center shrink-0 transition-colors"
+        style="{% if not client_type and not solvency_filter %}background:var(--color-primary); border-color:var(--color-primary); color:#FFFFFF;{% else %}background:color-mix(in srgb, var(--color-primary) 10%, white); border-color:color-mix(in srgb, var(--color-primary) 28%, white); color:var(--color-primary);{% endif %}">
+        <span class="material-symbols-outlined text-xl">groups</span>
+      </div>
+      <div class="min-w-0 flex-1">
+        <div class="flex items-center justify-between gap-1.5">
+          <span class="font-mono text-xs sm:text-sm font-extrabold uppercase tracking-wider truncate {% if not client_type and not solvency_filter %}text-white/95{% else %}text-slate-700{% endif %}">Total Clientes</span>
+          {% if not client_type and not solvency_filter %}<span class="w-2 h-2 rounded-full shrink-0" style="background:var(--color-primary);"></span>{% endif %}
+        </div>
+        <div class="text-xl sm:text-2xl font-black truncate mt-0.5 {% if not client_type and not solvency_filter %}text-white{% endif %}" {% if client_type or solvency_filter %}style="color:var(--color-primary);"{% endif %}>{{ total_count }}</div>
+      </div>
+    </a>
+
+    <!-- Naturales -->
+    <a href="?client_type=natural{% if q %}&q={{ q|urlencode }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}"
+      class="group rounded-2xl border-2 p-4 flex items-center gap-3.5 transition-all duration-150 cursor-pointer hover:-translate-y-1 hover:shadow-lg {% if client_type == 'natural' %}text-white shadow-md{% else %}bg-white shadow-xs hover:bg-slate-50{% endif %}"
+      style="{% if client_type == 'natural' %}background:var(--color-secondary); border-color:var(--color-primary);{% else %}border-color:#E2E0D8;{% endif %}">
+      <div class="w-11 h-11 rounded-xl border flex items-center justify-center shrink-0 transition-colors"
+        style="{% if client_type == 'natural' %}background:var(--color-primary); border-color:var(--color-primary); color:#FFFFFF;{% else %}background:color-mix(in srgb, var(--color-primary) 10%, white); border-color:color-mix(in srgb, var(--color-primary) 28%, white); color:var(--color-primary);{% endif %}">
+        <span class="material-symbols-outlined text-xl">person</span>
+      </div>
+      <div class="min-w-0 flex-1">
+        <div class="flex items-center justify-between gap-1.5">
+          <span class="font-mono text-xs sm:text-sm font-extrabold uppercase tracking-wider truncate {% if client_type == 'natural' %}text-white/95{% else %}text-slate-700{% endif %}">Naturales</span>
+          {% if client_type == 'natural' %}<span class="w-2 h-2 rounded-full shrink-0" style="background:var(--color-primary);"></span>{% endif %}
+        </div>
+        <div class="text-xl sm:text-2xl font-black truncate mt-0.5 {% if client_type == 'natural' %}text-white{% endif %}" {% if client_type != 'natural' %}style="color:var(--color-primary);"{% endif %}>{{ natural_count }}</div>
+      </div>
+    </a>
+
+    <!-- Jurídicos -->
+    <a href="?client_type=juridico{% if q %}&q={{ q|urlencode }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}"
+      class="group rounded-2xl border-2 p-4 flex items-center gap-3.5 transition-all duration-150 cursor-pointer hover:-translate-y-1 hover:shadow-lg {% if client_type == 'juridico' %}text-white shadow-md{% else %}bg-white shadow-xs hover:bg-slate-50{% endif %}"
+      style="{% if client_type == 'juridico' %}background:var(--color-secondary); border-color:var(--color-primary);{% else %}border-color:#E2E0D8;{% endif %}">
+      <div class="w-11 h-11 rounded-xl border flex items-center justify-center shrink-0 transition-colors"
+        style="{% if client_type == 'juridico' %}background:var(--color-primary); border-color:var(--color-primary); color:#FFFFFF;{% else %}background:color-mix(in srgb, var(--color-primary) 10%, white); border-color:color-mix(in srgb, var(--color-primary) 28%, white); color:var(--color-primary);{% endif %}">
+        <span class="material-symbols-outlined text-xl">business</span>
+      </div>
+      <div class="min-w-0 flex-1">
+        <div class="flex items-center justify-between gap-1.5">
+          <span class="font-mono text-xs sm:text-sm font-extrabold uppercase tracking-wider truncate {% if client_type == 'juridico' %}text-white/95{% else %}text-slate-700{% endif %}">Jurídicos</span>
+          {% if client_type == 'juridico' %}<span class="w-2 h-2 rounded-full shrink-0" style="background:var(--color-primary);"></span>{% endif %}
+        </div>
+        <div class="text-xl sm:text-2xl font-black truncate mt-0.5 {% if client_type == 'juridico' %}text-white{% endif %}" {% if client_type != 'juridico' %}style="color:var(--color-primary);"{% endif %}>{{ juridico_count }}</div>
+      </div>
+    </a>
+
+    <!-- Solventes -->
+    <a href="?solvency=solvent{% if q %}&q={{ q|urlencode }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}"
+      class="group rounded-2xl border-2 p-4 flex items-center gap-3.5 transition-all duration-150 cursor-pointer hover:-translate-y-1 hover:shadow-lg {% if solvency_filter == 'solvent' %}text-white shadow-md{% else %}bg-white shadow-xs hover:bg-slate-50{% endif %}"
+      style="{% if solvency_filter == 'solvent' %}background:var(--color-secondary); border-color:var(--color-primary);{% else %}border-color:#E2E0D8;{% endif %}">
+      <div class="w-11 h-11 rounded-xl border flex items-center justify-center shrink-0 transition-colors"
+        style="{% if solvency_filter == 'solvent' %}background:var(--color-primary); border-color:var(--color-primary); color:#FFFFFF;{% else %}background:color-mix(in srgb, var(--color-primary) 10%, white); border-color:color-mix(in srgb, var(--color-primary) 28%, white); color:var(--color-primary);{% endif %}">
+        <span class="material-symbols-outlined text-xl">verified</span>
+      </div>
+      <div class="min-w-0 flex-1">
+        <div class="flex items-center justify-between gap-1.5">
+          <span class="font-mono text-xs sm:text-sm font-extrabold uppercase tracking-wider truncate {% if solvency_filter == 'solvent' %}text-white/95{% else %}text-slate-700{% endif %}">Solventes</span>
+          {% if solvency_filter == 'solvent' %}<span class="w-2 h-2 rounded-full shrink-0" style="background:var(--color-primary);"></span>{% endif %}
+        </div>
+        <div class="text-xl sm:text-2xl font-black truncate mt-0.5 {% if solvency_filter == 'solvent' %}text-white{% endif %}" {% if solvency_filter != 'solvent' %}style="color:var(--color-primary);"{% endif %}>{{ solvent_count }}</div>
+      </div>
+    </a>
+  </div>
+
+  <!-- 3. Data Preview Table Card -->
+  <div class="bg-white rounded-2xl border shadow-xs overflow-hidden" style="border-color:#E2E0D8;">
+    <div class="px-4 sm:px-5 py-3.5 border-b flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3" style="background:#FAF9F6; border-color:#EAE8E0;">
+      <div class="flex flex-wrap items-center gap-2.5">
+        <h3 class="font-display font-bold text-sm sm:text-base" style="color:var(--color-secondary);">Vista Previa de Clientes</h3>
+        <span class="font-mono text-[11px] font-bold px-2.5 py-0.5 rounded-full border text-slate-700 bg-white" style="border-color:#E2E0D8;">
+          {{ filtered_count }} Clientes Encontrados
+        </span>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 w-full lg:w-auto">
+        <div class="relative flex-1 sm:w-72">
+          <span class="material-symbols-outlined text-base text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none">search</span>
+          <input type="text" name="q" value="{{ q }}" placeholder="Buscar por Nombre, RIF, Cédula..." class="ridery-search-input !rounded-xl !py-2 !bg-white text-xs sm:text-sm" />
+        </div>
+        <button type="submit" class="px-4 py-2 rounded-xl text-white text-xs font-bold shadow-xs transition hover:opacity-95 cursor-pointer shrink-0" style="background:var(--color-secondary);">
+          Buscar
+        </button>
+      </div>
+    </div>
+
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm text-left">
+        <thead class="text-[11px] font-mono uppercase text-slate-500 border-b" style="background:#FAF9F6; border-color:#EAE8E0;">
+          <tr>
+            <th class="px-5 py-3">Nombre / Razón Social</th>
+            <th class="px-4 py-3">RIF / Cédula</th>
+            <th class="px-4 py-3">Tipo</th>
+            <th class="px-4 py-3">Contacto</th>
+            <th class="px-4 py-3 text-center">Envíos</th>
+            <th class="px-4 py-3">Estatus</th>
+            <th class="px-4 py-3">Condición</th>
+            <th class="px-5 py-3 text-right">Acciones</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          {% for c in clients %}
+          <tr class="hover:bg-[#FAF9F6] transition-colors">
+            <td class="px-5 py-3.5 min-w-[200px]">
+              <div class="font-bold text-slate-900 text-xs sm:text-sm">{{ c.name }}</div>
+              {% if c.address %}
+              <div class="text-[11px] text-slate-500 truncate max-w-xs">{{ c.address }}</div>
+              {% endif %}
+            </td>
+            <td class="px-4 py-3.5 whitespace-nowrap font-mono font-bold text-xs" style="color:var(--color-primary);">
+              {{ c.document }}
+            </td>
+            <td class="px-4 py-3.5 whitespace-nowrap text-xs font-semibold text-slate-700">
+              {{ c.get_client_type_display }}
+            </td>
+            <td class="px-4 py-3.5 whitespace-nowrap text-xs text-slate-600">
+              <div class="font-mono text-slate-800">{{ c.phone|default:"—" }}</div>
+              {% if c.email %}
+              <div class="text-[11px] text-slate-400">{{ c.email }}</div>
+              {% endif %}
+            </td>
+            <td class="px-4 py-3.5 text-center font-mono font-bold text-xs text-slate-800">
+              {{ c.shipments_count }}
+            </td>
+            <td class="px-4 py-3.5 whitespace-nowrap">
+              {% if c.is_active %}
+              <span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full border uppercase" style="background:color-mix(in srgb, var(--color-success) 12%, white); color:var(--color-success); border-color:color-mix(in srgb, var(--color-success) 35%, white);">Activo</span>
+              {% else %}
+              <span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full border bg-slate-100 text-slate-600 border-slate-200 uppercase">Inactivo</span>
+              {% endif %}
+            </td>
+            <td class="px-4 py-3.5 whitespace-nowrap">
+              {% if c.is_solvent %}
+              <span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full border uppercase" style="background:color-mix(in srgb, var(--color-success) 12%, white); color:var(--color-success); border-color:color-mix(in srgb, var(--color-success) 35%, white);">Solvente</span>
+              {% else %}
+              <span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full border bg-amber-50 text-amber-800 border-amber-200 uppercase">Pendiente ({{ c.pending_invoices_count }})</span>
+              {% endif %}
+            </td>
+            <td class="px-5 py-3.5 text-right whitespace-nowrap">
+              <button type="button" onclick="openClientDetailModal({{ c.pk }})" title="Ver detalle" aria-label="Ver detalle"
+                class="w-9 h-9 rounded-xl inline-flex items-center justify-center border bg-white hover:bg-slate-100 text-slate-700 transition cursor-pointer" style="border-color:#E2E0D8;">
+                <span class="material-symbols-outlined text-xl">visibility</span>
+              </button>
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="8" class="p-8 text-center text-slate-400">No se encontraron clientes con estos criterios.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% include 'includes/table_pagination.html' with page_obj=page_obj per_page=per_page %}
+  </div>
+</form>
+
+<!-- Modal Detalle del Cliente -->
+<div id="view-client-modal" class="hidden fixed inset-0 z-50 items-center justify-center bg-slate-900/60 backdrop-blur-sm p-3 sm:p-4" onclick="if(event.target === this) closeClientDetailModal()">
+  <div class="bg-white rounded-2xl shadow-2xl border w-full max-w-3xl max-h-[90vh] flex flex-col mx-auto overflow-hidden" style="border-color:#E2E0D8;">
+    <div class="px-5 py-4 border-b flex items-center justify-between gap-3 shrink-0" style="background:#FAF9F6; border-color:#EAE8E0;">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <span class="material-symbols-outlined" style="color:var(--color-primary);">person</span>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h3 class="font-display font-bold text-base sm:text-lg truncate" style="color:var(--color-secondary);" id="cd-name">Cliente</h3>
+            <span id="cd-doc-badge" class="text-[11px] font-mono font-bold px-2.5 py-0.5 rounded-full border bg-white" style="border-color:#D8D5CB; color:var(--color-primary);"></span>
+          </div>
+          <p class="text-[11px] text-slate-500"><span id="cd-type"></span> • Registrado el <span id="cd-created"></span></p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="cd-btn-edit" type="button" onclick="editCurrentClient()" class="px-3 py-1.5 bg-white border rounded-xl font-bold hover:bg-slate-100 transition-all inline-flex items-center gap-1.5 text-xs whitespace-nowrap cursor-pointer" style="border-color:#D8D5CB; color:var(--color-secondary);">
+          <span class="material-symbols-outlined text-[16px]">edit</span>
+          <span>Editar</span>
+        </button>
+        <button type="button" onclick="closeClientDetailModal()" class="w-8 h-8 rounded-full hover:bg-slate-200/70 text-slate-500 flex items-center justify-center cursor-pointer" title="Cerrar">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+    </div>
+
+    <div id="cd-loading" class="p-12 flex-col items-center justify-center hidden">
+      <div class="w-9 h-9 rounded-full border-[3px] border-slate-200 animate-spin mb-2.5" style="border-top-color:var(--color-primary);"></div>
+      <p class="text-xs text-slate-500">Cargando perfil del cliente...</p>
+    </div>
+
+    <div id="cd-content" class="hidden flex-1 overflow-y-auto p-5 space-y-4">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div class="p-3 rounded-xl border" style="background:#FAF9F6; border-color:#EAE8E0;">
+          <div class="text-[10px] font-mono uppercase text-slate-400 font-bold">Teléfono Móvil</div>
+          <div id="cd-phone" class="text-xs font-mono font-bold text-slate-900 mt-0.5"></div>
+        </div>
+        <div class="p-3 rounded-xl border" style="background:#FAF9F6; border-color:#EAE8E0;">
+          <div class="text-[10px] font-mono uppercase text-slate-400 font-bold">Correo Electrónico</div>
+          <div id="cd-email" class="text-xs font-semibold text-slate-800 mt-0.5 truncate"></div>
+        </div>
+        <div class="p-3 rounded-xl border" style="background:#FAF9F6; border-color:#EAE8E0;">
+          <div class="text-[10px] font-mono uppercase text-slate-400 font-bold">Condición / Estatus</div>
+          <div id="cd-status" class="text-xs font-bold text-slate-800 mt-0.5"></div>
+        </div>
+      </div>
+
+      <div class="p-3.5 rounded-xl border space-y-0.5" style="background:#FAF9F6; border-color:#EAE8E0;">
+        <div class="text-[10px] font-mono uppercase text-slate-400 font-bold">Dirección / Domicilio Fiscal</div>
+        <div id="cd-address" class="text-xs text-slate-800"></div>
+      </div>
+
+      <div class="space-y-2">
+        <div class="text-[11px] font-mono uppercase font-bold text-slate-500">Últimas Guías Asociadas</div>
+        <div id="cd-shipments-list" class="space-y-1.5 max-h-44 overflow-y-auto"></div>
+      </div>
+
+      <div class="space-y-2">
+        <div class="text-[11px] font-mono uppercase font-bold text-slate-500">Últimas Facturas</div>
+        <div id="cd-invoices-list" class="space-y-1.5 max-h-44 overflow-y-auto"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Crear / Editar Cliente -->
+<div id="client-form-modal" class="hidden fixed inset-0 z-[60] items-center justify-center bg-slate-900/60 backdrop-blur-sm p-3 sm:p-4" onclick="if(event.target === this) closeClientFormModal()">
+  <form id="client-form" onsubmit="submitClientForm(event)" class="bg-white rounded-2xl shadow-2xl border w-full max-w-2xl max-h-[92vh] flex flex-col mx-auto overflow-hidden" style="border-color:#E2E0D8;">
+    {% csrf_token %}
+    <input type="hidden" id="cf-id" value="" />
+    <div class="px-5 py-4 border-b flex items-center justify-between gap-3 shrink-0" style="background:#FAF9F6; border-color:#EAE8E0;">
+      <div class="flex items-center gap-2.5">
+        <span class="material-symbols-outlined" style="color:var(--color-primary);">person_add</span>
+        <h3 id="cf-title" class="font-display font-bold text-base sm:text-lg" style="color:var(--color-secondary);">Nuevo Cliente</h3>
+      </div>
+      <button type="button" onclick="closeClientFormModal()" class="w-8 h-8 rounded-full hover:bg-slate-200/70 text-slate-500 flex items-center justify-center cursor-pointer" title="Cerrar">
+        <span class="material-symbols-outlined">close</span>
+      </button>
+    </div>
+
+    <div class="p-5 space-y-4 overflow-y-auto">
+      <div id="cf-error" class="hidden p-3 rounded-xl border text-xs font-semibold bg-rose-50 border-rose-200 text-rose-800"></div>
+
+      <div class="p-4 rounded-2xl border space-y-3" style="background:#FAF9F6; border-color:#EAE8E0;">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-[11px] font-mono uppercase font-bold" style="color:var(--color-secondary);">Datos Personales / Jurídicos</span>
+          <label class="inline-flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer">
+            <input type="checkbox" id="cf-active" checked class="w-4 h-4 rounded accent-[var(--color-primary)]" />
+            <span>Cliente Activo</span>
+          </label>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-mono font-bold uppercase text-slate-500 mb-1.5">Tipo de Cliente *</label>
+          <div class="grid grid-cols-3 gap-2">
+            <label class="flex items-center justify-center gap-1.5 p-2.5 rounded-xl border bg-white cursor-pointer text-xs font-bold has-[:checked]:border-[var(--color-primary)] has-[:checked]:text-[var(--color-primary)]" style="border-color:#D8D5CB;">
+              <input type="radio" name="cf_type" value="natural" checked class="accent-[var(--color-primary)]" />
+              <span>Natural</span>
+            </label>
+            <label class="flex items-center justify-center gap-1.5 p-2.5 rounded-xl border bg-white cursor-pointer text-xs font-bold has-[:checked]:border-[var(--color-primary)] has-[:checked]:text-[var(--color-primary)]" style="border-color:#D8D5CB;">
+              <input type="radio" name="cf_type" value="juridico" class="accent-[var(--color-primary)]" />
+              <span>Jurídico</span>
+            </label>
+            <label class="flex items-center justify-center gap-1.5 p-2.5 rounded-xl border bg-white cursor-pointer text-xs font-bold has-[:checked]:border-[var(--color-primary)] has-[:checked]:text-[var(--color-primary)]" style="border-color:#D8D5CB;">
+              <input type="radio" name="cf_type" value="firma" class="accent-[var(--color-primary)]" />
+              <span>Firma Personal</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+          <div class="sm:col-span-5">
+            <label class="block text-[11px] font-mono font-bold uppercase text-slate-500 mb-1">RIF / Cédula *</label>
+            <div class="flex gap-1.5">
+              <select id="cf-doc-prefix" class="!w-20 !rounded-xl !bg-white text-xs font-mono font-bold">
+                <option value="V">V</option>
+                <option value="E">E</option>
+                <option value="J">J</option>
+                <option value="G">G</option>
+                <option value="P">P</option>
+              </select>
+              <input id="cf-doc-number" type="text" required placeholder="Ej. 12345678" class="!rounded-xl !bg-white text-xs font-mono flex-1" />
+            </div>
+          </div>
+          <div class="sm:col-span-7">
+            <label class="block text-[11px] font-mono font-bold uppercase text-slate-500 mb-1">Nombre o Razón Social *</label>
+            <input id="cf-name" type="text" required placeholder="Ej. Juan Pérez / Inversiones C.A." class="!rounded-xl !bg-white text-xs sm:text-sm" />
+          </div>
+        </div>
+      </div>
+
+      <div class="p-4 rounded-2xl border space-y-3" style="background:#FAF9F6; border-color:#EAE8E0;">
+        <div class="text-[11px] font-mono uppercase font-bold" style="color:var(--color-secondary);">Datos de Contacto y Ubicación</div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-[11px] font-mono font-bold uppercase text-slate-500 mb-1">Teléfono Móvil *</label>
+            <input id="cf-phone" type="text" required placeholder="0414-1234567" class="!rounded-xl !bg-white text-xs font-mono" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-mono font-bold uppercase text-slate-500 mb-1">Teléfono Fijo</label>
+            <input id="cf-phone2" type="text" placeholder="0212-1234567" class="!rounded-xl !bg-white text-xs font-mono" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-mono font-bold uppercase text-slate-500 mb-1">Correo (Opcional)</label>
+            <input id="cf-email" type="email" placeholder="cliente@correo.com" class="!rounded-xl !bg-white text-xs" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-[11px] font-mono font-bold uppercase text-slate-500 mb-1">Dirección / Domicilio Fiscal</label>
+          <textarea id="cf-address" rows="2" placeholder="Dirección completa del cliente..." class="!rounded-xl !bg-white w-full p-2.5 text-xs sm:text-sm border" style="border-color:#D8D5CB;"></textarea>
+        </div>
+      </div>
+    </div>
+
+    <div class="px-5 py-3.5 border-t flex items-center justify-end gap-2.5 shrink-0" style="background:#FAF9F6; border-color:#EAE8E0;">
+      <button type="button" onclick="closeClientFormModal()" class="px-4 py-2 rounded-xl border bg-white hover:bg-slate-100 text-xs font-bold cursor-pointer" style="border-color:#D8D5CB; color:var(--color-secondary);">
+        Cancelar
+      </button>
+      <button id="cf-submit-btn" type="submit" class="px-5 py-2 rounded-xl text-white text-xs font-bold shadow-xs hover:opacity-95 transition inline-flex items-center gap-1.5 cursor-pointer" style="background:var(--color-primary);">
+        <span class="material-symbols-outlined text-base">save</span>
+        <span>Guardar Cliente</span>
+      </button>
+    </div>
+  </form>
+</div>
+
+<script>
+  let currentClientDetail = null;
+
+  (function () {
+    const btn = document.getElementById('btn-toggle-client-filters');
+    const body = document.getElementById('client-filters-body');
+    if (btn && body) {
+      btn.addEventListener('click', () => body.classList.toggle('hidden'));
+    }
+  })();
+
+  function closeClientDetailModal() {
+    const modal = document.getElementById('view-client-modal');
+    if (modal) {
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+  }
+
+  async function openClientDetailModal(clientId) {
+    const modal = document.getElementById('view-client-modal');
+    const loading = document.getElementById('cd-loading');
+    const content = document.getElementById('cd-content');
+    if (!modal) return;
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+    loading.classList.remove('hidden');
+    loading.classList.add('flex');
+    content.classList.add('hidden');
+
+    try {
+      const res = await fetch(`/api/clients/${clientId}/detail/`);
+      const data = await res.json();
+      if (!data.success) throw new Error(data.error || 'No se pudo cargar el cliente');
+      const c = data.client;
+      currentClientDetail = c;
+
+      document.getElementById('cd-name').textContent = c.name;
+      document.getElementById('cd-doc-badge').textContent = c.document;
+      document.getElementById('cd-type').textContent = c.client_type_label;
+      document.getElementById('cd-created').textContent = c.created_at;
+      document.getElementById('cd-phone').textContent = c.phone || '—';
+      document.getElementById('cd-email').textContent = c.email || '—';
+      document.getElementById('cd-status').textContent = `${c.is_active ? 'Activo' : 'Inactivo'} • ${c.is_solvent ? 'Solvente' : `Saldo Pendiente (${c.pending_count})`}`;
+      document.getElementById('cd-address').textContent = c.address || 'Sin dirección registrada.';
+
+      const shipBox = document.getElementById('cd-shipments-list');
+      shipBox.innerHTML = c.shipments.length
+        ? c.shipments.map(s => `<div class="grid grid-cols-2 sm:grid-cols-4 items-center gap-2 px-3.5 py-2 rounded-xl border text-xs" style="background:#FAF9F6; border-color:#E2E0D8;"><span class="font-mono font-bold" style="color:var(--color-primary);">${s.tracking_code}</span><span class="text-slate-600">${s.route}</span><span class="text-slate-500">${s.status_label}</span><span class="font-mono font-bold text-slate-900 sm:text-right">${s.amount_bs}</span></div>`).join('')
+        : '<div class="text-xs text-slate-400 italic">Sin guías registradas.</div>';
+
+      const invBox = document.getElementById('cd-invoices-list');
+      invBox.innerHTML = c.invoices.length
+        ? c.invoices.map(i => `<div class="grid grid-cols-2 sm:grid-cols-4 items-center gap-2 px-3.5 py-2 rounded-xl border text-xs" style="background:#FAF9F6; border-color:#E2E0D8;"><span class="font-mono font-bold" style="color:var(--color-secondary);">${i.invoice_number}</span><span class="text-slate-500 font-mono">${i.date}</span><span class="font-semibold text-slate-700">${i.state_label}</span><span class="font-mono font-bold text-slate-900 sm:text-right">${i.total_bs}</span></div>`).join('')
+        : '<div class="text-xs text-slate-400 italic">Sin facturas registradas.</div>';
+
+      loading.classList.add('hidden');
+      loading.classList.remove('flex');
+      content.classList.remove('hidden');
+    } catch (err) {
+      closeClientDetailModal();
+      alert(err.message || 'Error al cargar cliente');
+    }
+  }
+
+  function editCurrentClient() {
+    if (!currentClientDetail) return;
+    closeClientDetailModal();
+    openClientFormModal(currentClientDetail);
+  }
+
+  function closeClientFormModal() {
+    const modal = document.getElementById('client-form-modal');
+    if (modal) {
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+  }
+
+  function openClientFormModal(client) {
+    const modal = document.getElementById('client-form-modal');
+    const errBox = document.getElementById('cf-error');
+    if (!modal) return;
+    errBox.classList.add('hidden');
+
+    if (client) {
+      document.getElementById('cf-title').textContent = `Editar Cliente — ${client.document}`;
+      document.getElementById('cf-id').value = client.id;
+      document.getElementById('cf-doc-prefix').value = client.doc_prefix || 'V';
+      document.getElementById('cf-doc-number').value = client.doc_number || '';
+      document.getElementById('cf-name').value = client.name || '';
+      document.getElementById('cf-phone').value = client.phone || '';
+      document.getElementById('cf-phone2').value = client.phone_secondary || '';
+      document.getElementById('cf-email').value = client.email || '';
+      document.getElementById('cf-address').value = client.address || '';
+      document.getElementById('cf-active').checked = !!client.is_active;
+      const rad = document.querySelector(`input[name="cf_type"][value="${client.client_type || 'natural'}"]`);
+      if (rad) rad.checked = true;
+    } else {
+      document.getElementById('cf-title').textContent = 'Nuevo Cliente';
+      document.getElementById('cf-id').value = '';
+      document.getElementById('cf-doc-prefix').value = 'V';
+      document.getElementById('cf-doc-number').value = '';
+      document.getElementById('cf-name').value = '';
+      document.getElementById('cf-phone').value = '';
+      document.getElementById('cf-phone2').value = '';
+      document.getElementById('cf-email').value = '';
+      document.getElementById('cf-address').value = '';
+      document.getElementById('cf-active').checked = true;
+      const rad = document.querySelector('input[name="cf_type"][value="natural"]');
+      if (rad) rad.checked = true;
+    }
+
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+  }
+
+  async function submitClientForm(e) {
+    e.preventDefault();
+    const errBox = document.getElementById('cf-error');
+    const submitBtn = document.getElementById('cf-submit-btn');
+    const fd = new FormData();
+    fd.append('client_id', document.getElementById('cf-id').value);
+    const typeEl = document.querySelector('input[name="cf_type"]:checked');
+    fd.append('client_type', typeEl ? typeEl.value : 'natural');
+    fd.append('doc_prefix', document.getElementById('cf-doc-prefix').value);
+    fd.append('doc_number', document.getElementById('cf-doc-number').value);
+    fd.append('name', document.getElementById('cf-name').value);
+    fd.append('phone', document.getElementById('cf-phone').value);
+    fd.append('phone_secondary', document.getElementById('cf-phone2').value);
+    fd.append('email', document.getElementById('cf-email').value);
+    fd.append('address', document.getElementById('cf-address').value);
+    fd.append('is_active', document.getElementById('cf-active').checked ? '1' : '0');
+
+    const csrfInput = document.querySelector('#client-form input[name="csrfmiddlewaretoken"]');
+    submitBtn.disabled = true;
+    errBox.classList.add('hidden');
+    try {
+      const res = await fetch('{% url "logistics:api_client_save" %}', {
+        method: 'POST',
+        headers: { 'X-CSRFToken': csrfInput ? csrfInput.value : '' },
+        body: fd,
+      });
+      const data = await res.json();
+      if (!data.success) {
+        errBox.textContent = data.error || 'No se pudo guardar el cliente.';
+        errBox.classList.remove('hidden');
+        submitBtn.disabled = false;
+        return;
+      }
+      window.location.reload();
+    } catch (err) {
+      errBox.textContent = err.message || 'Error de red al guardar el cliente.';
+      errBox.classList.remove('hidden');
+      submitBtn.disabled = false;
+    }
+  }
+</script>
+{% endblock %}

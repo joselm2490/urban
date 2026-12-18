@@ -164,6 +164,12 @@
             <span>Pagos</span>
           </a>
           {% endif %}
+          {% if request.user|has_functionality:'view_shipments,create_shipment,view_invoices' %}
+          <a href="{% url 'logistics:client_list' %}" class="flex items-center gap-3 px-3 py-2 rounded-lg transition {% if cur == 'client_list' %}font-semibold text-white{% else %}text-slate-200 hover:bg-white/10{% endif %}" {% if cur == 'client_list' %}style="background:var(--color-primary);"{% endif %}>
+            <span class="material-symbols-outlined text-[20px] {% if cur == 'client_list' %}text-white{% else %}text-[var(--color-primary)]{% endif %}">groups</span>
+            <span>Clientes</span>
+          </a>
+          {% endif %}
           {% if request.user|has_functionality:'operate_warehouse' %}
           <a href="{% url 'logistics:warehouse_portal' %}" class="flex items-center gap-3 px-3 py-2 rounded-lg transition {% if cur == 'warehouse_portal' %}font-semibold text-white{% else %}text-slate-200 hover:bg-white/10{% endif %}" {% if cur == 'warehouse_portal' %}style="background:var(--color-primary);"{% endif %}>
             <span class="material-symbols-outlined text-[20px] {% if cur == 'warehouse_portal' %}text-white{% else %}text-[var(--color-primary)]{% endif %}">warehouse</span>

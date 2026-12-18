@@ -1,0 +1,294 @@
+from django.contrib.auth.decorators import login_required
+from django.db.models import Q
+from django.http import JsonResponse
+from django.shortcuts import get_object_or_404, render
+from django.utils import timezone
+
+from logistics.decorators import requires_functionality, tenant_required
+from logistics.models import Client, Invoice, Shipment
+from .pagination import paginate_queryset
+
+
+def _sync_clients_for_tenant(tenant, user=None):
+    """Ensure existing Shipment and Invoice parties are represented in Client."""
+    if not tenant:
+        return
+    existing_docs = set(
+        Client.all_objects.filter(tenant=tenant).values_list('document', flat=True)
+    )
+    shipments = Shipment.objects.filter(tenant=tenant).select_related('origin_branch').order_by('-id')[:300]
+    for s in shipments:
+        s_doc = (s.sender_document or '').strip().upper()
+        if s_doc and s_doc not in existing_docs:
+            Client.upsert_from_party(
+                tenant=tenant,
+                document=s_doc,
+                name=s.sender_name,
+                phone=s.sender_phone,
+                branch=s.origin_branch,
+                user=user or s.create_by,
+            )
+            existing_docs.add(s_doc)
+        r_doc = (s.recipient_document or '').strip().upper()
+        if r_doc and r_doc not in existing_docs:
+            Client.upsert_from_party(
+                tenant=tenant,
+                document=r_doc,
+                name=s.recipient_name,
+                phone=s.recipient_phone,
+                email=s.recipient_email,
+                address=s.destination_address,
+                branch=s.origin_branch,
+                user=user or s.create_by,
+            )
+            existing_docs.add(r_doc)
+
+    invoices = Invoice.objects.filter(tenant=tenant).select_related('branch').order_by('-id')[:300]
+    for inv in invoices:
+        c_doc = (inv.client_document or '').strip().upper()
+        if c_doc and c_doc not in existing_docs:
+            Client.upsert_from_party(
+                tenant=tenant,
+                document=c_doc,
+                name=inv.client_name,
+                phone=inv.client_phone,
+                address=inv.client_address,
+                branch=inv.branch,
+                user=user or inv.create_by,
+            )
+            existing_docs.add(c_doc)
+
+
+def _build_client_metrics(tenant):
+    """Return (ship_counts_by_doc, pending_counts_by_doc) for solvency & volume."""
+    ship_counts = {}
+    for s_doc, r_doc in Shipment.objects.filter(tenant=tenant).values_list('sender_document', 'recipient_document'):
+        sd = (s_doc or '').strip().upper()
+        rd = (r_doc or '').strip().upper()
+        if sd:
+            ship_counts[sd] = ship_counts.get(sd, 0) + 1
+        if rd and rd != sd:
+            ship_counts[rd] = ship_counts.get(rd, 0) + 1
+
+    pending_counts = {}
+    for c_doc in Invoice.objects.filter(tenant=tenant, state='draft').values_list('client_document', flat=True):
+        cd = (c_doc or '').strip().upper()
+        if cd:
+            pending_counts[cd] = pending_counts.get(cd, 0) + 1
+    return ship_counts, pending_counts
+
+
+@login_required
+@tenant_required
+@requires_functionality('view_shipments,create_shipment,view_invoices')
+def client_list_view(request):
+    _sync_clients_for_tenant(request.tenant, request.user)
+
+    client_type = (request.GET.get('client_type') or '').strip()
+    status_filter = (request.GET.get('status') or '').strip()
+    solvency_filter = (request.GET.get('solvency') or '').strip()
+    q = (request.GET.get('q') or '').strip()
+
+    base_qs = Client.objects.filter(tenant=request.tenant).select_related('branch').order_by('name', '-id')
+    if not request.user.is_super_admin and request.user.branch_id:
+        # Branch users see clients registered at their branch or involved in their branch shipments
+        branch_docs = set()
+        for sd, rd in Shipment.objects.filter(
+            Q(origin_branch_id=request.user.branch_id) | Q(destination_branch_id=request.user.branch_id)
+        ).values_list('sender_document', 'recipient_document'):
+            if sd:
+                branch_docs.add(sd.strip().upper())
+            if rd:
+                branch_docs.add(rd.strip().upper())
+        base_qs = base_qs.filter(Q(branch_id=request.user.branch_id) | Q(document__in=branch_docs))
+
+    ship_counts, pending_counts = _build_client_metrics(request.tenant)
+
+    all_clients = list(base_qs)
+    total_count = len(all_clients)
+    natural_count = sum(1 for c in all_clients if c.client_type == 'natural')
+    juridico_count = sum(1 for c in all_clients if c.client_type == 'juridico')
+    solvent_count = sum(1 for c in all_clients if pending_counts.get(c.document.upper(), 0) == 0)
+    pending_total_count = total_count - solvent_count
+
+    filtered = []
+    q_low = q.lower()
+    for c in all_clients:
+        doc_key = (c.document or '').strip().upper()
+        c.shipments_count = ship_counts.get(doc_key, 0)
+        c.pending_invoices_count = pending_counts.get(doc_key, 0)
+        c.is_solvent = c.pending_invoices_count == 0
+
+        if client_type and c.client_type != client_type:
+            continue
+        if status_filter == 'active' and not c.is_active:
+            continue
+        if status_filter == 'inactive' and c.is_active:
+            continue
+        if solvency_filter == 'solvent' and not c.is_solvent:
+            continue
+        if solvency_filter == 'pending' and c.is_solvent:
+            continue
+        if q_low:
+            haystack = f"{c.name} {c.document} {c.phone} {c.email} {c.address}".lower()
+            if q_low not in haystack:
+                continue
+        filtered.append(c)
+
+    page_obj, per_page = paginate_queryset(request, filtered)
+
+    return render(request, 'clients/client_list.html', {
+        'clients': page_obj.object_list,
+        'page_obj': page_obj,
+        'per_page': per_page,
+        'filtered_count': len(filtered),
+        'total_count': total_count,
+        'natural_count': natural_count,
+        'juridico_count': juridico_count,
+        'solvent_count': solvent_count,
+        'pending_total_count': pending_total_count,
+        'client_type': client_type,
+        'status_filter': status_filter,
+        'solvency_filter': solvency_filter,
+        'q': q,
+        'client_type_choices': Client.CLIENT_TYPE_CHOICES,
+    })
+
+
+@login_required
+@tenant_required
+@requires_functionality('view_shipments,create_shipment,view_invoices')
+def api_client_detail_json(request, pk):
+    client = get_object_or_404(Client.objects.select_related('branch'), pk=pk, tenant=request.tenant)
+    doc = (client.document or '').strip()
+
+    shipments = list(
+        Shipment.objects.filter(tenant=request.tenant)
+        .filter(Q(sender_document__iexact=doc) | Q(recipient_document__iexact=doc))
+        .select_related('origin_branch', 'destination_branch')
+        .order_by('-create_date')[:10]
+    )
+    invoices = list(
+        Invoice.objects.filter(tenant=request.tenant, client_document__iexact=doc)
+        .order_by('-create_date')[:10]
+    )
+    pending_count = Invoice.objects.filter(tenant=request.tenant, client_document__iexact=doc, state='draft').count()
+
+    doc_parts = doc.split('-', 1)
+    doc_prefix = doc_parts[0] if len(doc_parts) == 2 and doc_parts[0] in ('V', 'E', 'J', 'G', 'P') else 'V'
+    doc_number = doc_parts[1] if len(doc_parts) == 2 and doc_parts[0] in ('V', 'E', 'J', 'G', 'P') else doc
+
+    curr = getattr(request.tenant, 'currency_symbol', '$') if getattr(request, 'tenant', None) else '$'
+    return JsonResponse({
+        'success': True,
+        'client': {
+            'id': client.id,
+            'name': client.name,
+            'document': client.document,
+            'doc_prefix': doc_prefix,
+            'doc_number': doc_number,
+            'client_type': client.client_type,
+            'client_type_label': client.get_client_type_display(),
+            'email': client.email or '',
+            'phone': client.phone or '',
+            'phone_secondary': client.phone_secondary or '',
+            'address': client.address or '',
+            'notes': client.notes or '',
+            'is_active': client.is_active,
+            'branch_name': client.branch.name if client.branch else 'General',
+            'created_at': timezone.localtime(client.create_date).strftime('%d/%m/%Y') if client.create_date else '—',
+            'is_solvent': pending_count == 0,
+            'pending_count': pending_count,
+            'shipments': [
+                {
+                    'id': s.id,
+                    'tracking_code': s.tracking_code,
+                    'route': f"{s.origin_branch.code if s.origin_branch else '—'} → {s.destination_branch.code if s.destination_branch else '—'}",
+                    'status_label': s.get_status_display(),
+                    'date': timezone.localtime(s.create_date).strftime('%d/%m/%Y') if s.create_date else '—',
+                    'amount_bs': f"Bs. {s.quoted_price_bs:,.2f}",
+                    'amount_usd': f"{curr} {s.quoted_price:,.2f}",
+                }
+                for s in shipments
+            ],
+            'invoices': [
+                {
+                    'id': inv.id,
+                    'invoice_number': inv.invoice_number,
+                    'state': inv.state,
+                    'state_label': inv.get_state_display(),
+                    'date': timezone.localtime(inv.create_date).strftime('%d/%m/%Y') if inv.create_date else '—',
+                    'total_bs': f"Bs. {inv.total_bs:,.2f}",
+                }
+                for inv in invoices
+            ],
+        },
+    })
+
+
+@login_required
+@tenant_required
+@requires_functionality('view_shipments,create_shipment,view_invoices')
+def api_client_save(request):
+    if request.method != 'POST':
+        return JsonResponse({'success': False, 'error': 'Método no permitido.'}, status=405)
+
+    client_id = (request.POST.get('client_id') or '').strip()
+    client_type = (request.POST.get('client_type') or 'natural').strip()
+    if client_type not in ('natural', 'juridico', 'firma'):
+        client_type = 'natural'
+
+    doc_prefix = (request.POST.get('doc_prefix') or 'V').strip().upper()
+    if doc_prefix not in ('V', 'E', 'J', 'G', 'P'):
+        doc_prefix = 'V'
+    doc_number = (request.POST.get('doc_number') or '').strip().upper().lstrip('VEJGP-')
+    name = (request.POST.get('name') or '').strip()
+    phone = (request.POST.get('phone') or '').strip()
+    phone_secondary = (request.POST.get('phone_secondary') or '').strip()
+    email = (request.POST.get('email') or '').strip()
+    address = (request.POST.get('address') or '').strip()
+    notes = (request.POST.get('notes') or '').strip()
+    is_active = (request.POST.get('is_active') or '1').strip() in ('1', 'true', 'True', 'on')
+
+    if not doc_number:
+        return JsonResponse({'success': False, 'error': 'El número de C.I. / RIF es obligatorio.'}, status=400)
+    if not name:
+        return JsonResponse({'success': False, 'error': 'El nombre o razón social es obligatorio.'}, status=400)
+    if not phone:
+        return JsonResponse({'success': False, 'error': 'El teléfono móvil es obligatorio.'}, status=400)
+
+    full_doc = f"{doc_prefix}-{doc_number}"
+
+    dup_qs = Client.all_objects.filter(tenant=request.tenant, document=full_doc)
+    if client_id.isdigit():
+        dup_qs = dup_qs.exclude(pk=int(client_id))
+    if dup_qs.exists():
+        return JsonResponse({'success': False, 'error': f'Ya existe un cliente registrado con el documento {full_doc}.'}, status=400)
+
+    if client_id.isdigit():
+        obj = get_object_or_404(Client, pk=int(client_id), tenant=request.tenant)
+        obj.write_by = request.user
+    else:
+        obj = Client(
+            tenant=request.tenant,
+            branch=request.user.branch if request.user.branch_id else None,
+            create_by=request.user,
+            write_by=request.user,
+        )
+
+    obj.client_type = client_type
+    obj.document = full_doc
+    obj.name = name
+    obj.phone = phone
+    obj.phone_secondary = phone_secondary
+    obj.email = email
+    obj.address = address
+    obj.notes = notes
+    obj.is_active = is_active
+    obj.save()
+
+    return JsonResponse({
+        'success': True,
+        'client_id': obj.pk,
+        'message': f'Cliente {obj.name} ({obj.document}) guardado correctamente.',
+    })

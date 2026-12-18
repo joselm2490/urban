@@ -58,6 +58,11 @@ from .invoices import (
     payment_list_view,
     api_payment_detail_json,
 )
+from .clients import (
+    client_list_view,
+    api_client_detail_json,
+    api_client_save,
+)
 from .routes import (
     route_list_view,
     route_create_view,
@@ -109,6 +114,7 @@ __all__ = [
     'invoice_list_view', 'invoice_detail_view', 'invoice_edit_view', 'invoice_pdf_view',
     'invoice_cancel_view', 'invoice_pay_view', 'invoice_reissue_view', 'api_invoice_detail_json',
     'payment_list_view', 'api_payment_detail_json',
+    'client_list_view', 'api_client_detail_json', 'api_client_save',
     'route_list_view', 'route_create_view', 'route_detail_view', 'api_optimize_route_tsp', 'api_start_route', 'api_cancel_route',
     'driver_dashboard_view', 'driver_report_arrival_view',
     'driver_confirm_manifest_view', 'driver_arrive_manifest_view',
