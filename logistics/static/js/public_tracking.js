@@ -134,8 +134,7 @@
 
       eventsEl.innerHTML = d.events.map((ev, idx) => {
         const isLast = idx === d.events.length - 1;
-        const isFirst = idx === 0;
-        const nodeBg = isFirst ? 'var(--color-primary)' : 'var(--color-secondary)';
+        const nodeBg = isLast ? 'var(--color-primary)' : 'var(--color-secondary)';
         const iconName = pickIcon(ev.title);
         return `
           <div class="grid grid-cols-[1fr_28px_1.35fr] gap-2.5 items-stretch">
@@ -151,7 +150,7 @@
               ${!isLast ? '<div class="w-0.5 flex-1" style="background:var(--color-secondary); opacity:0.25;"></div>' : '<div class="flex-1"></div>'}
             </div>
             <div class="py-2.5 flex flex-col justify-center min-w-0">
-              <div class="text-xs font-extrabold uppercase tracking-tight leading-snug" style="color:${isFirst ? 'var(--color-primary)' : 'var(--color-secondary)'};">${ev.title}</div>
+              <div class="text-xs font-extrabold uppercase tracking-tight leading-snug" style="color:${isLast ? 'var(--color-primary)' : 'var(--color-secondary)'};">${ev.title}</div>
               ${ev.location_label ? `<div class="text-[11px] text-slate-500 truncate mt-0.5">${ev.location_label}</div>` : ''}
             </div>
           </div>

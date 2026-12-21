@@ -70,6 +70,26 @@
           </div>
         </div>
 
+        <!-- Unified Package Metadata Strip -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 py-4 border-b text-xs" style="border-color:#EAE8E0;">
+          <div class="rounded-xl border px-3.5 py-2.5" style="background:#FAF9F6; border-color:#EAE8E0;">
+            <div class="font-mono text-[10px] font-bold uppercase text-slate-400">Destinatario</div>
+            <div class="font-extrabold text-slate-900 uppercase truncate mt-0.5">{{ shipment.recipient_name }}</div>
+          </div>
+          <div class="rounded-xl border px-3.5 py-2.5" style="background:#FAF9F6; border-color:#EAE8E0;">
+            <div class="font-mono text-[10px] font-bold uppercase text-slate-400">Origen</div>
+            <div class="font-bold text-slate-800 truncate mt-0.5">{% if shipment.origin_branch %}{{ shipment.origin_branch.code }} — {{ shipment.origin_branch.name }}{% else %}{{ shipment.origin_address }}{% endif %}</div>
+          </div>
+          <div class="rounded-xl border px-3.5 py-2.5" style="background:#FAF9F6; border-color:#EAE8E0;">
+            <div class="font-mono text-[10px] font-bold uppercase text-slate-400">Agencia Destino</div>
+            <div class="font-bold text-slate-800 truncate mt-0.5">{% if shipment.destination_branch %}{{ shipment.destination_branch.code }} — {{ shipment.destination_branch.name }}{% else %}{{ shipment.destination_address }}{% endif %}</div>
+          </div>
+          <div class="rounded-xl border px-3.5 py-2.5" style="background:#FAF9F6; border-color:#EAE8E0;">
+            <div class="font-mono text-[10px] font-bold uppercase text-slate-400">Peso</div>
+            <div class="font-mono font-extrabold text-slate-900 mt-0.5">{{ shipment.weight_kg }} kg</div>
+          </div>
+        </div>
+
         <!-- Visual Horizontal Stepper / Progress Bar -->
         {% with st=shipment.status %}
         <div class="pt-6">
@@ -205,59 +225,21 @@
           </div>
         </div>
 
-        <!-- RIGHT COLUMN (5 cols): Timeline & Collapsible Details -->
-        <div class="lg:col-span-5 space-y-6">
-          <!-- Chronological Timeline Card -->
-          <div class="bg-white rounded-xl border p-5 sm:p-6" style="border-color:#E2E0D8;">
-            <div class="flex items-center justify-between mb-4">
+        <!-- RIGHT COLUMN (5 cols): Timeline -->
+        <div class="lg:col-span-5">
+          <div class="bg-white rounded-2xl border shadow-xs p-5 sm:p-6" style="border-color:#E2E0D8;">
+            <div class="flex items-center justify-between mb-4 pb-3 border-b" style="border-color:#EAE8E0;">
               <div class="flex items-center gap-2">
                 <span class="material-symbols-outlined text-lg" style="color:var(--color-primary);">list_alt</span>
                 <h2 class="font-display font-bold text-base" style="color:var(--color-secondary);">Seguimiento del Envío</h2>
               </div>
-              <span class="font-mono text-[11px] font-bold px-2.5 py-0.5 rounded-md border" style="background:#F6F5F0; border-color:#E2E0D8; color:var(--color-secondary);">
+              <span class="font-mono text-[11px] font-bold px-2.5 py-0.5 rounded-md border" style="background:#FAF9F6; border-color:#E2E0D8; color:var(--color-secondary);">
                 Tiempo Real
               </span>
             </div>
 
-            <!-- MRW-inspired Clean Summary Header -->
-            <div class="rounded-xl border p-3.5 mb-5 text-xs space-y-1.5" style="background:#FAF9F6; border-color:#EAE8E0;">
-              <div><span class="text-slate-500 font-semibold">Destinatario:</span> <strong class="text-slate-900 uppercase">{{ shipment.recipient_name }}</strong></div>
-              <div><span class="text-slate-500 font-semibold">Agencia Destino:</span> <strong class="text-slate-900">{% if shipment.destination_branch %}{{ shipment.destination_branch.code }} — {{ shipment.destination_branch.name }}{% else %}{{ shipment.destination_address }}{% endif %}</strong></div>
-              <div class="flex flex-wrap gap-x-5 gap-y-1">
-                <span><span class="text-slate-500 font-semibold">Peso:</span> <strong class="font-mono text-slate-900">{{ shipment.weight_kg }} kg</strong></span>
-                <span><span class="text-slate-500 font-semibold">N° Seguimiento:</span> <strong class="font-mono" style="color:var(--color-primary);">{{ shipment.tracking_code }}</strong></span>
-              </div>
-            </div>
-
-            <div id="trk-events-list" class="max-h-[380px] overflow-y-auto pr-1"></div>
+            <div id="trk-events-list" class="max-h-[440px] overflow-y-auto pr-1"></div>
           </div>
-
-          <!-- Collapsible Detalles del Paquete (Strict Privacy: Origin & Destination only) -->
-          <details open class="bg-white rounded-xl border overflow-hidden group" style="border-color:#E2E0D8;">
-            <summary class="px-5 sm:px-6 py-4 flex items-center justify-between cursor-pointer list-none hover:bg-slate-50/80 transition">
-              <div class="flex items-center gap-2.5">
-                <div class="w-8 h-8 rounded-lg flex items-center justify-center border" style="background:#F6F5F0; border-color:#E2E0D8; color:var(--color-secondary);">
-                  <span class="material-symbols-outlined text-lg">inventory_2</span>
-                </div>
-                <div>
-                  <h3 class="font-display font-bold text-sm sm:text-base" style="color:var(--color-secondary);">Detalles del Paquete</h3>
-                  <p class="text-xs text-slate-500">Origen y destino del envío</p>
-                </div>
-              </div>
-              <span class="material-symbols-outlined text-slate-400 group-open:rotate-180 transition-transform">expand_more</span>
-            </summary>
-
-            <div class="px-5 sm:px-6 pb-5 pt-3 border-t text-xs space-y-3 text-slate-600" style="border-color:#EAE8E0;">
-              <div>
-                <span class="font-mono text-[11px] font-bold uppercase text-emerald-700 block">Origen</span>
-                <span class="font-medium" style="color:var(--color-secondary);">{{ shipment.origin_address }}</span>
-              </div>
-              <div class="pt-2 border-t" style="border-color:#EAE8E0;">
-                <span class="font-mono text-[11px] font-bold uppercase block" style="color:var(--color-primary);">Destino</span>
-                <span class="font-semibold" style="color:var(--color-secondary);">{{ shipment.destination_address }}</span>
-              </div>
-            </div>
-          </details>
         </div>
       </div>
     </main>
