@@ -8,6 +8,8 @@ from django.utils import timezone
 
 from logistics.decorators import ratelimit, requires_functionality, tenant_required
 from logistics.models import Client, Invoice, Shipment
+from logistics.services.data_hygiene import ensure_data_hygiene_once
+from logistics.utils.phone_utils import normalize_ve_phone
 from .pagination import paginate_queryset
 
 
@@ -92,6 +94,7 @@ def client_list_view(request):
         from django.core.management import call_command
         call_command('migrate', '--noinput')
         _sync_clients_for_tenant(request.tenant, request.user)
+    ensure_data_hygiene_once()
 
     client_type = (request.GET.get('client_type') or '').strip()
     status_filter = (request.GET.get('status') or '').strip()
@@ -254,8 +257,8 @@ def _parse_and_save_client(request, obj=None):
         doc_prefix = 'V'
     doc_number = (request.POST.get('doc_number') or '').strip().upper().lstrip('VEJGP-')
     name = (request.POST.get('name') or '').strip()
-    phone = (request.POST.get('phone') or '').strip()
-    phone_secondary = (request.POST.get('phone_secondary') or '').strip()
+    phone = normalize_ve_phone(request.POST.get('phone') or '')
+    phone_secondary = normalize_ve_phone(request.POST.get('phone_secondary') or '')
     email = (request.POST.get('email') or '').strip()
     address = (request.POST.get('address') or '').strip()
     notes = (request.POST.get('notes') or '').strip()

@@ -192,6 +192,9 @@ def route_create_view(request):
         if not shipment_ids:
             messages.error(request, 'Debes seleccionar al menos un envío para crear la ruta.')
             return redirect('logistics:route_create')
+        if branch and to_branch and branch.id == to_branch.id:
+            messages.error(request, 'La sucursal de destino del tramo debe ser distinta a la sucursal de origen.')
+            return redirect('logistics:route_create')
         if not driver:
             messages.error(request, 'Debes asignar un Conductor responsable para crear la ruta.')
             return redirect('logistics:route_create')

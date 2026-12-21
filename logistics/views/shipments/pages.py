@@ -12,12 +12,14 @@ from django.urls import reverse
 from django.utils import timezone
 from logistics.decorators import requires_functionality, tenant_required
 from logistics.models import Branch, Client, Invoice, InvoicePayment, Shipment, ShipmentEvent, ShipmentPiece, TariffRule, User, Vehicle
+from logistics.services.data_hygiene import ensure_data_hygiene_once
 from logistics.services.invoicing import create_invoice_for_shipment, process_invoice_payments, sync_invoice_from_shipment
 from logistics.services.pdf_label import generate_shipping_label_pdf
 from logistics.services.pricing import plan_multi_leg_hub_route, quote_shipment, validate_declared_value
 from logistics.services.scoping import filter_shipments_by_status, scope_branches_for_user, scope_shipments_for_user
 from logistics.utils.audit_utils import append_history_log
 from logistics.utils.decimal_utils import q2
+from logistics.utils.phone_utils import normalize_ve_phone
 from ..export_utils import csv_response
 from .common import _shipment_involves_user_branch
 
@@ -89,6 +91,7 @@ def shipment_export_csv_view(request):
 @tenant_required
 @requires_functionality('view_shipments')
 def shipment_list_view(request):
+    ensure_data_hygiene_once()
     qs = scope_shipments_for_user(
         Shipment.objects.select_related(
             'origin_branch', 'destination_branch', 'current_branch', 'assigned_driver', 'assigned_vehicle'
@@ -327,10 +330,10 @@ def shipment_create_view(request):
                     package_type=package_type,
                     service_level=service_level,
                     sender_name=request.POST.get('sender_name', '').strip() or 'Cliente Taquilla',
-                    sender_phone=request.POST.get('sender_phone', '').strip() or 'N/A',
+                    sender_phone=normalize_ve_phone(request.POST.get('sender_phone', '').strip()) or 'N/A',
                     sender_document=request.POST.get('sender_document', '').strip(),
                     recipient_name=request.POST.get('recipient_name', '').strip() or 'Destinatario',
-                    recipient_phone=request.POST.get('recipient_phone', '').strip() or 'N/A',
+                    recipient_phone=normalize_ve_phone(request.POST.get('recipient_phone', '').strip()) or 'N/A',
                     recipient_document=request.POST.get('recipient_document', '').strip(),
                     recipient_email=request.POST.get('recipient_email', '').strip(),
                     origin_branch=origin_branch,
@@ -659,6 +662,12 @@ def shipment_edit_view(request, pk):
                 if dest_branch_id.isdigit()
                 else shipment.destination_branch
             )
+            if shipment.origin_branch_id and new_dest_branch and new_dest_branch.id == shipment.origin_branch_id:
+                err_msg = 'La Sucursal Destino debe ser distinta a la Sucursal Origen.'
+                if is_ajax:
+                    return JsonResponse({'success': False, 'error': err_msg}, status=400)
+                messages.error(request, err_msg)
+                return render(request, 'shipments/shipment_edit.html', {'shipment': shipment, 'branches': branches})
             dest_lat = new_dest_branch.latitude if (new_dest_branch and new_dest_branch.location) else shipment.destination_lat
             dest_lng = new_dest_branch.longitude if (new_dest_branch and new_dest_branch.location) else shipment.destination_lng
             new_dest_addr = (
@@ -688,10 +697,10 @@ def shipment_edit_view(request, pk):
             field_updates = [
                 ('sender_name', 'Remitente', (request.POST.get('sender_name') or '').strip() or shipment.sender_name),
                 ('sender_document', 'C.I. Remitente', (request.POST.get('sender_document') or '').strip()),
-                ('sender_phone', 'Tel. Remitente', (request.POST.get('sender_phone') or '').strip() or shipment.sender_phone),
+                ('sender_phone', 'Tel. Remitente', normalize_ve_phone(request.POST.get('sender_phone') or '') or shipment.sender_phone),
                 ('recipient_name', 'Destinatario', (request.POST.get('recipient_name') or '').strip() or shipment.recipient_name),
                 ('recipient_document', 'C.I. Destinatario', (request.POST.get('recipient_document') or '').strip()),
-                ('recipient_phone', 'Tel. Destinatario', (request.POST.get('recipient_phone') or '').strip() or shipment.recipient_phone),
+                ('recipient_phone', 'Tel. Destinatario', normalize_ve_phone(request.POST.get('recipient_phone') or '') or shipment.recipient_phone),
                 ('recipient_email', 'Correo Destinatario', (request.POST.get('recipient_email') or '').strip()),
                 ('description', 'Contenido', (request.POST.get('description') or '').strip() or shipment.description),
                 ('external_reference', 'Referencia', (request.POST.get('external_reference') or '').strip()),

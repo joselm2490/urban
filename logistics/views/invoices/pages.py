@@ -18,6 +18,7 @@ from logistics.services.invoicing import (
 )
 from logistics.services.pdf_invoice import generate_invoice_pdf, generate_invoice_thermal_80mm_pdf
 from logistics.services.scoping import scope_branches_for_user, scope_invoices_for_user, scope_payments_for_user
+from logistics.utils.phone_utils import normalize_ve_phone
 from ..export_utils import csv_response
 from .common import _invoice_allowed_for_user
 
@@ -247,7 +248,7 @@ def invoice_edit_view(request, pk):
                 data={
                     'client_name': request.POST.get('client_name', ''),
                     'client_document': request.POST.get('client_document', ''),
-                    'client_phone': request.POST.get('client_phone', ''),
+                    'client_phone': normalize_ve_phone(request.POST.get('client_phone', '')),
                     'client_address': request.POST.get('client_address', ''),
                     'payment_method': request.POST.get('payment_method', invoice.payment_method),
                     'notes': request.POST.get('notes', ''),
