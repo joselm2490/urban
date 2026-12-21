@@ -76,7 +76,7 @@ def public_price_calculator_view(request):
     branches = list(
         Branch.all_objects.select_related('tenant')
         .filter(active=True, tenant__in=orgs)
-        .order_by('tenant_id', '-is_hub', 'state', 'city', 'name')
+        .order_by('tenant_id', 'city', 'name')
     )
     branches_json = [
         {

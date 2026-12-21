@@ -205,7 +205,7 @@ def shipment_list_view(request):
 @tenant_required
 @requires_functionality('create_shipment')
 def shipment_create_view(request):
-    branches = list(Branch.objects.filter(active=True))
+    branches = list(Branch.objects.filter(active=True).order_by('city', 'name'))
     tariffs = list(TariffRule.objects.filter(active=True))
     user_branch_id = (
         request.user.branch_id
@@ -579,7 +579,7 @@ def shipment_edit_view(request, pk):
         messages.error(request, msg)
         return redirect('logistics:shipment_detail', pk=shipment.pk)
 
-    branches = list(Branch.objects.filter(active=True).order_by('-is_hub', 'name'))
+    branches = list(Branch.objects.filter(active=True).order_by('city', 'name'))
 
     if request.method == 'POST':
         edit_reason = (request.POST.get('edit_reason') or '').strip()
