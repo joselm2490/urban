@@ -254,17 +254,25 @@
     const dId = String(destBranchSelect.value);
     const secColor = UrbanMap.COLORS.secondary;
 
-    branches.forEach((b) => {
+    const ordered = [...branches].sort((a, b) => {
+      const rank = (x) => (String(x.id) === dId ? 2 : String(x.id) === oId ? 1 : 0);
+      return rank(a) - rank(b);
+    });
+
+    ordered.forEach((b) => {
       if (b.lat == null || b.lng == null) return;
       const isOrigin = String(b.id) === oId;
       const isDest = String(b.id) === dId;
       let el;
       if (isDest) {
         el = UrbanMap.makePinEl('Destino');
+        el.style.zIndex = '25';
       } else if (isOrigin) {
         el = UrbanMap.makePinEl('Origen');
+        el.style.zIndex = '20';
       } else {
         el = UrbanMap.makeBadgePin('', secColor, false, 12);
+        el.style.zIndex = '1';
       }
 
       el.title = `${b.name} (${b.level_label || 'Sucursal'})`;
