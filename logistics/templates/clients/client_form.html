@@ -80,7 +80,7 @@
           <label class="block text-[11px] font-mono font-bold uppercase text-slate-500 mb-1">Teléfono Móvil *</label>
           <input type="hidden" name="phone" id="cf-phone-hidden" value="{{ form_data.phone }}" />
           <div class="flex gap-2">
-            <select id="cf-phone-code" required class="!rounded-xl !bg-[#FAF9F6] text-xs sm:text-sm font-mono w-24">
+            <select id="cf-phone-code" required class="!rounded-xl !bg-[#FAF9F6] text-xs sm:text-sm font-mono" style="width:6rem; flex:0 0 6rem;">
               <option value="">Cód.</option>
               <option value="0412">0412</option>
               <option value="0414">0414</option>
@@ -96,7 +96,7 @@
           <label class="block text-[11px] font-mono font-bold uppercase text-slate-500 mb-1">Teléfono Fijo (Opcional)</label>
           <input type="hidden" name="phone_secondary" id="cf-phone2-hidden" value="{{ form_data.phone_secondary }}" />
           <div class="flex gap-2">
-            <select id="cf-phone2-code" class="!rounded-xl !bg-[#FAF9F6] text-xs sm:text-sm font-mono w-24">
+            <select id="cf-phone2-code" class="!rounded-xl !bg-[#FAF9F6] text-xs sm:text-sm font-mono" style="width:6rem; flex:0 0 6rem;">
               <option value="">Cód.</option>
               <option value="0212">0212</option>
               <option value="0241">0241</option>

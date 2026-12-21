@@ -452,8 +452,8 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Teléfono Móvil *</label>
-                <div class="flex gap-2">
-                  <select id="uqc-phone-code" required class="w-24 rounded-xl border px-2 py-2 bg-[#FAF9F6] font-mono text-xs sm:text-sm" style="border-color:#D8D5CB;">
+                <div class="flex items-center gap-2">
+                  <select id="uqc-phone-code" required class="rounded-xl border px-2 py-2 bg-[#FAF9F6] font-mono text-xs sm:text-sm" style="width:6rem; flex:0 0 6rem; border-color:#D8D5CB;">
                     <option value="">Cód.</option>
                     <option value="0412">0412</option>
                     <option value="0414">0414</option>
@@ -462,7 +462,7 @@
                     <option value="0424">0424</option>
                     <option value="0426">0426</option>
                   </select>
-                  <input id="uqc-phone-num" type="text" inputmode="numeric" maxlength="7" minlength="7" required placeholder="1234567" class="flex-1 min-w-0 rounded-xl border px-3 py-2 bg-[#FAF9F6] font-mono" style="border-color:#D8D5CB;">
+                  <input id="uqc-phone-num" type="text" inputmode="numeric" maxlength="7" minlength="7" required placeholder="1234567" class="rounded-xl border px-3 py-2 bg-[#FAF9F6] font-mono" style="flex:1 1 0%; min-width:0; border-color:#D8D5CB;">
                 </div>
               </div>
               <div>
