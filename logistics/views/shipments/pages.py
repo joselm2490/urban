@@ -476,7 +476,7 @@ def shipment_create_view(request):
                 request,
                 f"Envío {shipment.tracking_code} registrado y Factura Fiscal {invoice.invoice_number} emitida exitosamente.",
             )
-            return redirect('logistics:shipment_detail', pk=shipment.pk)
+            return redirect(f"{reverse('logistics:shipment_create')}?created_pk={shipment.pk}")
         except Exception as exc:
             messages.error(request, f"No se pudo registrar el envío: {exc}")
 
@@ -515,6 +515,19 @@ def shipment_create_view(request):
         }
         for code, label in Invoice.PAYMENT_METHOD_CHOICES
     ]
+    created_pk = (request.GET.get('created_pk') or '').strip()
+    created_shipment = None
+    created_invoice = None
+    if created_pk.isdigit():
+        created_shipment = (
+            Shipment.objects.select_related('origin_branch', 'destination_branch')
+            .prefetch_related('invoices')
+            .filter(pk=int(created_pk))
+            .first()
+        )
+        if created_shipment:
+            created_invoice = created_shipment.invoices.order_by('-id').first()
+
     return render(request, 'shipments/shipment_create.html', {
         'branches': branches,
         'branches_json': branches_json,
@@ -522,6 +535,8 @@ def shipment_create_view(request):
         'preselected_origin_branch': resolved_pre_branch,
         'lock_origin_branch': bool(locked_origin_branch),
         'locked_origin_branch': locked_origin_branch,
+        'created_shipment': created_shipment,
+        'created_invoice': created_invoice,
         'payment_method_choices': Invoice.PAYMENT_METHOD_CHOICES,
         'payment_method_items': payment_method_items,
         'payment_methods_meta_json': payment_methods_meta,

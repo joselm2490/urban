@@ -341,6 +341,32 @@ def route_create_view(request):
         manifest_lbl = ', '.join(m.code for m in manifests)
         if request.POST.get('auto_optimize') == '1':
             _run_tsp_for_route(route)
+
+        if request.POST.get('start_immediately') == '1':
+            from logistics.services.custody import driver_confirm_manifest_departure
+            now = timezone.now()
+            route.status = 'in_progress'
+            route.started_at = now
+            route.save(update_fields=['status', 'started_at', 'write_date'])
+            for m in manifests:
+                if m.status == 'pending_driver_check':
+                    leg_ids = list(m.legs.values_list('id', flat=True))
+                    driver_confirm_manifest_departure(
+                        manifest=m,
+                        driver_user=driver,
+                        checked_leg_ids=leg_ids,
+                        note=f"Salida directa al iniciar Ruta {route.code}.",
+                    )
+            for s in selected_shipments:
+                if s.status in ('created', 'assigned', 'at_relay_branch'):
+                    s.status = 'in_transit'
+                    s.assigned_driver = driver
+                    s.assigned_vehicle = vehicle
+                    s.current_branch = None
+                    s.save(update_fields=['status', 'assigned_driver', 'assigned_vehicle', 'current_branch', 'write_date'])
+            extra = f" y Manifiesto(s) {manifest_lbl}" if manifest_lbl else ""
+            messages.success(request, f"Ruta {route.code}{extra} creada e iniciada (En Tránsito).")
+        elif request.POST.get('auto_optimize') == '1':
             extra = f" y Manifiesto(s) {manifest_lbl}" if manifest_lbl else ""
             messages.success(request, f"Ruta {route.code}{extra} creada y optimizada automáticamente con TSP.")
         else:

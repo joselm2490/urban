@@ -33,6 +33,7 @@ def warehouse_create_manifest_view(request, pk):
     vehicle_id = (request.POST.get('vehicle_id') or '').strip()
     note = (request.POST.get('note') or '').strip()
     return_tab = (request.POST.get('return_tab') or 'manifests').strip()
+    depart_immediately = (request.POST.get('depart_immediately') or '').strip().lower() in ('1', 'true', 'on', 'yes')
 
     to_branch = Branch.objects.filter(pk=int(to_branch_id), active=True).first() if to_branch_id.isdigit() else None
     driver = (
@@ -56,12 +57,19 @@ def warehouse_create_manifest_view(request, pk):
             shipments=shipments,
             actor=request.user,
             note=note,
+            depart_immediately=depart_immediately,
         )
-        messages.success(
-            request,
-            f"Manifiesto {manifest.code} armado con {len(shipments)} paquete(s) hacia {to_branch.name} "
-            f"para {driver.display_name}. El conductor debe revisar la lista dentro del vehículo antes de iniciar el viaje.",
-        )
+        if depart_immediately:
+            messages.success(
+                request,
+                f"Manifiesto {manifest.code} despachado y En Tránsito ({len(shipments)} paquete(s) hacia {to_branch.name} con {driver.display_name}).",
+            )
+        else:
+            messages.success(
+                request,
+                f"Manifiesto {manifest.code} armado con {len(shipments)} paquete(s) hacia {to_branch.name} "
+                f"para {driver.display_name}. El conductor debe revisar la lista dentro del vehículo antes de iniciar el viaje.",
+            )
         return redirect(f"{reverse('logistics:warehouse_branch_portal', args=[branch.pk])}?tab=manifests")
     except (ValidationError, PermissionDenied) as exc:
         msg = exc.messages[0] if hasattr(exc, 'messages') and exc.messages else str(exc)

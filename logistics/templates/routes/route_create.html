@@ -58,12 +58,15 @@
       </div>
     </div>
     <label class="flex items-center gap-2.5 p-3 rounded-xl bg-emerald-50 border border-emerald-200 cursor-pointer">
-      <input type="checkbox" name="auto_optimize" value="1" checked class="rounded text-emerald-700" />
+      <input type="checkbox" name="auto_optimize" value="1" checked style="accent-color:var(--color-primary);" />
       <span class="text-xs font-semibold text-emerald-900">Optimizar automáticamente con OSRM Trip (TSP) al crear</span>
     </label>
-    <button id="route-submit-btn" type="submit" class="w-full py-3 rounded-xl text-white font-bold text-sm shadow transition cursor-pointer" style="background: var(--color-primary);">
-      Confirmar Carga, Ruta y Manifiesto
-    </button>
+    <label class="flex items-center gap-2.5 p-3 rounded-xl border bg-[#FAF9F6] cursor-pointer" style="border-color:#D8D5CB;">
+      <input type="checkbox" name="start_immediately" value="1" checked style="accent-color:var(--color-primary);" />
+      <span class="text-xs font-bold" style="color:var(--color-secondary);">Iniciar ruta de inmediato (pasar a En Tránsito en 1 clic)</span>
+    </label>
+    <button id="route-submit-btn" type="submit" class="w-full py-3 rounded-xl text-white font-bold text-sm shadow transition cursor-pointer hover:opacity-95" style="background: var(--color-primary);">
+      Crear e Iniciar Ruta
     </button>
   </div>
 

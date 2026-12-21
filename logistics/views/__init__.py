@@ -43,6 +43,7 @@ from .shipments import (
     api_update_shipment_status,
     api_scan_shipment_piece_view,
     api_shipment_detail_json,
+    api_deliver_shipment_counter,
 )
 from .invoices import (
     invoice_list_view,

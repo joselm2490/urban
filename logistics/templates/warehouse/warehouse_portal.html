@@ -25,89 +25,50 @@
     <a href="?tab=in_office" class="px-3 py-1.5 rounded-lg text-xs font-bold text-white" style="background:var(--color-secondary);">Revisar en Oficina</a>
   </div>
   {% endif %}
-  <!-- 6 Operational Tabs -->
-  <div class="grid grid-cols-2 lg:grid-cols-6 gap-3.5">
-    <a
-      href="?tab=in_office"
-      class="rounded-2xl p-4 border transition shadow-sm {% if active_tab == 'in_office' %}bg-teal-50 border-teal-400 ring-2 ring-teal-200{% else %}bg-white border-slate-200 hover:border-teal-300{% endif %}"
-    >
-      <div class="flex items-center justify-between">
-        <span class="text-[11px] font-extrabold uppercase text-slate-500">En Oficina (Todos)</span>
-        <span class="material-symbols-outlined text-xl text-teal-600">warehouse</span>
-      </div>
-      <div class="text-2xl font-black text-slate-900 mt-1">{{ in_office_shipments|length }}</div>
-      <div class="text-[11px] text-teal-700 font-semibold mt-0.5">
-        Físicamente en {{ branch.code }}
-      </div>
-    </a>
-
+  <!-- 3 Core Operational Flow Tabs (Recibir • Despachar • En Oficina) -->
+  <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
     <a
       href="?tab=incoming"
-      class="rounded-2xl p-4 border transition shadow-sm {% if active_tab == 'incoming' %}bg-amber-50 border-amber-400 ring-2 ring-amber-200{% else %}bg-white border-slate-200 hover:border-amber-300{% endif %}"
+      class="rounded-2xl p-4 border transition shadow-xs {% if active_tab == 'incoming' %}bg-white ring-2{% else %}bg-white hover:bg-[#FAF9F6]{% endif %}"
+      style="border-color:{% if active_tab == 'incoming' %}var(--color-primary){% else %}#E2E0D8{% endif %}; --tw-ring-color:rgba(255,77,0,0.22);"
     >
       <div class="flex items-center justify-between">
-        <span class="text-[11px] font-extrabold uppercase text-slate-500">Por Recibir / Revisar</span>
-        <span class="material-symbols-outlined text-xl text-amber-600">fact_check</span>
+        <span class="text-xs font-extrabold uppercase tracking-wider" style="color:var(--color-secondary);">1. Recibir</span>
+        <span class="material-symbols-outlined text-xl" style="color:var(--color-primary);">fact_check</span>
       </div>
-      <div class="text-2xl font-black text-slate-900 mt-1">{{ incoming_total_count|default:0 }}</div>
-      <div class="text-[11px] text-amber-700 font-semibold mt-0.5">
+      <div class="text-2xl font-black mt-1" style="color:var(--color-secondary);">{{ incoming_total_count|default:0 }}</div>
+      <div class="text-xs text-slate-500 font-semibold mt-0.5">
         {{ incoming_manifests|length }} manifiesto(s) • {{ dock_arrived_count }} en andén
       </div>
     </a>
 
     <a
       href="?tab=manifests"
-      class="rounded-2xl p-4 border transition shadow-sm {% if active_tab == 'manifests' %}bg-indigo-50 border-indigo-400 ring-2 ring-indigo-200{% else %}bg-white border-slate-200 hover:border-indigo-300{% endif %}"
+      class="rounded-2xl p-4 border transition shadow-xs {% if active_tab == 'manifests' or active_tab == 'relay' or active_tab == 'origin' %}bg-white ring-2{% else %}bg-white hover:bg-[#FAF9F6]{% endif %}"
+      style="border-color:{% if active_tab == 'manifests' or active_tab == 'relay' or active_tab == 'origin' %}var(--color-primary){% else %}#E2E0D8{% endif %}; --tw-ring-color:rgba(255,77,0,0.22);"
     >
       <div class="flex items-center justify-between">
-        <span class="text-[11px] font-extrabold uppercase text-slate-500">Manifiestos / Lotes</span>
-        <span class="material-symbols-outlined text-xl text-indigo-600">assignment_turned_in</span>
+        <span class="text-xs font-extrabold uppercase tracking-wider" style="color:var(--color-secondary);">2. Despachar</span>
+        <span class="material-symbols-outlined text-xl" style="color:var(--color-primary);">local_shipping</span>
       </div>
-      <div class="text-2xl font-black text-slate-900 mt-1">{{ outgoing_manifests|length }}</div>
-      <div class="text-[11px] text-indigo-700 font-semibold mt-0.5">
-        Organizar carga para conductor
+      <div class="text-2xl font-black mt-1" style="color:var(--color-secondary);">{{ dispatchable_pool|length }}</div>
+      <div class="text-xs text-slate-500 font-semibold mt-0.5">
+        Listos para salida • {{ outgoing_manifests|length }} lote(s) en vía
       </div>
     </a>
 
     <a
-      href="?tab=relay"
-      class="rounded-2xl p-4 border transition shadow-sm {% if active_tab == 'relay' %}bg-purple-50 border-purple-400 ring-2 ring-purple-200{% else %}bg-white border-slate-200 hover:border-purple-300{% endif %}"
+      href="?tab=in_office"
+      class="rounded-2xl p-4 border transition shadow-xs {% if active_tab == 'in_office' or active_tab == 'history' %}bg-white ring-2{% else %}bg-white hover:bg-[#FAF9F6]{% endif %}"
+      style="border-color:{% if active_tab == 'in_office' or active_tab == 'history' %}var(--color-primary){% else %}#E2E0D8{% endif %}; --tw-ring-color:rgba(255,77,0,0.22);"
     >
       <div class="flex items-center justify-between">
-        <span class="text-[11px] font-extrabold uppercase text-slate-500">Custodia / Transbordo</span>
-        <span class="material-symbols-outlined text-xl text-purple-600">swap_horiz</span>
+        <span class="text-xs font-extrabold uppercase tracking-wider" style="color:var(--color-secondary);">3. En Oficina</span>
+        <span class="material-symbols-outlined text-xl" style="color:var(--color-success, #059669);">warehouse</span>
       </div>
-      <div class="text-2xl font-black text-slate-900 mt-1">{{ relay_custody_shipments|length }}</div>
-      <div class="text-[11px] text-purple-700 font-semibold mt-0.5">
-        Recibidos listos para relevo
-      </div>
-    </a>
-
-    <a
-      href="?tab=origin"
-      class="rounded-2xl p-4 border transition shadow-sm {% if active_tab == 'origin' %}bg-sky-50 border-sky-400 ring-2 ring-sky-200{% else %}bg-white border-slate-200 hover:border-sky-300{% endif %}"
-    >
-      <div class="flex items-center justify-between">
-        <span class="text-[11px] font-extrabold uppercase text-slate-500">Salida de Origen</span>
-        <span class="material-symbols-outlined text-xl text-sky-600">local_shipping</span>
-      </div>
-      <div class="text-2xl font-black text-slate-900 mt-1">{{ origin_pending_shipments|length }}</div>
-      <div class="text-[11px] text-sky-700 font-semibold mt-0.5">
-        De taquilla listos para Tramo #1
-      </div>
-    </a>
-
-    <a
-      href="?tab=history"
-      class="rounded-2xl p-4 border transition shadow-sm {% if active_tab == 'history' %}bg-emerald-50 border-emerald-400 ring-2 ring-emerald-200{% else %}bg-white border-slate-200 hover:border-emerald-300{% endif %}"
-    >
-      <div class="flex items-center justify-between">
-        <span class="text-[11px] font-extrabold uppercase text-slate-500">Actas de Depósito</span>
-        <span class="material-symbols-outlined text-xl text-emerald-600">verified_user</span>
-      </div>
-      <div class="text-2xl font-black text-slate-900 mt-1">{{ recent_inspections|length }}</div>
-      <div class="text-[11px] text-emerald-700 font-semibold mt-0.5">
-        {{ ready_counter_count }} habilitados en taquilla
+      <div class="text-2xl font-black mt-1" style="color:var(--color-secondary);">{{ in_office_total_count|default:0 }}</div>
+      <div class="text-xs text-slate-500 font-semibold mt-0.5">
+        En {{ branch.code }} • {{ ready_counter_count }} Por Retirar
       </div>
     </a>
   </div>
@@ -697,14 +658,18 @@
         {% endfor %}
       </div>
 
-      <div class="flex justify-end">
+      <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+        <label class="inline-flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer">
+          <input type="checkbox" name="depart_immediately" value="1" checked style="accent-color:var(--color-primary);" />
+          <span>Salir de inmediato (pasar a En Tránsito sin esperar confirmación del conductor)</span>
+        </label>
         <button
           type="submit"
-          class="px-5 py-2.5 rounded-xl text-white text-xs font-extrabold shadow flex items-center gap-1.5 hover:opacity-95"
+          class="px-5 py-2.5 rounded-xl text-white text-xs font-extrabold shadow flex items-center gap-1.5 hover:opacity-95 cursor-pointer"
           style="background: var(--color-primary);"
         >
-          <span class="material-symbols-outlined text-base">assignment_turned_in</span>
-          Armar Manifiesto y Enviar Lista al Conductor
+          <span class="material-symbols-outlined text-base">local_shipping</span>
+          Despachar Lote
         </button>
       </div>
       {% else %}

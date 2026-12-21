@@ -244,46 +244,21 @@ Tarifas Nacionales por Peso (kg) y Zona • Retiro en Oficina • Prepagado o CO
       </div>
 
       <div id="external-ref-container" class="sm:col-span-2">
-        <label class="block text-xs font-semibold text-slate-700 mb-1">
-          Referencia Comercial (Opcional)
-        </label>
-        <input type="text" name="external_reference" placeholder="Ej: PED-2026-0091" />
+        <button type="button" onclick="const b=document.getElementById('ext-ref-box'); b.classList.toggle('hidden');" class="text-[11px] font-bold hover:underline inline-flex items-center gap-1 cursor-pointer" style="color:var(--color-primary);">
+          <span class="material-symbols-outlined text-sm">add</span>Agregar referencia comercial (opcional)
+        </button>
+        <div id="ext-ref-box" class="hidden mt-1.5">
+          <input type="text" name="external_reference" placeholder="Ej: PED-2026-0091" />
+        </div>
       </div>
     </div>
 
     {% include "includes/client_field.html" with tp=sender_tp %}
     {% include "includes/client_field.html" with tp=recipient_tp %}
 
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-      <div>
-        <label class="block text-xs font-semibold text-slate-700 mb-1">
-          Dirección de Origen (Oficina)
-        </label>
-        <input
-          type="text"
-          name="origin_address"
-          id="origin_address"
-          required
-          readonly
-          class="!bg-slate-50 !text-slate-600 cursor-default"
-          value="Hub Central Chacao, Caracas"
-        />
-      </div>
-      <div>
-        <label class="block text-xs font-semibold text-slate-700 mb-1">
-          Dirección de Destino (Oficina)
-        </label>
-        <input
-          type="text"
-          name="destination_address"
-          id="destination_address"
-          required
-          readonly
-          placeholder="Se completará al elegir la agencia destino"
-          class="!bg-slate-50 !text-slate-600 cursor-default"
-          value=""
-        />
-      </div>
+    <div class="hidden">
+      <input type="text" name="origin_address" id="origin_address" required readonly value="Hub Central Chacao, Caracas" />
+      <input type="text" name="destination_address" id="destination_address" required readonly value="" />
     </div>
 
     <!-- Package Specs (Per-Piece: Tipo, Peso, Valor Declarado, Contenido) -->
@@ -351,6 +326,53 @@ Tarifas Nacionales por Peso (kg) y Zona • Retiro en Oficina • Prepagado o CO
 {{ payment_methods_meta_json|json_script:"shipment-payment-methods-data" }}
 {{ banks_json|json_script:"shipment-banks-data" }}
 {% endblock %}
+
+{% if created_shipment %}
+<div id="post-emit-modal" class="fixed inset-0 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4" style="z-index: 9999;">
+  <div class="bg-white rounded-3xl w-full shadow-2xl border overflow-hidden mx-auto" style="max-width: 30rem; border-color:#E2E0D8;">
+    <div class="p-6 text-center space-y-3">
+      <div class="w-14 h-14 rounded-2xl mx-auto flex items-center justify-center text-white shadow" style="background:var(--color-success, #059669);">
+        <span class="material-symbols-outlined text-3xl">check_circle</span>
+      </div>
+      <div>
+        <h3 class="font-display text-lg font-extrabold" style="color:var(--color-secondary);">¡Envío Registrado!</h3>
+        <p class="text-xs text-slate-500 mt-0.5">
+          Guía <strong class="font-mono" style="color:var(--color-primary);">{{ created_shipment.tracking_code }}</strong>
+          {% if created_invoice %} • Factura <strong class="font-mono">{{ created_invoice.invoice_number }}</strong>{% endif %}
+        </p>
+      </div>
+      <div class="p-3 rounded-2xl border bg-[#FAF9F6] text-xs flex items-center justify-between" style="border-color:#EAE8E0;">
+        <span class="text-slate-600 font-semibold">{{ created_shipment.origin_branch.city }} → {{ created_shipment.destination_branch.city }}</span>
+        <span class="font-mono font-extrabold" style="color:var(--color-secondary);">{{ created_shipment.quoted_price_bs|money_bs }}</span>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2">
+        <a href="{% url 'logistics:shipment_label_pdf' created_shipment.pk %}?format=thermal" target="_blank" class="inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl text-white text-xs font-bold shadow-xs hover:opacity-95" style="background:var(--color-secondary);">
+          <span class="material-symbols-outlined text-base">print</span>Etiqueta 4×6"
+        </a>
+        {% if created_invoice %}
+        <a href="{% url 'logistics:invoice_pdf' created_invoice.pk %}?format=thermal" target="_blank" class="inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl text-white text-xs font-bold shadow-xs hover:opacity-95" style="background:var(--color-primary);">
+          <span class="material-symbols-outlined text-base">receipt_long</span>Ticket 80mm
+        </a>
+        {% endif %}
+        <a href="{% url 'logistics:shipment_label_pdf' created_shipment.pk %}" target="_blank" class="inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl border bg-white hover:bg-slate-50 text-xs font-bold" style="border-color:#D8D5CB; color:var(--color-secondary);">
+          <span class="material-symbols-outlined text-base">qr_code_2</span>Guía A6 PDF
+        </a>
+        {% if created_invoice %}
+        <a href="{% url 'logistics:invoice_pdf' created_invoice.pk %}" target="_blank" class="inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl border bg-white hover:bg-slate-50 text-xs font-bold" style="border-color:#D8D5CB; color:var(--color-secondary);">
+          <span class="material-symbols-outlined text-base">description</span>Factura Carta PDF
+        </a>
+        {% endif %}
+      </div>
+      <div class="pt-3 border-t flex items-center justify-between gap-2" style="border-color:#EAE8E0;">
+        <a href="{% url 'logistics:shipment_list' %}" class="text-xs font-bold text-slate-500 hover:underline">Ir a Guías</a>
+        <a href="{% url 'logistics:shipment_create' %}" class="px-5 py-2 rounded-xl text-white text-xs font-bold shadow-xs hover:opacity-95" style="background:var(--color-primary);">
+          + Nuevo Envío
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
 
 {% block extra_js %}
 <script>

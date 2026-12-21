@@ -197,6 +197,11 @@
             </td>
             <td class="px-5 py-3.5 text-right whitespace-nowrap">
               <div class="inline-flex items-center gap-1.5">
+                {% if s.status == 'at_destination_branch' %}
+                <button type="button" onclick="openQuickDeliverModal({{ s.pk }})" title="Entregar / Cobrar en Oficina" aria-label="Entregar en Oficina" class="w-9 h-9 rounded-xl inline-flex items-center justify-center text-white shadow-xs hover:opacity-95 transition cursor-pointer" style="background:var(--color-success, #059669);">
+                  <span class="material-symbols-outlined text-xl">how_to_reg</span>
+                </button>
+                {% endif %}
                 <button type="button" onclick="openShipmentDetailModal({{ s.pk }})" title="Ver detalle" aria-label="Ver detalle" class="w-9 h-9 rounded-xl inline-flex items-center justify-center border bg-white hover:bg-slate-100 text-slate-700 transition cursor-pointer" style="border-color:#E2E0D8;">
                   <span class="material-symbols-outlined text-xl">visibility</span>
                 </button>
@@ -920,5 +925,141 @@
       alert(err.message || 'Error al cargar seguimiento');
     }
   }
+</script>
+
+<!-- Modal Unificado: Cobro COD + Entrega en Oficina -->
+<div id="quick-deliver-modal" class="hidden fixed inset-0 items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4" style="z-index: 9999;" onclick="if(event.target===this) closeQuickDeliverModal()">
+  <form id="qd-form" class="bg-white rounded-3xl w-full shadow-2xl border overflow-hidden mx-auto" style="max-width: 30rem; border-color:#E2E0D8;">
+    <div class="px-5 py-4 border-b flex items-center gap-2.5" style="background:#FAF9F6; border-color:#EAE8E0;">
+      <span class="material-symbols-outlined text-xl" style="color:var(--color-success, #059669);">how_to_reg</span>
+      <div>
+        <h3 class="font-display font-bold text-base" style="color:var(--color-secondary);">Entregar Paquete <span id="qd-code" class="font-mono" style="color:var(--color-primary);"></span></h3>
+        <p id="qd-subtitle" class="text-[11px] text-slate-500">Confirmación de retiro en oficina</p>
+      </div>
+    </div>
+    <div class="p-5 space-y-3.5 text-xs sm:text-sm">
+      <div id="qd-cod-box" class="hidden p-3.5 rounded-2xl border space-y-3" style="background:#FFF5F0; border-color:rgba(255,77,0,0.35);">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-extrabold uppercase" style="color:var(--color-primary);">Cobro Pendiente (COD)</span>
+          <span id="qd-cod-amount" class="font-mono font-extrabold text-sm" style="color:var(--color-secondary);">Bs. 0,00</span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Método de Pago *</label>
+            <select id="qd-pm" class="w-full rounded-xl border px-2.5 py-2 bg-white text-xs" style="border-color:#D8D5CB;">
+              <option value="pago_movil">Pago Móvil</option>
+              <option value="bolivares_transfer">Transferencia</option>
+              <option value="punto_venta">Punto de Venta</option>
+              <option value="bolivares_cash">Efectivo Bs.</option>
+              <option value="usd_cash">Divisas ($)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Banco</label>
+            <input id="qd-bank" type="text" placeholder="Ej: Banesco" class="w-full rounded-xl border px-2.5 py-2 bg-white text-xs" style="border-color:#D8D5CB;">
+          </div>
+        </div>
+        <div>
+          <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Referencia / Nro. Operación</label>
+          <input id="qd-ref" type="text" placeholder="Últimos dígitos o referencia" class="w-full rounded-xl border px-2.5 py-2 bg-white font-mono text-xs" style="border-color:#D8D5CB;">
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-[11px] font-mono font-bold uppercase text-slate-500 mb-1">Quien Retira (Nombre Completo) *</label>
+        <input id="qd-rec-name" type="text" required class="w-full rounded-xl border px-3 py-2 bg-[#FAF9F6]" style="border-color:#D8D5CB;">
+      </div>
+      <div>
+        <label class="block text-[11px] font-mono font-bold uppercase text-slate-500 mb-1">Cédula / RIF de Quien Retira</label>
+        <input id="qd-rec-doc" type="text" class="w-full rounded-xl border px-3 py-2 bg-[#FAF9F6] font-mono" style="border-color:#D8D5CB;">
+      </div>
+      <div>
+        <label class="block text-[11px] font-mono font-bold uppercase text-slate-500 mb-1">Nota de Entrega (Opcional)</label>
+        <input id="qd-notes" type="text" placeholder="Ej: Retirado conforme por titular" class="w-full rounded-xl border px-3 py-2 bg-[#FAF9F6]" style="border-color:#D8D5CB;">
+      </div>
+      <div id="qd-error" class="hidden text-xs font-bold text-rose-600"></div>
+      <div class="pt-2 flex items-center justify-end gap-2">
+        <button type="button" onclick="closeQuickDeliverModal()" class="px-4 py-2 rounded-xl border font-bold text-xs bg-white hover:bg-slate-50 cursor-pointer" style="border-color:#D8D5CB; color:var(--color-secondary);">Cancelar</button>
+        <button type="submit" id="qd-submit-btn" class="px-5 py-2 rounded-xl text-white font-bold text-xs shadow-xs hover:opacity-95 cursor-pointer" style="background:var(--color-success, #059669);">Confirmar Entrega</button>
+      </div>
+    </div>
+  </form>
+</div>
+<script>
+  let qdActiveId = null;
+  let qdHasCod = false;
+  function closeQuickDeliverModal() {
+    const m = document.getElementById('quick-deliver-modal');
+    if (m) { m.classList.add('hidden'); m.classList.remove('flex'); }
+  }
+  async function openQuickDeliverModal(shipmentId) {
+    qdActiveId = shipmentId;
+    const m = document.getElementById('quick-deliver-modal');
+    const err = document.getElementById('qd-error');
+    err.classList.add('hidden');
+    try {
+      const res = await fetch(`/api/shipments/${shipmentId}/detail/`);
+      const data = await res.json();
+      if (!data.success) return;
+      const s = data.shipment;
+      document.getElementById('qd-code').textContent = s.tracking_code;
+      document.getElementById('qd-rec-name').value = s.recipient_name || '';
+      document.getElementById('qd-rec-doc').value = s.recipient_document || '';
+      document.getElementById('qd-notes').value = '';
+      const inv = s.invoice;
+      qdHasCod = Boolean(inv && inv.remaining_bs > 0);
+      const codBox = document.getElementById('qd-cod-box');
+      const submitBtn = document.getElementById('qd-submit-btn');
+      if (qdHasCod) {
+        document.getElementById('qd-cod-amount').textContent = UrbanUI.formatBs(inv.remaining_bs);
+        codBox.classList.remove('hidden');
+        submitBtn.textContent = 'Cobrar y Entregar';
+        submitBtn.style.background = 'var(--color-primary)';
+      } else {
+        codBox.classList.add('hidden');
+        submitBtn.textContent = 'Confirmar Entrega';
+        submitBtn.style.background = 'var(--color-success, #059669)';
+      }
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    } catch (_) {}
+  }
+  document.getElementById('qd-form')?.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    if (!qdActiveId) return;
+    const err = document.getElementById('qd-error');
+    const btn = document.getElementById('qd-submit-btn');
+    err.classList.add('hidden');
+    btn.disabled = true;
+    try {
+      const fd = new FormData();
+      fd.append('received_by_name', document.getElementById('qd-rec-name').value.trim());
+      fd.append('received_by_document', document.getElementById('qd-rec-doc').value.trim());
+      fd.append('delivery_notes', document.getElementById('qd-notes').value.trim());
+      if (qdHasCod) {
+        fd.append('payment_method', document.getElementById('qd-pm').value);
+        fd.append('bank_name', document.getElementById('qd-bank').value.trim());
+        fd.append('reference', document.getElementById('qd-ref').value.trim());
+      }
+      const res = await fetch(`/api/shipments/${qdActiveId}/deliver-counter/`, {
+        method: 'POST',
+        headers: { 'X-CSRFToken': UrbanUI.getCsrfToken() },
+        body: fd,
+      });
+      const data = await res.json();
+      if (data.success) {
+        closeQuickDeliverModal();
+        showResultModal('Entrega Confirmada', data.message, true, () => window.location.reload());
+      } else {
+        err.textContent = data.error || 'No se pudo completar la entrega.';
+        err.classList.remove('hidden');
+      }
+    } catch (_) {
+      err.textContent = 'Error de conexión.';
+      err.classList.remove('hidden');
+    } finally {
+      btn.disabled = false;
+    }
+  });
 </script>
 {% endblock %}

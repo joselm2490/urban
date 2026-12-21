@@ -12,6 +12,7 @@ urlpatterns = [
     path('api/shipments/<int:pk>/status/', views.api_update_shipment_status, name='api_update_shipment_status'),
     path('api/shipments/<int:pk>/scan-piece/', views.api_scan_shipment_piece_view, name='api_scan_shipment_piece'),
     path('api/shipments/<int:pk>/detail/', views.api_shipment_detail_json, name='api_shipment_detail_json'),
+    path('api/shipments/<int:pk>/deliver-counter/', views.api_deliver_shipment_counter, name='api_deliver_shipment_counter'),
 
     path('clients/', views.client_list_view, name='client_list'),
     path('clients/new/', views.client_create_view, name='client_create'),

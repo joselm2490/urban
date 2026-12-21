@@ -204,60 +204,6 @@ def driver_report_arrival_view(request, pk):
     return redirect('logistics:driver_dashboard')
 
 
-def driver_pwa_manifest_view(request):
-    """Serve Web App Manifest so drivers can install the Driver Console as a PWA."""
-    manifest = {
-        'name': 'UrbiKargo Conductor',
-        'short_name': 'UrbiDriver',
-        'start_url': '/driver/',
-        'scope': '/driver/',
-        'display': 'standalone',
-        'background_color': '#141517',
-        'theme_color': '#FF4D00',
-        'icons': [
-            {'src': '/static/favicon.svg', 'sizes': 'any', 'type': 'image/svg+xml'},
-        ],
-    }
-    return JsonResponse(manifest, content_type='application/manifest+json')
-
-
-def driver_pwa_sw_view(request):
-    """Serve lightweight Service Worker for Driver PWA shell caching."""
-    sw_js = """
-const CACHE_NAME = 'urbidriver-v1';
-const SHELL_URLS = ['/driver/', '/static/favicon.svg'];
-
-self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(SHELL_URLS).catch(() => {}))
-  );
-  self.skipWaiting();
-});
-
-self.addEventListener('activate', (event) => {
-  event.waitUntil(self.clients.claim());
-});
-
-self.addEventListener('fetch', (event) => {
-  if (event.request.method !== 'GET') return;
-  const url = new URL(event.request.url);
-  if (url.pathname.startsWith('/driver/') || url.pathname.startsWith('/static/')) {
-    event.respondWith(
-      fetch(event.request)
-        .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE_NAME).then((c) => c.put(event.request, copy)).catch(() => {});
-          return res;
-        })
-        .catch(() => caches.match(event.request))
-    );
-  }
-});
-""".strip()
-    resp = HttpResponse(sw_js, content_type='application/javascript')
-    resp['Service-Worker-Allowed'] = '/driver/'
-    return resp
-
 
 @login_required
 @tenant_required
@@ -403,60 +349,6 @@ def driver_confirm_manifest_view(request, pk):
         messages.error(request, msg)
     return redirect('logistics:driver_dashboard')
 
-
-def driver_pwa_manifest_view(request):
-    """Serve Web App Manifest so drivers can install the Driver Console as a PWA."""
-    manifest = {
-        'name': 'UrbiKargo Conductor',
-        'short_name': 'UrbiDriver',
-        'start_url': '/driver/',
-        'scope': '/driver/',
-        'display': 'standalone',
-        'background_color': '#141517',
-        'theme_color': '#FF4D00',
-        'icons': [
-            {'src': '/static/favicon.svg', 'sizes': 'any', 'type': 'image/svg+xml'},
-        ],
-    }
-    return JsonResponse(manifest, content_type='application/manifest+json')
-
-
-def driver_pwa_sw_view(request):
-    """Serve lightweight Service Worker for Driver PWA shell caching."""
-    sw_js = """
-const CACHE_NAME = 'urbidriver-v1';
-const SHELL_URLS = ['/driver/', '/static/favicon.svg'];
-
-self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(SHELL_URLS).catch(() => {}))
-  );
-  self.skipWaiting();
-});
-
-self.addEventListener('activate', (event) => {
-  event.waitUntil(self.clients.claim());
-});
-
-self.addEventListener('fetch', (event) => {
-  if (event.request.method !== 'GET') return;
-  const url = new URL(event.request.url);
-  if (url.pathname.startsWith('/driver/') || url.pathname.startsWith('/static/')) {
-    event.respondWith(
-      fetch(event.request)
-        .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE_NAME).then((c) => c.put(event.request, copy)).catch(() => {});
-          return res;
-        })
-        .catch(() => caches.match(event.request))
-    );
-  }
-});
-""".strip()
-    resp = HttpResponse(sw_js, content_type='application/javascript')
-    resp['Service-Worker-Allowed'] = '/driver/'
-    return resp
 
 
 @login_required

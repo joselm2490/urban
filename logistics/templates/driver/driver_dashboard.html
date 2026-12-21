@@ -22,26 +22,26 @@ Tramos activos bajo tu custodia • Los traslados entre sucursales requieren fir
       Sincronizar ahora
     </button>
   </div>
-  <!-- Corporate Driver Identity Hero Banner -->
-  <div class="rounded-3xl p-5 sm:p-6 text-white shadow-lg flex flex-wrap items-center justify-between gap-4" style="background: linear-gradient(135deg, var(--color-secondary) 0%, #26282C 100%);">
+  <!-- Corporate Driver Identity Hero Banner (Compact Mobile-First) -->
+  <div class="rounded-2xl p-3.5 sm:p-5 text-white shadow flex flex-wrap items-center justify-between gap-3" style="background: linear-gradient(135deg, var(--color-secondary) 0%, #26282C 100%);">
     <div class="space-y-1">
-      <div class="flex flex-wrap items-center gap-2">
+      <div class="flex flex-wrap items-center gap-1.5">
         {% if request.user.worker_code %}
-        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold font-mono bg-white/15 border border-white/25">{{ request.user.worker_code }}</span>
+        <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold font-mono bg-white/15 border border-white/25">{{ request.user.worker_code }}</span>
         {% endif %}
-        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-amber-400/25 text-amber-100 border border-amber-300/40">CONDUCTOR / REPARTIDOR</span>
+        <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold text-white" style="background:var(--color-primary);">CONDUCTOR</span>
         {% if request.user.branch %}
-        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-sky-400/20 text-sky-100 border border-sky-300/30">
-          {{ request.user.branch.name }} ({{ request.user.branch.code }})
+        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/10 text-slate-200 border border-white/20">
+          {{ request.user.branch.name }}
         </span>
         {% endif %}
         {% if pending_stops_count > 0 %}
-        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-400/25 text-emerald-100 border border-emerald-300/40">EN SERVICIO ACTIVO</span>
+        <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-500/25 text-emerald-200 border border-emerald-400/40">EN SERVICIO</span>
         {% else %}
-        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-white/15 text-sky-100 border border-white/25">DISPONIBLE EN BASE</span>
+        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/15 text-slate-200 border border-white/25">DISPONIBLE</span>
         {% endif %}
       </div>
-      <h2 class="text-2xl font-black tracking-tight text-white">{{ request.user.display_name }}</h2>
+      <h2 class="text-lg sm:text-xl font-black tracking-tight text-white">{{ request.user.display_name }}</h2>
       <p class="text-xs text-sky-100/90">
         {% if assigned_vehicle %}
         <strong>Unidad asignada:</strong> {{ assigned_vehicle.plate }} — {{ assigned_vehicle.brand_model }} ({{ assigned_vehicle.get_vehicle_type_display }}){% if assigned_vehicle.vehicle_code %} • {{ assigned_vehicle.vehicle_code }}{% endif %}

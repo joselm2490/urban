@@ -19,6 +19,7 @@ def create_dispatch_manifest(
     shipments=None,
     actor=None,
     note: str = '',
+    depart_immediately: bool = False,
 ) -> DispatchManifest:
     """
     Step 1 of Batch Relay Custody:
@@ -162,6 +163,15 @@ def create_dispatch_manifest(
             location=from_branch.location or s.origin_location,
             location_label=f"Depósito {from_branch.name} ({from_branch.city})",
             create_by=actor,
+        )
+
+    if depart_immediately:
+        leg_ids = list(manifest.legs.values_list('id', flat=True))
+        driver_confirm_manifest_departure(
+            manifest=manifest,
+            driver_user=driver,
+            checked_leg_ids=leg_ids,
+            note=note or 'Despacho y salida directa desde depósito.',
         )
 
     return manifest
@@ -317,15 +327,19 @@ def warehouse_receive_manifest(
         raise PermissionDenied('Solo un Depositario (o Gerente) puede verificar y recibir un manifiesto.')
     if manifest.to_branch_id != branch.id and not custodian_user.is_super_admin:
         raise ValidationError(f"El manifiesto {manifest.code} está dirigido a {manifest.to_branch.name}, no a {branch.name}.")
-    if manifest.status not in ('in_transit', 'driver_arrived'):
+    if manifest.status not in ('pending_driver_check', 'in_transit', 'driver_arrived'):
         raise ValidationError(f"El manifiesto {manifest.code} no está listo para recepción (estado: {manifest.get_status_display()}).")
+
+    now = timezone.now()
+    if not manifest.driver_arrived_at:
+        manifest.driver_arrived_at = now
+        manifest.save(update_fields=['driver_arrived_at', 'write_date'])
 
     legs = list(
         manifest.legs.select_related('shipment', 'from_branch', 'to_branch', 'driver')
-        .filter(status__in=['in_transit', 'driver_arrived'])
+        .filter(status__in=['pending_driver_check', 'in_transit', 'driver_arrived'])
         .order_by('id')
     )
-    now = timezone.now()
     received_ok_count = 0
     issues_count = 0
     driver_lbl = manifest.driver.display_name if manifest.driver else 'Conductor'

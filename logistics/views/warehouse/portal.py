@@ -137,7 +137,7 @@ def warehouse_portal_view(request, pk=None):
     ).prefetch_related('legs__shipment__destination_branch', 'legs__shipment__pieces')
 
     incoming_manifests = list(
-        manifest_qs.filter(to_branch=branch, status__in=['in_transit', 'driver_arrived']).order_by('-driver_arrived_at', '-create_date')
+        manifest_qs.filter(to_branch=branch, status__in=['pending_driver_check', 'in_transit', 'driver_arrived']).order_by('-driver_arrived_at', '-create_date')
     )
     incoming_manifest_ship_ids = {
         leg.shipment_id

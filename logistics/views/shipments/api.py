@@ -288,6 +288,8 @@ def api_shipment_detail_json(request, pk):
                 'number': active_invoice.invoice_number,
                 'state': active_invoice.state,
                 'state_label': active_invoice.get_state_display(),
+                'remaining_bs': float(active_invoice.remaining_balance_bs),
+                'remaining_usd': float(active_invoice.remaining_balance_usd),
                 'pdf_url': reverse('logistics:invoice_pdf', args=[active_invoice.pk]),
                 'can_cancel': bool(active_invoice.state != 'cancel' and request.user.has_functionality('cancel_invoices')),
                 'cancel_url': reverse('logistics:invoice_cancel', args=[active_invoice.pk]),
@@ -296,4 +298,85 @@ def api_shipment_detail_json(request, pk):
             'legs': legs,
             'events': events,
         },
+    })
+
+
+@login_required
+@tenant_required
+@requires_functionality('view_shipments')
+def api_deliver_shipment_counter(request, pk):
+    """Unified 1-step counter delivery: collects pending COD invoice payment (if any) and marks shipment delivered."""
+    if request.method != 'POST':
+        return JsonResponse({'success': False, 'error': 'Método no permitido.'}, status=405)
+
+    shipment = get_object_or_404(
+        Shipment.objects.select_related('origin_branch', 'destination_branch', 'current_branch').prefetch_related('invoices'),
+        pk=pk,
+    )
+    if not _shipment_involves_user_branch(request.user, shipment):
+        return JsonResponse({'success': False, 'error': 'No tienes permisos para entregar envíos de otras sucursales.'}, status=403)
+    if shipment.status not in ('at_destination_branch', 'out_for_delivery'):
+        return JsonResponse({'success': False, 'error': f'El envío {shipment.tracking_code} no está disponible para retiro (estado: {shipment.get_status_display()}).'}, status=400)
+
+    received_by = (request.POST.get('received_by_name') or shipment.recipient_name or '').strip()
+    received_doc = (request.POST.get('received_by_document') or shipment.recipient_document or '').strip()
+    notes = (request.POST.get('delivery_notes') or '').strip()
+    if not received_by:
+        return JsonResponse({'success': False, 'error': 'Debes indicar el nombre de quien retira el paquete.'}, status=400)
+
+    active_inv = shipment.invoices.exclude(state='cancel').order_by('-id').first()
+    try:
+        with transaction.atomic():
+            if active_inv and active_inv.remaining_balance_bs > Decimal('0.00'):
+                pm = (request.POST.get('payment_method') or '').strip()
+                bank = (request.POST.get('bank_name') or '').strip()
+                ref = (request.POST.get('reference') or '').strip()
+                if not pm:
+                    return JsonResponse({'success': False, 'error': 'Este envío tiene saldo pendiente (COD). Selecciona el método de pago para cobrar y entregar.'}, status=400)
+                payments_data = [{
+                    'payment_method': pm,
+                    'bank_name': bank,
+                    'reference': ref,
+                    'payment_date': timezone.localdate().isoformat(),
+                    'amount_bs': str(active_inv.remaining_balance_bs),
+                }]
+                process_invoice_payments(
+                    invoice=active_inv,
+                    user=request.user,
+                    payments_data=payments_data,
+                    note=f"Cobro en taquilla al entregar guía {shipment.tracking_code}",
+                )
+
+            now = timezone.now()
+            shipment.status = 'delivered'
+            shipment.delivered_at = now
+            shipment.received_by_name = f"{received_by} ({received_doc})" if received_doc else received_by
+            shipment.delivery_notes = notes
+            shipment.write_by = request.user
+            ev_title = f"Entregado en oficina a {received_by}"
+            shipment.history_log = append_history_log(shipment.history_log, ev_title, request.user)
+            shipment.save()
+
+            ShipmentPiece.all_objects.filter(shipment=shipment).exclude(status__in=['missing', 'damaged_rejected']).update(
+                status='delivered',
+                last_inspected_by=request.user,
+                last_inspected_at=now,
+            )
+            dest_b = shipment.destination_branch or shipment.current_branch
+            ShipmentEvent.all_objects.create(
+                tenant=shipment.tenant,
+                shipment=shipment,
+                status='delivered',
+                title=ev_title,
+                description=f"Retirado por {received_by} ({received_doc or 'S/D'}). {notes}".strip(),
+                location=dest_b.location if dest_b else shipment.destination_location,
+                location_label=f"{dest_b.name} ({dest_b.city})" if dest_b else 'Oficina Destino',
+                create_by=request.user,
+            )
+    except Exception as exc:
+        return JsonResponse({'success': False, 'error': str(exc)}, status=400)
+
+    return JsonResponse({
+        'success': True,
+        'message': f'Guía {shipment.tracking_code} entregada correctamente a {received_by}.',
     })
