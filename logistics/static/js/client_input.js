@@ -406,78 +406,147 @@
     if (!modal) {
       modal = document.createElement('div');
       modal.id = 'urban-quick-client-modal';
-      modal.className = 'hidden fixed inset-0 items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4';
+      modal.className = 'hidden fixed inset-0 items-center justify-center bg-slate-900/60 backdrop-blur-sm p-3 sm:p-4 overflow-y-auto';
       modal.style.zIndex = '9999';
       modal.innerHTML = `
-        <div class="bg-white rounded-3xl w-full shadow-2xl border overflow-hidden mx-auto" style="max-width: 32rem; border-color:#E2E0D8;">
-          <div class="px-5 py-4 border-b flex items-center justify-between" style="background:#FAF9F6; border-color:#EAE8E0;">
+        <div class="bg-[#F6F5F0] rounded-3xl w-full shadow-2xl border overflow-hidden mx-auto my-auto max-h-[92vh] flex flex-col" style="max-width: 56rem; border-color:#E2E0D8;">
+          <div class="px-5 py-3.5 bg-white border-b flex items-center justify-between shrink-0" style="border-color:#EAE8E0;">
             <div class="flex items-center gap-2.5">
               <span class="material-symbols-outlined text-xl" style="color:var(--color-primary);">person_add</span>
-              <h3 class="font-display font-bold text-base" style="color:var(--color-secondary);">Registrar Nuevo Cliente</h3>
+              <h3 class="font-display font-bold text-base sm:text-lg" style="color:var(--color-secondary);">Registrar Nuevo Cliente</h3>
             </div>
-            <button type="button" id="uqc-close-btn" class="p-1.5 rounded-full hover:bg-slate-200/70 text-slate-500 cursor-pointer">
+            <button type="button" id="uqc-close-btn" class="p-1.5 rounded-full hover:bg-slate-100 text-slate-500 cursor-pointer">
               <span class="material-symbols-outlined text-xl">close</span>
             </button>
           </div>
-          <form id="uqc-form" class="p-5 space-y-3.5 text-xs sm:text-sm">
-            <div>
-              <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Tipo de Cliente</label>
-              <select id="uqc-type" class="w-full rounded-xl border px-3 py-2 bg-[#FAF9F6]" style="border-color:#D8D5CB;">
-                <option value="natural">Persona Natural</option>
-                <option value="juridico">Persona Jurídica</option>
-                <option value="firma">Firma Personal</option>
-              </select>
-            </div>
-            <div>
-              <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Cédula / RIF *</label>
-              <div class="flex gap-2">
-                <select id="uqc-prefix" class="w-20 rounded-xl border px-2.5 py-2 bg-[#FAF9F6] font-mono font-bold" style="border-color:#D8D5CB;">
-                  <option value="V">V</option>
-                  <option value="E">E</option>
-                  <option value="J">J</option>
-                  <option value="G">G</option>
-                  <option value="P">P</option>
-                </select>
-                <input id="uqc-number" type="text" inputmode="numeric" maxlength="12" required placeholder="Ej: 20651005" class="flex-1 rounded-xl border px-3 py-2 bg-[#FAF9F6] font-mono" style="border-color:#D8D5CB;">
-              </div>
-              <div id="uqc-dup-box" class="hidden mt-2 p-2.5 rounded-xl border text-xs flex items-center justify-between gap-2" style="background:#FFF5F0; border-color:rgba(255,77,0,0.35); color:#9A3412;">
-                <span id="uqc-dup-msg"></span>
-                <button type="button" id="uqc-load-existing" class="font-extrabold underline shrink-0 cursor-pointer" style="color:var(--color-primary);">Cargar cliente</button>
-              </div>
-            </div>
-            <div>
-              <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Nombre / Razón Social *</label>
-              <input id="uqc-name" type="text" required placeholder="Nombre completo o empresa" class="w-full rounded-xl border px-3 py-2 bg-[#FAF9F6]" style="border-color:#D8D5CB;">
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Teléfono Móvil *</label>
-                <div class="flex items-center gap-2">
-                  <select id="uqc-phone-code" required class="rounded-xl border px-2 py-2 bg-[#FAF9F6] font-mono text-xs sm:text-sm" style="width:6rem; flex:0 0 6rem; border-color:#D8D5CB;">
-                    <option value="">Cód.</option>
-                    <option value="0412">0412</option>
-                    <option value="0414">0414</option>
-                    <option value="0416">0416</option>
-                    <option value="0422">0422</option>
-                    <option value="0424">0424</option>
-                    <option value="0426">0426</option>
-                  </select>
-                  <input id="uqc-phone-num" type="text" inputmode="numeric" maxlength="7" minlength="7" required placeholder="1234567" class="rounded-xl border px-3 py-2 bg-[#FAF9F6] font-mono" style="flex:1 1 0%; min-width:0; border-color:#D8D5CB;">
+          <form id="uqc-form" class="p-4 sm:p-5 space-y-4 overflow-y-auto text-xs sm:text-sm">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+              <!-- Left Card: Datos Personales / Jurídicos -->
+              <div class="lg:col-span-7 bg-white rounded-2xl border shadow-xs p-4 sm:p-5 space-y-4" style="border-color:#E2E0D8;">
+                <div class="flex items-center gap-2 pb-2.5 border-b font-display font-bold text-sm" style="border-color:#EAE8E0; color:var(--color-secondary);">
+                  <span class="material-symbols-outlined text-lg" style="color:var(--color-primary);">badge</span>
+                  <span>Datos Personales / Jurídicos</span>
+                </div>
+                <div>
+                  <label class="block text-[11px] font-mono font-bold uppercase text-slate-500 mb-1.5">Tipo de Cliente *</label>
+                  <div class="grid grid-cols-3 gap-2">
+                    <label class="flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl border bg-[#FAF9F6] cursor-pointer text-xs font-bold" style="border-color:#D8D5CB;">
+                      <input type="radio" name="uqc_client_type" value="natural" checked style="accent-color:var(--color-primary);">
+                      <span>Natural</span>
+                    </label>
+                    <label class="flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl border bg-[#FAF9F6] cursor-pointer text-xs font-bold" style="border-color:#D8D5CB;">
+                      <input type="radio" name="uqc_client_type" value="juridico" style="accent-color:var(--color-primary);">
+                      <span>Jurídico</span>
+                    </label>
+                    <label class="flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl border bg-[#FAF9F6] cursor-pointer text-xs font-bold" style="border-color:#D8D5CB;">
+                      <input type="radio" name="uqc_client_type" value="firma" style="accent-color:var(--color-primary);">
+                      <span>Firma Personal</span>
+                    </label>
+                  </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                  <div class="sm:col-span-5">
+                    <label class="block text-[11px] font-mono font-bold uppercase text-slate-500 mb-1">RIF / Cédula *</label>
+                    <div class="flex items-center gap-1.5">
+                      <select id="uqc-prefix" class="rounded-xl border px-2 py-2 bg-[#FAF9F6] font-mono font-bold text-xs sm:text-sm" style="width:4.2rem; flex:0 0 4.2rem; border-color:#D8D5CB;">
+                        <option value="V">V</option>
+                        <option value="E">E</option>
+                        <option value="J">J</option>
+                        <option value="G">G</option>
+                        <option value="P">P</option>
+                      </select>
+                      <input id="uqc-number" type="text" inputmode="numeric" maxlength="12" required placeholder="Ej. 12345678" class="rounded-xl border px-2.5 py-2 bg-[#FAF9F6] font-mono text-xs sm:text-sm" style="flex:1 1 0%; min-width:0; border-color:#D8D5CB;">
+                    </div>
+                  </div>
+                  <div class="sm:col-span-7">
+                    <label class="block text-[11px] font-mono font-bold uppercase text-slate-500 mb-1">Nombre o Razón Social *</label>
+                    <input id="uqc-name" type="text" required placeholder="Ej. Juan Pérez / Inversiones C.A." class="w-full rounded-xl border px-3 py-2 bg-[#FAF9F6] text-xs sm:text-sm" style="border-color:#D8D5CB;">
+                  </div>
+                </div>
+                <div id="uqc-dup-box" class="hidden p-2.5 rounded-xl border text-xs flex items-center justify-between gap-2" style="background:#FFF5F0; border-color:rgba(255,77,0,0.35); color:#9A3412;">
+                  <span id="uqc-dup-msg"></span>
+                  <button type="button" id="uqc-load-existing" class="font-extrabold underline shrink-0 cursor-pointer" style="color:var(--color-primary);">Cargar cliente</button>
+                </div>
+                <div>
+                  <label class="block text-[11px] font-mono font-bold uppercase text-slate-500 mb-1">Observaciones (Opcional)</label>
+                  <textarea id="uqc-notes" rows="2" placeholder="Notas internas del cliente..." class="w-full rounded-xl border p-2.5 bg-[#FAF9F6] text-xs sm:text-sm" style="border-color:#D8D5CB;"></textarea>
                 </div>
               </div>
-              <div>
-                <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Correo Electrónico</label>
-                <input id="uqc-email" type="email" placeholder="opcional@correo.com" class="w-full rounded-xl border px-3 py-2 bg-[#FAF9F6]" style="border-color:#D8D5CB;">
+
+              <!-- Right Card: Datos de Contacto -->
+              <div class="lg:col-span-5 bg-white rounded-2xl border shadow-xs p-4 sm:p-5 space-y-4" style="border-color:#E2E0D8;">
+                <div class="flex items-center gap-2 pb-2.5 border-b font-display font-bold text-sm" style="border-color:#EAE8E0; color:var(--color-secondary);">
+                  <span class="material-symbols-outlined text-lg" style="color:var(--color-primary);">contact_phone</span>
+                  <span>Datos de Contacto</span>
+                </div>
+                <div>
+                  <label class="block text-[11px] font-mono font-bold uppercase text-slate-500 mb-1">Correo Electrónico (Opcional)</label>
+                  <input id="uqc-email" type="email" placeholder="ejemplo@correo.com" class="w-full rounded-xl border px-3 py-2 bg-[#FAF9F6] text-xs sm:text-sm" style="border-color:#D8D5CB;">
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label class="block text-[11px] font-mono font-bold uppercase text-slate-500 mb-1">Teléfono Móvil *</label>
+                    <div class="flex items-center gap-1.5">
+                      <select id="uqc-phone-code" required class="rounded-xl border px-2 py-2 bg-[#FAF9F6] font-mono text-xs" style="width:4.8rem; flex:0 0 4.8rem; border-color:#D8D5CB;">
+                        <option value="">Cód.</option>
+                        <option value="0412">0412</option>
+                        <option value="0414">0414</option>
+                        <option value="0416">0416</option>
+                        <option value="0422">0422</option>
+                        <option value="0424">0424</option>
+                        <option value="0426">0426</option>
+                      </select>
+                      <input id="uqc-phone-num" type="text" inputmode="numeric" maxlength="7" minlength="7" required placeholder="1234567" class="rounded-xl border px-2.5 py-2 bg-[#FAF9F6] font-mono text-xs" style="flex:1 1 0%; min-width:0; border-color:#D8D5CB;">
+                    </div>
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-mono font-bold uppercase text-slate-500 mb-1">Teléfono Fijo (Opcional)</label>
+                    <div class="flex items-center gap-1.5">
+                      <select id="uqc-phone2-code" class="rounded-xl border px-2 py-2 bg-[#FAF9F6] font-mono text-xs" style="width:4.8rem; flex:0 0 4.8rem; border-color:#D8D5CB;">
+                        <option value="">Cód.</option>
+                        <option value="0212">0212</option>
+                        <option value="0241">0241</option>
+                        <option value="0243">0243</option>
+                        <option value="0244">0244</option>
+                        <option value="0246">0246</option>
+                        <option value="0251">0251</option>
+                        <option value="0261">0261</option>
+                        <option value="0274">0274</option>
+                        <option value="0281">0281</option>
+                        <option value="0295">0295</option>
+                        <option value="0412">0412</option>
+                        <option value="0414">0414</option>
+                        <option value="0416">0416</option>
+                        <option value="0422">0422</option>
+                        <option value="0424">0424</option>
+                        <option value="0426">0426</option>
+                      </select>
+                      <input id="uqc-phone2-num" type="text" inputmode="numeric" maxlength="7" placeholder="1234567" class="rounded-xl border px-2.5 py-2 bg-[#FAF9F6] font-mono text-xs" style="flex:1 1 0%; min-width:0; border-color:#D8D5CB;">
+                    </div>
+                  </div>
+                </div>
+                <div>
+                  <label class="block text-[11px] font-mono font-bold uppercase text-slate-500 mb-1">Domicilio / Dirección Fiscal</label>
+                  <textarea id="uqc-address" rows="3" placeholder="Dirección completa del cliente..." class="w-full rounded-xl border p-2.5 bg-[#FAF9F6] text-xs sm:text-sm" style="border-color:#D8D5CB;"></textarea>
+                </div>
               </div>
             </div>
-            <div>
-              <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Dirección</label>
-              <input id="uqc-address" type="text" placeholder="Dirección fiscal o de domicilio (opcional)" class="w-full rounded-xl border px-3 py-2 bg-[#FAF9F6]" style="border-color:#D8D5CB;">
-            </div>
-            <div id="uqc-error" class="hidden text-xs font-bold text-rose-600"></div>
-            <div class="pt-2 flex items-center justify-end gap-2">
-              <button type="button" id="uqc-cancel-btn" class="px-4 py-2 rounded-xl border font-bold text-xs bg-white hover:bg-slate-50 cursor-pointer" style="border-color:#D8D5CB; color:var(--color-secondary);">Cancelar</button>
-              <button type="submit" id="uqc-submit-btn" class="px-5 py-2 rounded-xl text-white font-bold text-xs shadow-xs hover:opacity-95 cursor-pointer" style="background:var(--color-primary);">Guardar Cliente</button>
+
+            <div id="uqc-error" class="hidden text-xs font-bold text-rose-600 px-1"></div>
+
+            <!-- Bottom Action Bar -->
+            <div class="bg-white rounded-2xl border shadow-xs px-4 py-3 flex flex-wrap items-center justify-between gap-3" style="border-color:#E2E0D8;">
+              <div class="text-xs text-slate-500 flex items-center gap-2">
+                <span class="material-symbols-outlined text-base" style="color:var(--color-primary);">info</span>
+                <span>Los campos marcados con <strong>*</strong> son obligatorios.</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <button type="button" id="uqc-cancel-btn" class="px-4 py-2 rounded-xl border font-bold text-xs bg-white hover:bg-slate-50 cursor-pointer" style="border-color:#D8D5CB; color:var(--color-secondary);">Cancelar</button>
+                <button type="submit" id="uqc-submit-btn" class="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl text-white font-bold text-xs shadow-xs hover:opacity-95 cursor-pointer" style="background:var(--color-primary);">
+                  <span class="material-symbols-outlined text-base">save</span>
+                  <span>Registrar Cliente</span>
+                </button>
+              </div>
             </div>
           </form>
         </div>
@@ -495,12 +564,17 @@
       modal.classList.remove('flex');
     }
 
-    const typeSel = modal.querySelector('#uqc-type');
+    const typeRadios = [...modal.querySelectorAll('input[name="uqc_client_type"]')];
+    const getSelectedType = () => (typeRadios.find((r) => r.checked)?.value || 'natural');
+    const setSelectedType = (val) => typeRadios.forEach((r) => { r.checked = r.value === val; });
     const prefixSel = modal.querySelector('#uqc-prefix');
     const numInput = modal.querySelector('#uqc-number');
     const nameInput = modal.querySelector('#uqc-name');
+    const notesInput = modal.querySelector('#uqc-notes');
     const phoneCodeSel = modal.querySelector('#uqc-phone-code');
     const phoneNumInput = modal.querySelector('#uqc-phone-num');
+    const phone2CodeSel = modal.querySelector('#uqc-phone2-code');
+    const phone2NumInput = modal.querySelector('#uqc-phone2-num');
     const emailInput = modal.querySelector('#uqc-email');
     const addrInput = modal.querySelector('#uqc-address');
     const dupBox = modal.querySelector('#uqc-dup-box');
@@ -508,6 +582,7 @@
     const loadExistingBtn = modal.querySelector('#uqc-load-existing');
     const errBox = modal.querySelector('#uqc-error');
     const submitBtn = modal.querySelector('#uqc-submit-btn');
+    const submitLabel = submitBtn.querySelector('span:last-child');
     const form = modal.querySelector('#uqc-form');
 
     let dupClient = null;
@@ -555,10 +630,16 @@
     resetState();
     phoneCodeSel.value = '';
     phoneNumInput.value = '';
+    phone2CodeSel.value = '';
+    phone2NumInput.value = '';
+    notesInput.value = '';
     emailInput.value = '';
     addrInput.value = '';
     phoneNumInput.oninput = () => {
       phoneNumInput.value = (phoneNumInput.value || '').replace(/\D/g, '').slice(0, 7);
+    };
+    phone2NumInput.oninput = () => {
+      phone2NumInput.value = (phone2NumInput.value || '').replace(/\D/g, '').slice(0, 7);
     };
 
     const q = (rawQuery || '').trim();
@@ -566,12 +647,12 @@
     if (m) {
       const p = m[1] || 'V';
       prefixSel.value = ['V', 'E', 'J', 'G', 'P'].includes(p) ? p : 'V';
-      typeSel.value = ['J', 'G'].includes(prefixSel.value) ? 'juridico' : 'natural';
+      setSelectedType(['J', 'G'].includes(prefixSel.value) ? 'juridico' : 'natural');
       numInput.value = m[2];
       nameInput.value = '';
     } else {
       prefixSel.value = 'V';
-      typeSel.value = 'natural';
+      setSelectedType('natural');
       numInput.value = '';
       nameInput.value = q;
     }
@@ -603,18 +684,24 @@
         errBox.classList.remove('hidden');
         return;
       }
+      const phone2Code = (phone2CodeSel.value || '').trim();
+      const phone2Num = (phone2NumInput.value || '').replace(/\D/g, '');
 
       submitBtn.disabled = true;
-      submitBtn.textContent = 'Guardando...';
+      if (submitLabel) submitLabel.textContent = 'Guardando...';
       try {
         const fd = new FormData();
-        fd.append('client_type', typeSel.value);
+        fd.append('client_type', getSelectedType());
         fd.append('doc_prefix', prefixSel.value);
         fd.append('doc_number', numInput.value.trim());
         fd.append('name', nameInput.value.trim());
         fd.append('phone', `${phoneCode}-${phoneNum}`);
+        if (phone2Code && phone2Num.length === 7) {
+          fd.append('phone_secondary', `${phone2Code}-${phone2Num}`);
+        }
         fd.append('email', emailInput.value.trim());
         fd.append('address', addrInput.value.trim());
+        fd.append('notes', notesInput.value.trim());
         fd.append('is_active', '1');
 
         const res = await fetch('/api/clients/save/', {
@@ -635,7 +722,7 @@
         errBox.classList.remove('hidden');
       } finally {
         submitBtn.disabled = false;
-        submitBtn.textContent = 'Guardar Cliente';
+        if (submitLabel) submitLabel.textContent = 'Registrar Cliente';
       }
     };
 
