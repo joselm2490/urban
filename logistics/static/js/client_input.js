@@ -317,7 +317,7 @@
               `;
               const regBtn = document.createElement('button');
               regBtn.type = 'button';
-              regBtn.className = 'inline-flex items-center justify-center gap-2 py-2.5 px-5 rounded-full text-white text-xs sm:text-sm font-bold shadow-sm hover:opacity-95 transition cursor-pointer';
+              regBtn.className = 'inline-flex items-center justify-center gap-1.5 py-2.5 px-5 rounded-xl text-white text-xs sm:text-sm font-bold shadow-xs hover:opacity-95 transition cursor-pointer';
               regBtn.style.background = 'var(--color-primary)';
               regBtn.innerHTML = '<span class="material-symbols-outlined text-base">person_add</span><span>Registrar Cliente</span>';
               regBtn.addEventListener('click', () => {
