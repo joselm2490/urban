@@ -141,7 +141,7 @@
         const nodeBg = isLast ? 'var(--color-primary)' : 'var(--color-secondary)';
         const iconName = pickIcon(ev.title);
         return `
-          <div class="grid grid-cols-[1fr_28px_1.35fr] gap-2.5 items-stretch">
+          <div class="grid grid-cols-[125px_28px_1fr] sm:grid-cols-[165px_28px_1fr] gap-3 items-stretch">
             <div class="flex items-center justify-end gap-2 py-2.5 text-right">
               <span class="font-mono text-[11px] text-slate-500 leading-tight">${ev.timestamp || ''}</span>
               <span class="material-symbols-outlined text-[18px] text-slate-500 shrink-0">${iconName}</span>

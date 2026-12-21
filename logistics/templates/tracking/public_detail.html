@@ -8,9 +8,9 @@
   <div id="trk-toast-container" class="fixed top-20 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
   <div class="bg-architectural-grid min-h-[calc(100vh-4rem)]">
-    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8 pb-12 space-y-6">
-      <!-- 1. MAIN TRACKING HERO CARD (Unified System Palette) -->
-      <section class="bg-white rounded-2xl border shadow-xs p-5 sm:p-7" style="border-color:#E2E0D8;">
+    <main class="max-w-4xl mx-auto px-4 sm:px-6 pt-6 sm:pt-8 pb-12">
+      <!-- UNIFIED TRACKING CARD -->
+      <section class="bg-white rounded-2xl border shadow-xs p-5 sm:p-7 space-y-6" style="border-color:#E2E0D8;">
         <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-6 border-b" style="border-color:#EAE8E0;">
           <div class="space-y-2.5">
             <div class="flex flex-wrap items-center gap-2 text-xs text-slate-500">
@@ -88,7 +88,7 @@
 
         <!-- Visual Horizontal Stepper / Progress Bar -->
         {% with st=shipment.status %}
-        <div class="pt-6">
+        <div class="pt-2 pb-6 border-b" style="border-color:#EAE8E0;">
           <div class="relative">
             <div class="hidden sm:block absolute top-5 left-[12.5%] right-[12.5%] h-1 rounded-full overflow-hidden" style="background:#EAE8E0;">
               <div
@@ -191,22 +191,22 @@
           </div>
         </div>
         {% endwith %}
-      </section>
 
-      <!-- 2. TIMELINE CARD (Full width, clean & focused) -->
-      <div class="bg-white rounded-2xl border shadow-xs p-5 sm:p-6" style="border-color:#E2E0D8;">
-        <div class="flex items-center justify-between mb-4 pb-3 border-b" style="border-color:#EAE8E0;">
-          <div class="flex items-center gap-2">
-            <span class="material-symbols-outlined text-lg" style="color:var(--color-primary);">list_alt</span>
-            <h2 class="font-display font-bold text-base" style="color:var(--color-secondary);">Seguimiento del Envío</h2>
+        <!-- Unified Timeline Section -->
+        <div>
+          <div class="flex items-center justify-between mb-4">
+            <div class="flex items-center gap-2">
+              <span class="material-symbols-outlined text-lg" style="color:var(--color-primary);">list_alt</span>
+              <h2 class="font-display font-bold text-base" style="color:var(--color-secondary);">Seguimiento del Envío</h2>
+            </div>
+            <span class="font-mono text-[11px] font-bold px-2.5 py-0.5 rounded-md border" style="background:#FAF9F6; border-color:#E2E0D8; color:var(--color-secondary);">
+              Tiempo Real
+            </span>
           </div>
-          <span class="font-mono text-[11px] font-bold px-2.5 py-0.5 rounded-md border" style="background:#FAF9F6; border-color:#E2E0D8; color:var(--color-secondary);">
-            Tiempo Real
-          </span>
-        </div>
 
-        <div id="trk-events-list" class="max-h-[480px] overflow-y-auto pr-1"></div>
-      </div>
+          <div id="trk-events-list" class="max-h-[420px] overflow-y-auto pr-1"></div>
+        </div>
+      </section>
     </main>
   </div>
 {% endblock %}
