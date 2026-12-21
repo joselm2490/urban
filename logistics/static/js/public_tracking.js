@@ -44,12 +44,12 @@
     relayPoints.forEach((rp) => {
       if (rp.lat == null || rp.lng == null) return;
       const pillLabel = `Relevo${relayPoints.length > 1 ? ` #${rp.index}` : ''}: ${rp.city || rp.name}`;
-      const relayEl = UrbanMap.makeRideryPin(pillLabel, '#26282C', false);
+      const relayEl = UrbanMap.makeRideryPin(pillLabel, UrbanMap.COLORS.originMint, false);
       new maplibregl.Marker({ element: relayEl })
         .setLngLat([Number(rp.lng), Number(rp.lat)])
         .setPopup(
           new maplibregl.Popup({ offset: 18 }).setHTML(
-            `<span style="display:inline-block;padding:1px 6px;border-radius:999px;background:#ede9fe;color:#5b21b6;font-size:10px;font-weight:700;margin-bottom:4px;">PUNTO DE RELEVO #${rp.index || 1}</span><br><strong>${rp.name} (${rp.code})</strong><br>${rp.address || rp.city || ''}`
+            `<span style="display:inline-block;padding:1px 6px;border-radius:999px;background:#FFF3ED;color:var(--color-primary, #FF4D00);font-size:10px;font-weight:700;margin-bottom:4px;">PUNTO DE RELEVO #${rp.index || 1}</span><br><strong>${rp.name} (${rp.code})</strong><br>${rp.address || rp.city || ''}`
           )
         )
         .addTo(map);
@@ -58,7 +58,7 @@
     drawTrackingRoute(true);
   }
 
-  const vehicleEl = (map && window.UrbanMap) ? UrbanMap.makeVehicleEl('#FF4D00') : null;
+  const vehicleEl = (map && window.UrbanMap) ? UrbanMap.makeVehicleEl(UrbanMap.COLORS.destMagenta) : null;
   let truckMarker = null;
 
   function ensureTruckMarker(lng, lat) {

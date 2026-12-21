@@ -296,17 +296,18 @@ window.UrbanMap = {
   /**
    * Exact Ridery floating-pill + white-center donut pin.
    */
-  makeRideryPin(pillText, color = '#FF4D00', pulse = false) {
+  makeRideryPin(pillText, color = null, pulse = false) {
+    const resolvedColor = color || this.COLORS.destMagenta;
     const donut = document.createElement('div');
     donut.className = 'ridery-donut-pin';
-    donut.style.borderColor = color;
+    donut.style.borderColor = resolvedColor;
     if (pulse) {
-      donut.classList.add(color === '#FF4D00' ? 'ridery-pulse-magenta' : 'ridery-pulse-mint');
+      donut.classList.add(resolvedColor === this.COLORS.destMagenta ? 'ridery-pulse-magenta' : 'ridery-pulse-mint');
     }
     if (pillText) {
       const pill = document.createElement('div');
       pill.className = 'ridery-donut-pill';
-      pill.style.background = color;
+      pill.style.background = resolvedColor;
       pill.textContent = pillText;
       donut.appendChild(pill);
     }
@@ -314,15 +315,16 @@ window.UrbanMap = {
   },
 
   /**
-   * Ridery blue GPS location dot.
+   * Ridery GPS location dot.
    */
   makeUserDotEl(pillText = '') {
     const dot = document.createElement('div');
     dot.className = 'ridery-user-dot';
+    dot.style.background = this.COLORS.userBlue;
     if (pillText) {
       const pill = document.createElement('div');
       pill.className = 'ridery-donut-pill';
-      pill.style.background = '#FF4D00';
+      pill.style.background = this.COLORS.userBlue;
       pill.style.bottom = '24px';
       pill.style.fontSize = '11px';
       pill.style.padding = '4px 10px';
@@ -332,11 +334,26 @@ window.UrbanMap = {
     return dot;
   },
 
+  makeBadgePin(label, bgColor = null, pulse = false, sizePx = 30) {
+    const el = document.createElement('div');
+    el.className = 'ridery-badge-pin';
+    el.style.background = bgColor || this.COLORS.originMint;
+    if (sizePx && sizePx !== 30) {
+      el.style.width = `${sizePx}px`;
+      el.style.height = `${sizePx}px`;
+      el.style.fontSize = sizePx >= 24 ? '11px' : '9px';
+      el.style.borderWidth = sizePx < 20 ? '2px' : '3px';
+    }
+    if (pulse) el.classList.add('ridery-pulse-mint');
+    if (label) el.textContent = label;
+    return el;
+  },
+
   /**
-   * Smart pin factory: 'D' -> Destino (#df1c67), 'O' -> Origen (#2ec99b),
-   * 'Tú' -> Blue GPS dot, and short codes -> crisp 30x30 circular Ridery badges.
+   * Smart pin factory: 'D' -> Destino, 'O' -> Origen,
+   * 'Tú' -> GPS dot, and short codes -> crisp circular Urban badges.
    */
-  makePinEl(label, bgColor = '#141517', pulse = false) {
+  makePinEl(label, bgColor = null, pulse = false) {
     if (label === 'D' || label === 'Destino') {
       return this.makeRideryPin('Destino', this.COLORS.destMagenta, true);
     }
@@ -349,21 +366,17 @@ window.UrbanMap = {
     if (label === 'S') {
       return this.makeRideryPin('Sucursal', this.COLORS.destMagenta, true);
     }
-    const el = document.createElement('div');
-    el.className = 'ridery-badge-pin';
-    el.style.background = bgColor;
-    if (pulse) el.classList.add('ridery-pulse-mint');
-    el.textContent = label;
-    return el;
+    return this.makeBadgePin(label, bgColor || this.COLORS.originMint, pulse);
   },
 
-  makeVehicleEl(bgColor = '#FF4D00') {
+  makeVehicleEl(bgColor = null) {
+    const resolvedBg = bgColor || this.COLORS.destMagenta;
     const wrapper = document.createElement('div');
     wrapper.style.cssText = 'width:40px;height:40px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;';
     wrapper.innerHTML = `
       <div class="urban-vehicle-rotator" style="
         width:36px;height:36px;border-radius:9999px;
-        background:${bgColor};color:#ffffff;
+        background:${resolvedBg};color:#ffffff;
         border:3px solid #ffffff;
         box-shadow:0 6px 18px rgba(0,0,0,0.34);
         display:flex;align-items:center;justify-content:center;
@@ -408,7 +421,7 @@ window.UrbanMap = {
     const lineLayerId = `urban-route-${sourceId}-line`;
 
     const apply = () => {
-      const lineColor = opts.color || '#10b981';
+      const lineColor = opts.color || this.COLORS.routeMint;
       const casingColor = opts.casingColor || '#ffffff';
 
       if (map.getSource(fullSourceId)) {
@@ -501,13 +514,13 @@ window.UrbanMap = {
           id: layerFill,
           type: 'fill',
           source: fullSourceId,
-          paint: { 'fill-color': '#FF4D00', 'fill-opacity': 0.14 },
+          paint: { 'fill-color': this.COLORS.routeMint, 'fill-opacity': 0.14 },
         });
         map.addLayer({
           id: layerLine,
           type: 'line',
           source: fullSourceId,
-          paint: { 'line-color': '#FF4D00', 'line-width': 2, 'line-dasharray': [2, 2] },
+          paint: { 'line-color': this.COLORS.routeMint, 'line-width': 2, 'line-dasharray': [2, 2] },
         });
       }
     };
@@ -561,7 +574,7 @@ window.UrbanMap = {
             const item = document.createElement('div');
             item.className = 'photon-item flex items-start gap-2';
             item.innerHTML = `
-              <span class="material-symbols-outlined text-base mt-0.5" style="color:#FF4D00;">location_on</span>
+              <span class="material-symbols-outlined text-base mt-0.5" style="color:var(--color-primary, #FF4D00);">location_on</span>
               <div class="min-w-0">
                 <div class="font-semibold text-slate-900 truncate">${p.name || p.street || fullLabel}</div>
                 <div class="text-[11px] text-slate-500 truncate">${fullLabel}</div>

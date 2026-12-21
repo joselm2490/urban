@@ -67,11 +67,7 @@
         el = UrbanMap.makePinEl('Origen');
         el.style.zIndex = '20';
       } else {
-        el = UrbanMap.makePinEl('A', '#52525B');
-        el.style.width = '22px';
-        el.style.height = '22px';
-        el.style.fontSize = '10px';
-        el.style.borderWidth = '2px';
+        el = UrbanMap.makeBadgePin('A', UrbanMap.COLORS.originMint, false, 22);
         el.style.opacity = '0.9';
         el.style.zIndex = '1';
       }

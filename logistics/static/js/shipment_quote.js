@@ -218,7 +218,7 @@
     if (mode === 'origin') {
       if (modeOriginBtn) {
         modeOriginBtn.className = 'px-3 py-1.5 rounded-lg text-white font-bold';
-        modeOriginBtn.style.background = '#141517';
+        modeOriginBtn.style.background = UrbanMap.COLORS.originMint;
       }
       if (modeDestBtn) {
         modeDestBtn.className = 'px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700';
@@ -227,7 +227,7 @@
     } else {
       if (modeDestBtn) {
         modeDestBtn.className = 'px-3 py-1.5 rounded-lg text-white font-bold';
-        modeDestBtn.style.background = '#FF4D00';
+        modeDestBtn.style.background = UrbanMap.COLORS.destMagenta;
       }
       if (modeOriginBtn) {
         modeOriginBtn.className = 'px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700';
@@ -247,30 +247,14 @@
     return branches.find((b) => String(b.id) === String(id)) || null;
   }
 
-  function makeCompactDotEl(label, bgColor, sizePx) {
-    const el = document.createElement('div');
-    el.style.width = `${sizePx}px`;
-    el.style.height = `${sizePx}px`;
-    el.style.borderRadius = '9999px';
-    el.style.background = bgColor;
-    el.style.border = '2px solid #ffffff';
-    el.style.boxShadow = '0 2px 6px rgba(15,23,42,0.28)';
-    el.style.display = 'flex';
-    el.style.alignItems = 'center';
-    el.style.justifyContent = 'center';
-    el.style.color = '#ffffff';
-    el.style.fontWeight = '800';
-    el.style.fontSize = sizePx >= 24 ? '11px' : '9px';
-    el.style.fontFamily = 'Inter, system-ui, sans-serif';
-    if (label) el.textContent = label;
-    return el;
-  }
-
   function renderOfficeMarkers() {
     officeMarkers.forEach((m) => m.remove());
     officeMarkers = [];
     const oId = String(branchSelect.value);
     const dId = String(destBranchSelect.value);
+    const priColor = UrbanMap.COLORS.destMagenta;
+    const secColor = UrbanMap.COLORS.originMint;
+    const sucColor = (window.URBAN_PALETTE && window.URBAN_PALETTE.success) || '#059669';
 
     branches.forEach((b) => {
       if (b.lat == null || b.lng == null) return;
@@ -283,13 +267,13 @@
       } else if (isOrigin) {
         el = UrbanMap.makePinEl('Origen');
       } else if (relayIdx !== -1) {
-        el = makeCompactDotEl(`R${relayIdx + 1}`, '#26282C', 28);
+        el = UrbanMap.makeBadgePin(`R${relayIdx + 1}`, secColor, false, 28);
       } else if (b.branch_level === 'principal') {
-        el = makeCompactDotEl('P', '#d97706', 26);
+        el = UrbanMap.makeBadgePin('P', priColor, false, 26);
       } else if (b.branch_level === 'primary' || b.is_collection_center) {
-        el = makeCompactDotEl('D', '#0d9488', 24);
+        el = UrbanMap.makeBadgePin('D', sucColor, false, 24);
       } else {
-        el = makeCompactDotEl('', '#52525B', 12);
+        el = UrbanMap.makeBadgePin('', secColor, false, 12);
       }
 
       el.title = `${b.name} (${b.level_label || 'Sucursal'})`;

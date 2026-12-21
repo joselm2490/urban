@@ -33,7 +33,7 @@ Tarifas Nacionales por Peso (kg) y Zona • Retiro en Oficina • Prepagado o CO
             Seleccionar Destino
           </button>
           {% else %}
-          <button type="button" id="mode-origin-btn" class="px-3 py-1.5 rounded-lg bg-blue-900 text-white">
+          <button type="button" id="mode-origin-btn" class="px-3 py-1.5 rounded-lg text-white font-bold" style="background:var(--color-secondary);">
             1. Origen (O)
           </button>
           <button type="button" id="mode-dest-btn" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700">
@@ -42,14 +42,14 @@ Tarifas Nacionales por Peso (kg) y Zona • Retiro en Oficina • Prepagado o CO
           {% endif %}
         </div>
         <div class="flex flex-wrap items-center gap-2 text-[11px] font-bold">
-          <span class="inline-flex items-center gap-1 text-amber-800">
-            <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>P Principal
+          <span class="inline-flex items-center gap-1" style="color:var(--color-secondary);">
+            <span class="w-2.5 h-2.5 rounded-full" style="background:var(--color-primary);"></span>P Principal
           </span>
-          <span class="inline-flex items-center gap-1 text-teal-800">
-            <span class="w-2.5 h-2.5 rounded-full bg-teal-600"></span>D Distribuidor
+          <span class="inline-flex items-center gap-1" style="color:var(--color-secondary);">
+            <span class="w-2.5 h-2.5 rounded-full" style="background:var(--color-success, #059669);"></span>D Distribuidor
           </span>
-          <span class="inline-flex items-center gap-1 text-violet-800">
-            <span class="w-2.5 h-2.5 rounded-full bg-violet-600"></span>R Relevo
+          <span class="inline-flex items-center gap-1" style="color:var(--color-secondary);">
+            <span class="w-2.5 h-2.5 rounded-full" style="background:var(--color-secondary);"></span>R Relevo
           </span>
           <span
             id="quote-provider-badge"

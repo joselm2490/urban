@@ -21,7 +21,7 @@
   function makeOfficePinEl(office) {
     const el = document.createElement('div');
     el.className = 'ridery-badge-pin';
-    el.style.background = '#FF4D00';
+    el.style.background = UrbanMap.COLORS.destMagenta;
     el.style.width = '30px';
     el.style.height = '30px';
     el.innerHTML = '<span class="material-symbols-outlined" style="font-size:16px;">storefront</span>';
@@ -49,7 +49,7 @@
           <div class="flex items-start justify-between gap-2">
             <div>
               <div class="flex items-center gap-1.5 flex-wrap">
-                <span class="w-2.5 h-2.5 rounded-full" style="background:#FF4D00;"></span>
+                <span class="w-2.5 h-2.5 rounded-full" style="background:var(--color-primary, #FF4D00);"></span>
                 <span class="font-bold text-sm text-slate-900">${o.name}</span>
               </div>
               <div class="text-xs font-semibold text-slate-600 mt-0.5">${o.city}, ${o.state}${o.region_display ? ` • ${o.region_display}` : ''}</div>
@@ -62,7 +62,7 @@
           </div>
           <div class="flex flex-wrap gap-1 mt-2">${srvBadges}</div>
           <div class="mt-3 flex items-center gap-3 text-xs font-bold">
-            <a href="${cfg.calcUrl}?origin_branch=${o.id}" style="color:#FF4D00;" class="hover:underline">Cotizar desde aquí →</a>
+            <a href="${cfg.calcUrl}?origin_branch=${o.id}" style="color:var(--color-primary, #FF4D00);" class="hover:underline">Cotizar desde aquí →</a>
             <a href="https://www.openstreetmap.org/?mlat=${o.lat}&mlon=${o.lng}#map=16/${o.lat}/${o.lng}" target="_blank" class="text-slate-500 hover:underline">Ver en mapa externo</a>
           </div>
         </div>
