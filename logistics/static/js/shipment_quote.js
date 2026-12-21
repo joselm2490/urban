@@ -252,26 +252,17 @@
     officeMarkers = [];
     const oId = String(branchSelect.value);
     const dId = String(destBranchSelect.value);
-    const priColor = UrbanMap.COLORS.destMagenta;
     const secColor = UrbanMap.COLORS.secondary;
-    const sucColor = UrbanMap.COLORS.originMint;
 
     branches.forEach((b) => {
       if (b.lat == null || b.lng == null) return;
       const isOrigin = String(b.id) === oId;
       const isDest = String(b.id) === dId;
-      const relayIdx = activeRelayIds.indexOf(b.id);
       let el;
       if (isDest) {
         el = UrbanMap.makePinEl('Destino');
       } else if (isOrigin) {
         el = UrbanMap.makePinEl('Origen');
-      } else if (relayIdx !== -1) {
-        el = UrbanMap.makeBadgePin(`R${relayIdx + 1}`, secColor, false, 28);
-      } else if (b.branch_level === 'principal') {
-        el = UrbanMap.makeBadgePin('P', priColor, false, 26);
-      } else if (b.branch_level === 'primary' || b.is_collection_center) {
-        el = UrbanMap.makeBadgePin('D', sucColor, false, 24);
       } else {
         el = UrbanMap.makeBadgePin('', secColor, false, 12);
       }
