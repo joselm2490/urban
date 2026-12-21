@@ -521,7 +521,7 @@
       document.getElementById('q-tariff-name').textContent = `${q.zone_label} • Franja: ${q.weight_bracket_label}`;
       document.getElementById('q-charge-weight').textContent = `${q.weight_kg.toFixed(2)} kg`;
       const daysLbl = q.estimated_days_label || (q.route_plan && q.route_plan.estimated_days_label) || '1 a 2 días hábiles';
-      document.getElementById('q-distance').innerHTML = `${q.distance_km.toFixed(1)} km <span class="block text-xs font-bold text-amber-300">${daysLbl}</span>`;
+      document.getElementById('q-distance').innerHTML = `${q.distance_km.toFixed(1)} km <span class="block text-xs font-bold text-slate-300">${daysLbl}</span>`;
       document.getElementById('q-total').textContent = `${sym}${q.total_price.toFixed(2)}`;
       const bsEl = document.getElementById('q-total-bs');
       if (bsEl) bsEl.textContent = UrbanUI.formatBs(q.total_price_bs);
