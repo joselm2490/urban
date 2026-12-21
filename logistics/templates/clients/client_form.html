@@ -78,11 +78,45 @@
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>
           <label class="block text-[11px] font-mono font-bold uppercase text-slate-500 mb-1">Teléfono Móvil *</label>
-          <input name="phone" type="text" required value="{{ form_data.phone }}" placeholder="0414-1234567" class="!rounded-xl !bg-[#FAF9F6] text-xs sm:text-sm font-mono" />
+          <input type="hidden" name="phone" id="cf-phone-hidden" value="{{ form_data.phone }}" />
+          <div class="flex gap-2">
+            <select id="cf-phone-code" required class="!rounded-xl !bg-[#FAF9F6] text-xs sm:text-sm font-mono w-24">
+              <option value="">Cód.</option>
+              <option value="0412">0412</option>
+              <option value="0414">0414</option>
+              <option value="0416">0416</option>
+              <option value="0422">0422</option>
+              <option value="0424">0424</option>
+              <option value="0426">0426</option>
+            </select>
+            <input id="cf-phone-num" type="text" inputmode="numeric" maxlength="7" minlength="7" required placeholder="1234567" class="!rounded-xl !bg-[#FAF9F6] text-xs sm:text-sm font-mono flex-1 min-w-0" />
+          </div>
         </div>
         <div>
           <label class="block text-[11px] font-mono font-bold uppercase text-slate-500 mb-1">Teléfono Fijo (Opcional)</label>
-          <input name="phone_secondary" type="text" value="{{ form_data.phone_secondary }}" placeholder="0212-1234567" class="!rounded-xl !bg-[#FAF9F6] text-xs sm:text-sm font-mono" />
+          <input type="hidden" name="phone_secondary" id="cf-phone2-hidden" value="{{ form_data.phone_secondary }}" />
+          <div class="flex gap-2">
+            <select id="cf-phone2-code" class="!rounded-xl !bg-[#FAF9F6] text-xs sm:text-sm font-mono w-24">
+              <option value="">Cód.</option>
+              <option value="0212">0212</option>
+              <option value="0241">0241</option>
+              <option value="0243">0243</option>
+              <option value="0244">0244</option>
+              <option value="0246">0246</option>
+              <option value="0251">0251</option>
+              <option value="0261">0261</option>
+              <option value="0274">0274</option>
+              <option value="0281">0281</option>
+              <option value="0295">0295</option>
+              <option value="0412">0412</option>
+              <option value="0414">0414</option>
+              <option value="0416">0416</option>
+              <option value="0422">0422</option>
+              <option value="0424">0424</option>
+              <option value="0426">0426</option>
+            </select>
+            <input id="cf-phone2-num" type="text" inputmode="numeric" maxlength="7" placeholder="1234567" class="!rounded-xl !bg-[#FAF9F6] text-xs sm:text-sm font-mono flex-1 min-w-0" />
+          </div>
         </div>
       </div>
 
@@ -110,4 +144,36 @@
     </div>
   </div>
 </form>
+<script>
+(function () {
+  function bindPhonePair(hiddenId, codeId, numId) {
+    const hidden = document.getElementById(hiddenId);
+    const codeSel = document.getElementById(codeId);
+    const numInp = document.getElementById(numId);
+    if (!hidden || !codeSel || !numInp) return;
+
+    const digits = (hidden.value || '').replace(/\D/g, '');
+    if (digits.length >= 11) {
+      const prefix = digits.slice(0, 4);
+      const rest = digits.slice(4, 11);
+      if ([...codeSel.options].some((o) => o.value === prefix)) {
+        codeSel.value = prefix;
+      }
+      numInp.value = rest;
+    } else if (digits.length > 0) {
+      numInp.value = digits.slice(0, 7);
+    }
+
+    const sync = () => {
+      numInp.value = (numInp.value || '').replace(/\D/g, '').slice(0, 7);
+      hidden.value = (codeSel.value && numInp.value) ? `${codeSel.value}-${numInp.value}` : '';
+    };
+    codeSel.addEventListener('change', sync);
+    numInp.addEventListener('input', sync);
+    hidden.closest('form')?.addEventListener('submit', sync);
+  }
+  bindPhonePair('cf-phone-hidden', 'cf-phone-code', 'cf-phone-num');
+  bindPhonePair('cf-phone2-hidden', 'cf-phone2-code', 'cf-phone2-num');
+})();
+</script>
 {% endblock %}

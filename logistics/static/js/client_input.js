@@ -452,7 +452,18 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Teléfono Móvil *</label>
-                <input id="uqc-phone" type="text" required placeholder="0414-1234567" class="w-full rounded-xl border px-3 py-2 bg-[#FAF9F6]" style="border-color:#D8D5CB;">
+                <div class="flex gap-2">
+                  <select id="uqc-phone-code" required class="w-24 rounded-xl border px-2 py-2 bg-[#FAF9F6] font-mono text-xs sm:text-sm" style="border-color:#D8D5CB;">
+                    <option value="">Cód.</option>
+                    <option value="0412">0412</option>
+                    <option value="0414">0414</option>
+                    <option value="0416">0416</option>
+                    <option value="0422">0422</option>
+                    <option value="0424">0424</option>
+                    <option value="0426">0426</option>
+                  </select>
+                  <input id="uqc-phone-num" type="text" inputmode="numeric" maxlength="7" minlength="7" required placeholder="1234567" class="flex-1 min-w-0 rounded-xl border px-3 py-2 bg-[#FAF9F6] font-mono" style="border-color:#D8D5CB;">
+                </div>
               </div>
               <div>
                 <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Correo Electrónico</label>
@@ -488,7 +499,8 @@
     const prefixSel = modal.querySelector('#uqc-prefix');
     const numInput = modal.querySelector('#uqc-number');
     const nameInput = modal.querySelector('#uqc-name');
-    const phoneInput = modal.querySelector('#uqc-phone');
+    const phoneCodeSel = modal.querySelector('#uqc-phone-code');
+    const phoneNumInput = modal.querySelector('#uqc-phone-num');
     const emailInput = modal.querySelector('#uqc-email');
     const addrInput = modal.querySelector('#uqc-address');
     const dupBox = modal.querySelector('#uqc-dup-box');
@@ -541,9 +553,13 @@
     };
 
     resetState();
-    phoneInput.value = '';
+    phoneCodeSel.value = '';
+    phoneNumInput.value = '';
     emailInput.value = '';
     addrInput.value = '';
+    phoneNumInput.oninput = () => {
+      phoneNumInput.value = (phoneNumInput.value || '').replace(/\D/g, '').slice(0, 7);
+    };
 
     const q = (rawQuery || '').trim();
     const m = q.toUpperCase().match(/^([VEJGPC])?[-\s]?(\d{4,12})$/);
@@ -580,6 +596,14 @@
       const isDup = await verifyDuplicate();
       if (isDup) return;
 
+      const phoneCode = (phoneCodeSel.value || '').trim();
+      const phoneNum = (phoneNumInput.value || '').replace(/\D/g, '');
+      if (!phoneCode || phoneNum.length !== 7) {
+        errBox.textContent = 'Seleccione un código (0412/0414/0416/0422/0424/0426) e ingrese 7 dígitos.';
+        errBox.classList.remove('hidden');
+        return;
+      }
+
       submitBtn.disabled = true;
       submitBtn.textContent = 'Guardando...';
       try {
@@ -588,7 +612,7 @@
         fd.append('doc_prefix', prefixSel.value);
         fd.append('doc_number', numInput.value.trim());
         fd.append('name', nameInput.value.trim());
-        fd.append('phone', phoneInput.value.trim());
+        fd.append('phone', `${phoneCode}-${phoneNum}`);
         fd.append('email', emailInput.value.trim());
         fd.append('address', addrInput.value.trim());
         fd.append('is_active', '1');
