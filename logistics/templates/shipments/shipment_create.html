@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static %}
+{% load static logistics_tags %}
 {% block title %}Nuevo Envío y Cotizador{% endblock %}
 {% block page_title %}Taquilla de Envíos Nacionales & Cotizador{% endblock %}
 {% block page_subtitle %}
@@ -343,7 +343,6 @@ Tarifas Nacionales por Peso (kg) y Zona • Retiro en Oficina • Prepagado o CO
 {{ branches_json|json_script:"quote-branches-data" }}
 {{ payment_methods_meta_json|json_script:"shipment-payment-methods-data" }}
 {{ banks_json|json_script:"shipment-banks-data" }}
-{% endblock %}
 
 {% if created_shipment %}
 <div id="post-emit-modal" class="fixed inset-0 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4" style="z-index: 9999;">
@@ -396,6 +395,7 @@ Tarifas Nacionales por Peso (kg) y Zona • Retiro en Oficina • Prepagado o CO
   </div>
 </div>
 {% endif %}
+{% endblock %}
 
 {% block extra_js %}
 <script>
