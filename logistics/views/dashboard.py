@@ -4,8 +4,8 @@ from django.contrib.auth.decorators import login_required
 from django.db.models import Sum, Count, Q
 from django.shortcuts import render, redirect
 from django.utils import timezone
-from logistics.models import Organization, Branch, Vehicle, Shipment, DeliveryRoute
-from logistics.services.scoping import scope_shipments_for_user, user_branch_scope_id
+from logistics.models import Organization, Branch, Vehicle, Shipment, DeliveryRoute, Invoice, InvoicePayment
+from logistics.services.scoping import scope_payments_for_user, scope_shipments_for_user, user_branch_scope_id
 
 
 @login_required
@@ -145,6 +145,28 @@ def dashboard_view(request):
         write_date__lt=now - timedelta(hours=72),
     ).count()
 
+    today = timezone.localdate()
+    today_payments = scope_payments_for_user(
+        InvoicePayment.objects.filter(payment_date=today).exclude(invoice__state='cancel'),
+        user,
+    )
+    method_labels = dict(Invoice.PAYMENT_METHOD_CHOICES)
+    by_method = (
+        today_payments.values('payment_method')
+        .annotate(c=Count('id'), bs=Sum('amount_bs'), usd=Sum('amount_usd'))
+        .order_by('-bs')
+    )
+    today_cash_rows = [
+        {
+            'label': method_labels.get(row['payment_method'], row['payment_method']),
+            'count': row['c'],
+            'bs': row['bs'] or Decimal('0.00'),
+            'usd': row['usd'] or Decimal('0.00'),
+        }
+        for row in by_method
+    ]
+    today_cash_total_bs = sum((r['bs'] for r in today_cash_rows), Decimal('0.00'))
+
     return render(request, 'dashboard_tenant.html', {
         'total_shipments': total_shipments,
         'pending_count': pending_count,
@@ -159,4 +181,7 @@ def dashboard_view(request):
         'map_points': map_points,
         'stalled_warehouse_count': stalled_warehouse_count,
         'overdue_pickup_count': overdue_pickup_count,
+        'today_cash_rows': today_cash_rows,
+        'today_cash_total_bs': today_cash_total_bs,
+        'today_iso': today.isoformat(),
     })

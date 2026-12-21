@@ -51,6 +51,15 @@ Tarifas Nacionales por Peso (kg) y Zona • Retiro en Oficina • Prepagado o CO
           >
             Listo
           </span>
+          <button
+            type="button"
+            id="btn-toggle-quote-map"
+            onclick="const m=document.getElementById('quote-map'); const hid=m.classList.toggle('hidden'); this.textContent=hid?'Ver mapa':'Ocultar mapa';"
+            class="px-2.5 py-1 rounded-lg border bg-white hover:bg-slate-50 text-[11px] font-bold cursor-pointer"
+            style="border-color:#D8D5CB; color:var(--color-secondary);"
+          >
+            Ocultar mapa
+          </button>
         </div>
       </div>
       <div id="quote-map" class="w-full h-[200px] sm:h-[300px] lg:h-[360px]"></div>
@@ -279,6 +288,15 @@ Tarifas Nacionales por Peso (kg) y Zona • Retiro en Oficina • Prepagado o CO
           </span>
         </div>
 
+        <!-- Quick 1-click weight shortcuts -->
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="text-[10px] font-bold uppercase text-slate-400 mr-1">Atajos:</span>
+          <button type="button" onclick="applyQuickWeight(0.25, 'document')" class="px-2.5 py-1 rounded-lg border bg-white hover:bg-[#FAF9F6] text-[11px] font-bold cursor-pointer" style="border-color:#D8D5CB; color:var(--color-secondary);">Sobre 0.25 kg</button>
+          <button type="button" onclick="applyQuickWeight(1, 'merchandise')" class="px-2.5 py-1 rounded-lg border bg-white hover:bg-[#FAF9F6] text-[11px] font-bold cursor-pointer" style="border-color:#D8D5CB; color:var(--color-secondary);">1 kg</button>
+          <button type="button" onclick="applyQuickWeight(2, 'merchandise')" class="px-2.5 py-1 rounded-lg border bg-white hover:bg-[#FAF9F6] text-[11px] font-bold cursor-pointer" style="border-color:#D8D5CB; color:var(--color-secondary);">2 kg</button>
+          <button type="button" onclick="applyQuickWeight(5, 'merchandise')" class="px-2.5 py-1 rounded-lg border bg-white hover:bg-[#FAF9F6] text-[11px] font-bold cursor-pointer" style="border-color:#D8D5CB; color:var(--color-secondary);">5 kg</button>
+        </div>
+
         <div id="pieces-rows-list" class="space-y-2.5"></div>
 
         <button
@@ -363,6 +381,11 @@ Tarifas Nacionales por Peso (kg) y Zona • Retiro en Oficina • Prepagado o CO
         </a>
         {% endif %}
       </div>
+      {% if created_whatsapp_url %}
+      <a href="{{ created_whatsapp_url }}" target="_blank" rel="noopener" class="w-full inline-flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-xl text-white text-xs font-bold shadow-xs hover:opacity-95" style="background:var(--color-success, #059669);">
+        <span class="material-symbols-outlined text-base">chat</span>Enviar Guía y Tracking por WhatsApp
+      </a>
+      {% endif %}
       <div class="pt-3 border-t flex items-center justify-between gap-2" style="border-color:#EAE8E0;">
         <a href="{% url 'logistics:shipment_list' %}" class="text-xs font-bold text-slate-500 hover:underline">Ir a Guías</a>
         <a href="{% url 'logistics:shipment_create' %}" class="px-5 py-2 rounded-xl text-white text-xs font-bold shadow-xs hover:opacity-95" style="background:var(--color-primary);">
@@ -375,6 +398,26 @@ Tarifas Nacionales por Peso (kg) y Zona • Retiro en Oficina • Prepagado o CO
 {% endif %}
 
 {% block extra_js %}
+<script>
+  window.applyQuickWeight = function (kg, pkgType) {
+    const firstRow = document.querySelector('#pieces-rows-list > div');
+    if (!firstRow) return;
+    const typeSel = firstRow.querySelector('select');
+    const weightInp = firstRow.querySelector('input[type="number"]');
+    if (typeSel && pkgType) {
+      typeSel.value = pkgType;
+      typeSel.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    setTimeout(() => {
+      const wInp = document.querySelector('#pieces-rows-list input[type="number"]');
+      if (wInp) {
+        wInp.value = String(kg);
+        wInp.dispatchEvent(new Event('input', { bubbles: true }));
+        wInp.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+    }, 30);
+  };
+</script>
 <script>
   window.QUOTE_CONFIG = {
     quoteUrl: "{% url 'logistics:api_quote_shipment' %}",

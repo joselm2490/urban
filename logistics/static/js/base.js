@@ -640,6 +640,15 @@ window.showResultModal = function (title, message, isSuccess = true, callback = 
   btnEl.addEventListener('click', closeHandler);
 };
 
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  document.querySelectorAll('div.fixed.inset-0.flex').forEach((m) => {
+    if (m.id === 'urban-result-modal') return;
+    m.classList.add('hidden');
+    m.classList.remove('flex');
+  });
+});
+
 document.addEventListener('DOMContentLoaded', () => {
   const syncBtn = document.getElementById('btn-sync-bcv');
   if (!syncBtn) return;

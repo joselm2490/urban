@@ -519,6 +519,7 @@ def shipment_create_view(request):
     created_pk = (request.GET.get('created_pk') or '').strip()
     created_shipment = None
     created_invoice = None
+    created_whatsapp_url = ''
     if created_pk.isdigit():
         created_shipment = (
             Shipment.objects.select_related('origin_branch', 'destination_branch')
@@ -528,6 +529,18 @@ def shipment_create_view(request):
         )
         if created_shipment:
             created_invoice = created_shipment.invoices.order_by('-id').first()
+            from urllib.parse import quote as url_quote
+            track_abs = request.build_absolute_uri(
+                reverse('logistics:public_tracking_detail', args=[created_shipment.tracking_code])
+            )
+            wa_text = (
+                f"Hola {created_shipment.recipient_name}, tu envío UrbiKargo "
+                f"({created_shipment.tracking_code}) hacia {created_shipment.destination_branch.city if created_shipment.destination_branch else 'oficina'} "
+                f"fue registrado. Rastréalo aquí: {track_abs}"
+            )
+            digits = ''.join(ch for ch in (created_shipment.recipient_phone or '') if ch.isdigit())
+            wa_phone = f"58{digits[1:]}" if digits.startswith('0') and len(digits) == 11 else digits
+            created_whatsapp_url = f"https://wa.me/{wa_phone}?text={url_quote(wa_text)}"
 
     return render(request, 'shipments/shipment_create.html', {
         'branches': branches,
@@ -538,6 +551,7 @@ def shipment_create_view(request):
         'locked_origin_branch': locked_origin_branch,
         'created_shipment': created_shipment,
         'created_invoice': created_invoice,
+        'created_whatsapp_url': created_whatsapp_url,
         'payment_method_choices': Invoice.PAYMENT_METHOD_CHOICES,
         'payment_method_items': payment_method_items,
         'payment_methods_meta_json': payment_methods_meta,

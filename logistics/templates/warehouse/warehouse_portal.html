@@ -585,10 +585,29 @@
       </div>
 
       {% if dispatchable_pool %}
+      {% if dispatch_groups %}
+      <div class="space-y-2">
+        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Agrupados automáticamente por próximo destino (1 clic para seleccionar lote)</div>
+        <div class="flex flex-wrap gap-2">
+          {% for g in dispatch_groups %}
+          <button
+            type="button"
+            onclick="selectDispatchGroup('{{ g.branch.id }}', '{{ g.shipment_ids|join:',' }}')"
+            class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border bg-white hover:bg-[#FAF9F6] text-xs font-bold shadow-xs transition cursor-pointer"
+            style="border-color:#D8D5CB; color:var(--color-secondary);"
+          >
+            <span class="material-symbols-outlined text-base" style="color:var(--color-primary);">local_shipping</span>
+            <span>Hacia {{ g.branch.city }}</span>
+            <span class="px-2 py-0.5 rounded-full text-[11px] font-extrabold text-white" style="background:var(--color-primary);">{{ g.count }}</span>
+          </button>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
       <div class="grid grid-cols-1 md:grid-cols-4 gap-3 bg-slate-50 p-3.5 rounded-2xl border border-slate-200">
         <div>
           <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Próxima Sucursal (Relevo) *</label>
-          <select name="to_branch_id" required class="!py-2 !text-xs font-semibold">
+          <select id="manifest-to-branch" name="to_branch_id" required class="!py-2 !text-xs font-semibold">
             <option value="">Seleccionar sucursal...</option>
             {% for ob in other_branches %}
             <option value="{{ ob.id }}">
@@ -672,6 +691,16 @@
           Despachar Lote
         </button>
       </div>
+      <script>
+        function selectDispatchGroup(branchId, idsCsv) {
+          const sel = document.getElementById('manifest-to-branch');
+          if (sel) sel.value = String(branchId);
+          const wanted = new Set((idsCsv || '').split(',').filter(Boolean));
+          document.querySelectorAll('input[name="shipment_ids"]').forEach((cb) => {
+            cb.checked = wanted.has(String(cb.value));
+          });
+        }
+      </script>
       {% else %}
       <div class="p-8 text-center text-sm text-slate-400">
         No hay paquetes en custodia de {{ branch.name }} disponibles para armar un manifiesto en este momento.

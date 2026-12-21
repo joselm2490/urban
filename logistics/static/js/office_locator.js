@@ -61,9 +61,9 @@
             <span class="material-symbols-outlined text-xs">schedule</span>${o.schedule_hours}
           </div>
           <div class="flex flex-wrap gap-1 mt-2">${srvBadges}</div>
-          <div class="mt-3 flex items-center gap-3 text-xs font-bold">
+          <div class="mt-3 flex flex-wrap items-center gap-3 text-xs font-bold">
             <a href="${cfg.calcUrl}?origin_branch=${o.id}" style="color:var(--color-primary, #FF4D00);" class="hover:underline">Cotizar desde aquí →</a>
-            <a href="https://www.openstreetmap.org/?mlat=${o.lat}&mlon=${o.lng}#map=16/${o.lat}/${o.lng}" target="_blank" class="text-slate-500 hover:underline">Ver en mapa externo</a>
+            <a href="https://www.google.com/maps/dir/?api=1&destination=${o.lat},${o.lng}" target="_blank" rel="noopener" class="text-slate-600 hover:underline inline-flex items-center gap-0.5"><span class="material-symbols-outlined text-sm">directions</span>Cómo llegar</a>
           </div>
         </div>
       `;

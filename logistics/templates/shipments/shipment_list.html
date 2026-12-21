@@ -25,6 +25,10 @@
         {% endif %}
       </div>
       <div class="flex items-center gap-2">
+        <a href="{% url 'logistics:shipment_list' %}?status=at_destination_branch" title="Ver paquetes listos para retiro en oficina" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold text-white transition hover:opacity-95" style="background:var(--color-success, #059669);">
+          <span class="material-symbols-outlined text-sm">storefront</span>
+          <span class="hidden sm:inline">Retiros en Oficina</span>
+        </a>
         <a href="{% url 'logistics:shipment_export_csv' %}{% if request.GET.urlencode %}?{{ request.GET.urlencode }}{% endif %}" title="Exportar Guías CSV" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-xs font-bold bg-white hover:bg-[#FAF9F6] transition" style="border-color:#D8D5CB; color:var(--color-secondary);">
           <span class="material-symbols-outlined text-sm" style="color:var(--color-primary);">download</span>
           <span class="hidden sm:inline">Exportar CSV</span>
@@ -200,6 +204,9 @@
                 {% if s.status == 'at_destination_branch' %}
                 <button type="button" onclick="openQuickDeliverModal({{ s.pk }})" title="Entregar / Cobrar en Oficina" aria-label="Entregar en Oficina" class="w-9 h-9 rounded-xl inline-flex items-center justify-center text-white shadow-xs hover:opacity-95 transition cursor-pointer" style="background:var(--color-success, #059669);">
                   <span class="material-symbols-outlined text-xl">how_to_reg</span>
+                </button>
+                <button type="button" onclick="notifyPickupWhatsApp('{{ s.tracking_code|escapejs }}', '{{ s.recipient_name|escapejs }}', '{{ s.recipient_phone|escapejs }}', '{{ s.destination_branch.name|default:''|escapejs }}')" title="Avisar por WhatsApp" aria-label="Avisar por WhatsApp" class="w-9 h-9 rounded-xl inline-flex items-center justify-center border bg-white hover:bg-emerald-50 text-emerald-700 transition cursor-pointer" style="border-color:#D8D5CB;">
+                  <span class="material-symbols-outlined text-xl">chat</span>
                 </button>
                 {% endif %}
                 <button type="button" onclick="openShipmentDetailModal({{ s.pk }})" title="Ver detalle" aria-label="Ver detalle" class="w-9 h-9 rounded-xl inline-flex items-center justify-center border bg-white hover:bg-slate-100 text-slate-700 transition cursor-pointer" style="border-color:#E2E0D8;">
@@ -988,6 +995,12 @@
 <script>
   let qdActiveId = null;
   let qdHasCod = false;
+  function notifyPickupWhatsApp(code, name, phone, branchName) {
+    const digits = (phone || '').replace(/\D/g, '');
+    const waPhone = (digits.startsWith('0') && digits.length === 11) ? `58${digits.slice(1)}` : digits;
+    const msg = `Hola ${name || ''}, tu paquete UrbiKargo (${code}) ya está disponible para retiro en ${branchName || 'nuestra oficina'}.`;
+    window.open(`https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
+  }
   function closeQuickDeliverModal() {
     const m = document.getElementById('quick-deliver-modal');
     if (m) { m.classList.add('hidden'); m.classList.remove('flex'); }

@@ -67,6 +67,33 @@
   </div>
 </div>
 
+<!-- Cierre de Caja Hoy -->
+<div class="card-elevation p-5 mb-6">
+  <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b" style="border-color:#EAE8E0;">
+    <div class="flex items-center gap-2">
+      <span class="material-symbols-outlined text-lg" style="color:var(--color-primary);">point_of_sale</span>
+      <h2 class="font-display font-bold text-sm sm:text-base" style="color:var(--color-secondary);">Cierre de Caja Hoy</h2>
+      <span class="text-xs font-mono font-bold px-2.5 py-0.5 rounded-full bg-[#FAF9F6] border" style="border-color:#E2E0D8; color:var(--color-secondary);">{{ today_cash_total_bs|money_bs }}</span>
+    </div>
+    <a href="{% url 'logistics:payment_export_csv' %}?date_from={{ today_iso }}&date_to={{ today_iso }}" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border bg-white hover:bg-[#FAF9F6] text-xs font-bold transition" style="border-color:#D8D5CB; color:var(--color-secondary);">
+      <span class="material-symbols-outlined text-sm" style="color:var(--color-primary);">download</span>Exportar Cierre CSV
+    </a>
+  </div>
+  {% if today_cash_rows %}
+  <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 pt-3">
+    {% for r in today_cash_rows %}
+    <div class="p-3 rounded-xl border bg-[#FAF9F6]" style="border-color:#EAE8E0;">
+      <div class="text-[11px] font-bold text-slate-500 truncate">{{ r.label }}</div>
+      <div class="font-mono font-extrabold text-sm mt-1" style="color:var(--color-secondary);">{{ r.bs|money_bs }}</div>
+      <div class="text-[10px] text-slate-500 font-mono mt-0.5">{{ r.count }} pago(s) • ${{ r.usd|floatformat:2 }}</div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="text-xs text-slate-400 pt-3">Aún no se han registrado pagos en el día de hoy.</p>
+  {% endif %}
+</div>
+
 <div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
   <!-- Latest Shipments -->
   <div class="xl:col-span-7 card-elevation overflow-hidden">

@@ -159,6 +159,15 @@ def warehouse_portal_view(request, pk=None):
 
     # Combined dispatchable pool for batch manifest builder (relay + origin)
     dispatchable_pool = relay_custody_shipments + origin_pending_shipments
+    grouped_map = {}
+    for s in dispatchable_pool:
+        hop = getattr(s, 'recommended_next_hop', None) or s.destination_branch
+        if not hop:
+            continue
+        grp = grouped_map.setdefault(hop.id, {'branch': hop, 'count': 0, 'shipment_ids': []})
+        grp['count'] += 1
+        grp['shipment_ids'].append(str(s.id))
+    dispatch_groups = sorted(grouped_map.values(), key=lambda g: (-g['count'], g['branch'].city))
 
     # 7. ALL PACKAGES PHYSICALLY INSIDE THIS OFFICE (created at counter, assigned not yet departed, relay, ready for pickup)
     in_office_shipments = list(
@@ -209,6 +218,7 @@ def warehouse_portal_view(request, pk=None):
         'relay_custody_shipments': relay_custody_shipments,
         'origin_pending_shipments': origin_pending_shipments,
         'dispatchable_pool': dispatchable_pool,
+        'dispatch_groups': dispatch_groups,
         'incoming_manifests': incoming_manifests,
         'outgoing_manifests': outgoing_manifests,
         'completed_manifests': completed_manifests,
