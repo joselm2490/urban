@@ -288,8 +288,8 @@ def api_shipment_detail_json(request, pk):
                 'number': active_invoice.invoice_number,
                 'state': active_invoice.state,
                 'state_label': active_invoice.get_state_display(),
-                'remaining_bs': float(active_invoice.remaining_balance_bs),
-                'remaining_usd': float(active_invoice.remaining_balance_usd),
+                'remaining_bs': float(active_invoice.residual_bs),
+                'remaining_usd': float(active_invoice.residual_usd),
                 'pdf_url': reverse('logistics:invoice_pdf', args=[active_invoice.pk]),
                 'can_cancel': bool(active_invoice.state != 'cancel' and request.user.has_functionality('cancel_invoices')),
                 'cancel_url': reverse('logistics:invoice_cancel', args=[active_invoice.pk]),
@@ -327,7 +327,7 @@ def api_deliver_shipment_counter(request, pk):
     active_inv = shipment.invoices.exclude(state='cancel').order_by('-id').first()
     try:
         with transaction.atomic():
-            if active_inv and active_inv.remaining_balance_bs > Decimal('0.00'):
+            if active_inv and active_inv.residual_bs > Decimal('0.00'):
                 pm = (request.POST.get('payment_method') or '').strip()
                 bank = (request.POST.get('bank_name') or '').strip()
                 ref = (request.POST.get('reference') or '').strip()
@@ -338,7 +338,7 @@ def api_deliver_shipment_counter(request, pk):
                     'bank_name': bank,
                     'reference': ref,
                     'payment_date': timezone.localdate().isoformat(),
-                    'amount_bs': str(active_inv.remaining_balance_bs),
+                    'amount_bs': str(active_inv.residual_bs),
                 }]
                 process_invoice_payments(
                     invoice=active_inv,
