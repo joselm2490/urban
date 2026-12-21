@@ -124,13 +124,39 @@
 
     const eventsEl = document.getElementById('trk-events-list');
     if (eventsEl && Array.isArray(d.events)) {
-      eventsEl.innerHTML = d.events.map((ev) => `
-        <div class="relative">
-          <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 ring-4 ring-emerald-50 absolute -left-[22px] top-1"></span>
-          <div class="text-xs font-extrabold text-slate-900">${ev.title}</div>
-          <div class="text-[10px] text-slate-400 font-medium mt-0.5">${ev.timestamp}${ev.location_label ? ` • ${ev.location_label}` : ''}</div>
-        </div>
-      `).join('');
+      const pickIcon = (title) => {
+        const t = (title || '').toLowerCase();
+        if (t.includes('entreg')) return 'check_circle';
+        if (t.includes('tránsito') || t.includes('viaje') || t.includes('camino') || t.includes('ruta')) return 'local_shipping';
+        if (t.includes('depósito') || t.includes('llegad') || t.includes('oficina') || t.includes('agencia')) return 'storefront';
+        return 'inventory_2';
+      };
+
+      eventsEl.innerHTML = d.events.map((ev, idx) => {
+        const isLast = idx === d.events.length - 1;
+        const isFirst = idx === 0;
+        const nodeBg = isFirst ? 'var(--color-primary)' : 'var(--color-secondary)';
+        const iconName = pickIcon(ev.title);
+        return `
+          <div class="grid grid-cols-[1fr_28px_1.35fr] gap-2.5 items-stretch">
+            <div class="flex items-center justify-end gap-2 py-2.5 text-right">
+              <span class="font-mono text-[11px] text-slate-500 leading-tight">${ev.timestamp || ''}</span>
+              <span class="material-symbols-outlined text-[18px] text-slate-500 shrink-0">${iconName}</span>
+            </div>
+            <div class="relative flex flex-col items-center justify-center">
+              ${idx > 0 ? '<div class="w-0.5 flex-1" style="background:var(--color-secondary); opacity:0.25;"></div>' : '<div class="flex-1"></div>'}
+              <span class="w-6 h-6 rounded-full flex items-center justify-center text-white shrink-0 shadow-xs z-10" style="background:${nodeBg};">
+                <span class="material-symbols-outlined text-[14px] font-bold">check</span>
+              </span>
+              ${!isLast ? '<div class="w-0.5 flex-1" style="background:var(--color-secondary); opacity:0.25;"></div>' : '<div class="flex-1"></div>'}
+            </div>
+            <div class="py-2.5 flex flex-col justify-center min-w-0">
+              <div class="text-xs font-extrabold uppercase tracking-tight leading-snug" style="color:${isFirst ? 'var(--color-primary)' : 'var(--color-secondary)'};">${ev.title}</div>
+              ${ev.location_label ? `<div class="text-[11px] text-slate-500 truncate mt-0.5">${ev.location_label}</div>` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
     }
   }
 
