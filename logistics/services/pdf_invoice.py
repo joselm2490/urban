@@ -358,11 +358,15 @@ def generate_invoice_pdf(invoice, tracking_url: str) -> bytes:
     c.roundRect(margin, y - tot_h, content_w, tot_h, 2 * mm, fill=1, stroke=0)
     c.setFillColor(colors.white)
     c.setFont("Helvetica-Bold", 9.5)
-    c.drawString(col_x[0] + 3.5 * mm, y - 7.5 * mm, "TOTAL FACTURADO (INCLUYE IVA, FPO E IGTF APLICABLES)")
+    c.drawString(col_x[0] + 3.5 * mm, y - 7.5 * mm, "TOTAL FACTURADO")
     c.setFont("Helvetica-Bold", 11)
     c.drawRightString(col_x[3] - 2.5 * mm, y - 7.5 * mm, _fmt_usd(invoice.total_usd, sym))
     c.drawRightString(col_x[4] - 3 * mm, y - 7.5 * mm, f"Bs. {_fmt_bs(invoice.total_bs)}")
-    y -= (tot_h + 7 * mm)
+    y -= (tot_h + 4 * mm)
+    c.setFillColor(muted_text)
+    c.setFont("Helvetica", 6.8)
+    c.drawString(margin, y, "Incluye tributos aplicables: IVA 16% (Valor Agregado), FPO 8% (Franqueo Postal Obligatorio < 30 kg) e IGTF 3% (Divisas en efectivo).")
+    y -= 4.5 * mm
 
     # ── Notes & Reference Box + QR Code ──
     qr = qrcode.QRCode(version=2, error_correction=qrcode.constants.ERROR_CORRECT_M, box_size=6, border=1)
