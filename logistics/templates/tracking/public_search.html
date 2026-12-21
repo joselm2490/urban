@@ -69,19 +69,5 @@
     </div>
     {% endif %}
 
-    {% if sample_shipments %}
-    <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-6">
-      <div class="text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-3">Guías activas de ejemplo (1 clic para ver mapa en vivo)</div>
-      <div class="flex flex-wrap gap-2.5">
-        {% for s in sample_shipments %}
-        <a href="{% url 'logistics:public_tracking_detail' s.tracking_code %}" class="px-4 py-2 rounded-full bg-[var(--color-background)] hover:bg-orange-50 border border-[#E2E0D8] text-xs font-extrabold text-[var(--color-secondary)] transition inline-flex items-center gap-2">
-          <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-          <span>{{ s.tracking_code }}</span>
-          <span class="text-slate-500 font-semibold">• {{ s.get_status_display }}</span>
-        </a>
-        {% endfor %}
-      </div>
-    </div>
-    {% endif %}
   </main>
 {% endblock %}

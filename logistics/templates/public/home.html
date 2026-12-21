@@ -83,20 +83,6 @@
                 Rastrear Envío
               </button>
             </form>
-
-            {% if sample_shipments %}
-            <div class="mt-5 pt-4 border-t" style="border-color:#26282C;">
-              <div class="text-[11px] font-mono text-slate-400 mb-2">Guías activas de ejemplo:</div>
-              <div class="flex flex-wrap gap-2">
-                {% for s in sample_shipments %}
-                <a href="{% url 'logistics:public_tracking_detail' s.tracking_code %}" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-md font-mono text-xs font-bold transition border hover:border-[var(--color-primary)]" style="background:#1A1B1E; border-color:#26282C; color:#FAF9F6;">
-                  <span class="w-1.5 h-1.5 rounded-full" style="background:var(--color-primary);"></span>
-                  {{ s.tracking_code }}
-                </a>
-                {% endfor %}
-              </div>
-            </div>
-            {% endif %}
           </div>
         </div>
       </div>

@@ -252,6 +252,19 @@ def route_create_view(request):
 
         try:
             with transaction.atomic():
+                locked_ids = set(
+                    Shipment.objects.select_for_update()
+                    .filter(pk__in=[s.pk for s in selected_shipments], status__in=['created', 'assigned', 'at_relay_branch'])
+                    .exclude(
+                        pk__in=ShipmentLeg.objects.filter(
+                            status__in=['pending_driver_check', 'in_transit', 'driver_arrived']
+                        ).values_list('shipment_id', flat=True)
+                    )
+                    .values_list('pk', flat=True)
+                )
+                if len(locked_ids) != len(selected_shipments):
+                    raise ValidationError('Uno o más envíos seleccionados ya fueron asignados a otra ruta.')
+
                 manifests = []
                 if enforce_piece_scan and branch and driver and grouped_by_hop:
                     ShipmentPiece.all_objects.filter(

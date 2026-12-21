@@ -4,7 +4,7 @@
 {% block page_subtitle %}Selección de envíos y orden de ruta.{% endblock %}
 
 {% block content %}
-<form method="post" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+<form id="route-create-form" method="post" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
   {% csrf_token %}
   <input type="hidden" name="enforce_piece_scan" value="1" />
   <div class="lg:col-span-5 card-elevation p-6 space-y-4">
@@ -61,8 +61,9 @@
       <input type="checkbox" name="auto_optimize" value="1" checked class="rounded text-emerald-700" />
       <span class="text-xs font-semibold text-emerald-900">Optimizar automáticamente con OSRM Trip (TSP) al crear</span>
     </label>
-    <button type="submit" class="w-full py-3 rounded-xl text-white font-bold text-sm shadow" style="background: var(--color-primary);">
+    <button id="route-submit-btn" type="submit" class="w-full py-3 rounded-xl text-white font-bold text-sm shadow transition cursor-pointer" style="background: var(--color-primary);">
       Confirmar Carga, Ruta y Manifiesto
+    </button>
     </button>
   </div>
 
@@ -171,5 +172,23 @@
       quickCheckRoutePiece();
     }
   });
+
+  (function () {
+    const form = document.getElementById('route-create-form');
+    const btn = document.getElementById('route-submit-btn');
+    let submitting = false;
+    if (form && btn) {
+      form.addEventListener('submit', (e) => {
+        if (submitting) {
+          e.preventDefault();
+          return;
+        }
+        submitting = true;
+        btn.disabled = true;
+        btn.classList.add('opacity-60', 'cursor-not-allowed');
+        btn.textContent = 'Creando ruta y manifiesto...';
+      });
+    }
+  })();
 </script>
 {% endblock %}
