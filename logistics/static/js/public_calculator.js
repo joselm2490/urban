@@ -67,8 +67,7 @@
         el = UrbanMap.makePinEl('Origen');
         el.style.zIndex = '20';
       } else {
-        el = UrbanMap.makeBadgePin('A', UrbanMap.COLORS.originMint, false, 22);
-        el.style.opacity = '0.9';
+        el = UrbanMap.makeBadgePin('', UrbanMap.COLORS.secondary, false, 12);
         el.style.zIndex = '1';
       }
       el.title = `${b.city} — ${b.name} (${b.code})`;
@@ -96,7 +95,12 @@
    * Sync selects <-> map office pins <-> Destination address display <-> route & tariff.
    */
   function syncSelection(opts = {}) {
+    const originBranch = getBranchById(originBranchSel.value);
     const destBranch = getBranchById(destBranchSel.value);
+    const originPill = document.getElementById('pub-origin-pill');
+    const destPill = document.getElementById('pub-dest-pill');
+    if (originPill && originBranch) originPill.textContent = `Origen: ${originBranch.city}`;
+    if (destPill && destBranch) destPill.textContent = `Destino: ${destBranch.city}`;
     if (destAddressDisplay && destBranch) {
       destAddressDisplay.textContent = formatBranchAddress(destBranch);
     }
