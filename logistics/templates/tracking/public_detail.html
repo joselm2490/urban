@@ -3,10 +3,6 @@
 
 {% block title %}Tracking {{ shipment.tracking_code }} • UrbiKargo{% endblock %}
 
-{% block extra_head %}
-  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" />
-{% endblock %}
-
 {% block content %}
   <!-- Toast Container -->
   <div id="trk-toast-container" class="fixed top-20 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
@@ -197,50 +193,19 @@
         {% endwith %}
       </section>
 
-      <!-- 2. TWO-COLUMN SPLIT LAYOUT (7 cols Map / 5 cols Timeline & Details) -->
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <!-- LEFT COLUMN (7 cols): Live Map -->
-        <div class="lg:col-span-7">
-          <div class="bg-white rounded-xl border overflow-hidden" style="border-color:#E2E0D8;">
-            <div class="px-5 py-4 border-b flex flex-wrap items-center justify-between gap-2" style="border-color:#EAE8E0;">
-              <div class="flex items-center gap-2.5">
-                <div class="w-8 h-8 rounded-lg flex items-center justify-center text-white" style="background:var(--color-secondary);">
-                  <span class="material-symbols-outlined text-base" style="color:var(--color-primary);">location_on</span>
-                </div>
-                <div>
-                  <h2 class="font-display font-bold text-sm sm:text-base" style="color:var(--color-secondary);">Trazado Geográfico en Vivo</h2>
-                  <p class="text-xs text-slate-500">
-                    {{ shipment.origin_branch.city|default:"Origen" }} → {{ shipment.destination_branch.city|default:"Destino" }}
-                  </p>
-                </div>
-              </div>
-
-              <span id="sse-indicator" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-md font-mono text-xs font-bold border" style="background:var(--color-secondary); border-color:#26282C; color:#FAF9F6;">
-                <span class="w-2 h-2 rounded-full animate-pulse" style="background:var(--color-primary);"></span>
-                EN VIVO
-              </span>
-            </div>
-
-            <div id="public-tracking-map" class="w-full h-[200px] sm:h-[320px] lg:h-[440px]"></div>
+      <!-- 2. TIMELINE CARD (Full width, clean & focused) -->
+      <div class="bg-white rounded-2xl border shadow-xs p-5 sm:p-6" style="border-color:#E2E0D8;">
+        <div class="flex items-center justify-between mb-4 pb-3 border-b" style="border-color:#EAE8E0;">
+          <div class="flex items-center gap-2">
+            <span class="material-symbols-outlined text-lg" style="color:var(--color-primary);">list_alt</span>
+            <h2 class="font-display font-bold text-base" style="color:var(--color-secondary);">Seguimiento del Envío</h2>
           </div>
+          <span class="font-mono text-[11px] font-bold px-2.5 py-0.5 rounded-md border" style="background:#FAF9F6; border-color:#E2E0D8; color:var(--color-secondary);">
+            Tiempo Real
+          </span>
         </div>
 
-        <!-- RIGHT COLUMN (5 cols): Timeline -->
-        <div class="lg:col-span-5">
-          <div class="bg-white rounded-2xl border shadow-xs p-5 sm:p-6" style="border-color:#E2E0D8;">
-            <div class="flex items-center justify-between mb-4 pb-3 border-b" style="border-color:#EAE8E0;">
-              <div class="flex items-center gap-2">
-                <span class="material-symbols-outlined text-lg" style="color:var(--color-primary);">list_alt</span>
-                <h2 class="font-display font-bold text-base" style="color:var(--color-secondary);">Seguimiento del Envío</h2>
-              </div>
-              <span class="font-mono text-[11px] font-bold px-2.5 py-0.5 rounded-md border" style="background:#FAF9F6; border-color:#E2E0D8; color:var(--color-secondary);">
-                Tiempo Real
-              </span>
-            </div>
-
-            <div id="trk-events-list" class="max-h-[440px] overflow-y-auto pr-1"></div>
-          </div>
-        </div>
+        <div id="trk-events-list" class="max-h-[480px] overflow-y-auto pr-1"></div>
       </div>
     </main>
   </div>
@@ -248,7 +213,6 @@
 
 {% block extra_js %}
   {{ initial_payload|json_script:"initial-tracking-payload" }}
-  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
   <script src="{% static 'js/base.js' %}?v={{ static_build_version }}"></script>
   <script>
     window.TRACKING_URLS = {

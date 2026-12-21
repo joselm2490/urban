@@ -5,17 +5,20 @@
   const startLng = Number(initialData.current.lng || -66.879);
   const startLat = Number(initialData.current.lat || 10.488);
 
-  const map = UrbanMap.createMap('public-tracking-map', {
-    center: [startLng, startLat],
-    zoom: 14,
-    pitch: 0,
-    bearing: 0,
-  });
+  const mapEl = document.getElementById('public-tracking-map');
+  const map = (mapEl && window.UrbanMap && window.maplibregl)
+    ? UrbanMap.createMap('public-tracking-map', {
+        center: [startLng, startLat],
+        zoom: 14,
+        pitch: 0,
+        bearing: 0,
+      })
+    : null;
 
   const routeCoords = initialData.route_coords || [];
 
   function drawTrackingRoute(fit = false) {
-    if (routeCoords.length < 2) return;
+    if (!map || routeCoords.length < 2) return;
     UrbanMap.drawRoute(map, 'tracking-route', routeCoords, {
       width: 6,
       fitBounds: fit,
@@ -23,7 +26,7 @@
     });
   }
 
-  if (routeCoords.length >= 2) {
+  if (map && routeCoords.length >= 2) {
     const originEl = UrbanMap.makePinEl('Origen');
     new maplibregl.Marker({ element: originEl })
       .setLngLat([Number(routeCoords[0][1]), Number(routeCoords[0][0])])
@@ -55,10 +58,11 @@
     drawTrackingRoute(true);
   }
 
-  const vehicleEl = UrbanMap.makeVehicleEl('#FF4D00');
+  const vehicleEl = (map && window.UrbanMap) ? UrbanMap.makeVehicleEl('#FF4D00') : null;
   let truckMarker = null;
 
   function ensureTruckMarker(lng, lat) {
+    if (!map || !window.maplibregl || !vehicleEl) return;
     if (!truckMarker) {
       truckMarker = new maplibregl.Marker({ element: vehicleEl })
         .setLngLat([lng, lat])
