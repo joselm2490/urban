@@ -406,9 +406,10 @@
     if (!modal) {
       modal = document.createElement('div');
       modal.id = 'urban-quick-client-modal';
-      modal.className = 'hidden fixed inset-0 z-[80] items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4';
+      modal.className = 'hidden fixed inset-0 items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4';
+      modal.style.zIndex = '9999';
       modal.innerHTML = `
-        <div class="bg-white rounded-3xl max-w-lg w-full shadow-2xl border overflow-hidden" style="border-color:#E2E0D8;">
+        <div class="bg-white rounded-3xl w-full shadow-2xl border overflow-hidden mx-auto" style="max-width: 32rem; border-color:#E2E0D8;">
           <div class="px-5 py-4 border-b flex items-center justify-between" style="background:#FAF9F6; border-color:#EAE8E0;">
             <div class="flex items-center gap-2.5">
               <span class="material-symbols-outlined text-xl" style="color:var(--color-primary);">person_add</span>
