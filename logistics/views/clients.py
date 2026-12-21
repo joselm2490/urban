@@ -399,10 +399,26 @@ def api_client_save(request):
     if err:
         return JsonResponse({'success': False, 'error': err}, status=400)
 
+    prefix, number = _split_doc(obj.document)
+    tp_type = 'firma_personal' if obj.client_type == 'firma' else obj.client_type
     return JsonResponse({
         'success': True,
         'client_id': obj.pk,
         'message': f'Cliente {obj.name} ({obj.document}) guardado correctamente.',
+        'client': {
+            'id': obj.pk,
+            'name': obj.name,
+            'document': obj.document,
+            'doc_prefix': prefix,
+            'doc_number': number,
+            'client_type': tp_type,
+            'client_type_label': obj.get_client_type_display(),
+            'phone': obj.phone or '',
+            'email': obj.email or '',
+            'address': obj.address or '',
+            'is_solvent': True,
+            'pending_count': 0,
+        },
     })
 
 

@@ -320,7 +320,10 @@
               regBtn.className = 'inline-flex items-center justify-center gap-2 py-2.5 px-5 rounded-full text-white text-xs sm:text-sm font-bold shadow-sm hover:opacity-95 transition cursor-pointer';
               regBtn.style.background = 'var(--color-primary)';
               regBtn.innerHTML = '<span class="material-symbols-outlined text-base">person_add</span><span>Registrar Cliente</span>';
-              regBtn.addEventListener('click', () => registerNewFromQuery(q));
+              regBtn.addEventListener('click', () => {
+                resultsBox.classList.add('hidden');
+                openQuickClientModal(q, applyClient);
+              });
               emptyDiv.appendChild(regBtn);
               resultsBox.appendChild(emptyDiv);
               resultsBox.classList.remove('hidden');
@@ -396,6 +399,224 @@
         }
       });
     }
+  }
+
+  function openQuickClientModal(rawQuery, onClientReady) {
+    let modal = document.getElementById('urban-quick-client-modal');
+    if (!modal) {
+      modal = document.createElement('div');
+      modal.id = 'urban-quick-client-modal';
+      modal.className = 'hidden fixed inset-0 z-[80] items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4';
+      modal.innerHTML = `
+        <div class="bg-white rounded-3xl max-w-lg w-full shadow-2xl border overflow-hidden" style="border-color:#E2E0D8;">
+          <div class="px-5 py-4 border-b flex items-center justify-between" style="background:#FAF9F6; border-color:#EAE8E0;">
+            <div class="flex items-center gap-2.5">
+              <span class="material-symbols-outlined text-xl" style="color:var(--color-primary);">person_add</span>
+              <h3 class="font-display font-bold text-base" style="color:var(--color-secondary);">Registrar Nuevo Cliente</h3>
+            </div>
+            <button type="button" id="uqc-close-btn" class="p-1.5 rounded-full hover:bg-slate-200/70 text-slate-500 cursor-pointer">
+              <span class="material-symbols-outlined text-xl">close</span>
+            </button>
+          </div>
+          <form id="uqc-form" class="p-5 space-y-3.5 text-xs sm:text-sm">
+            <div>
+              <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Tipo de Cliente</label>
+              <select id="uqc-type" class="w-full rounded-xl border px-3 py-2 bg-[#FAF9F6]" style="border-color:#D8D5CB;">
+                <option value="natural">Persona Natural</option>
+                <option value="juridico">Persona Jurídica</option>
+                <option value="firma">Firma Personal</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Cédula / RIF *</label>
+              <div class="flex gap-2">
+                <select id="uqc-prefix" class="w-20 rounded-xl border px-2.5 py-2 bg-[#FAF9F6] font-mono font-bold" style="border-color:#D8D5CB;">
+                  <option value="V">V</option>
+                  <option value="E">E</option>
+                  <option value="J">J</option>
+                  <option value="G">G</option>
+                  <option value="P">P</option>
+                </select>
+                <input id="uqc-number" type="text" inputmode="numeric" maxlength="12" required placeholder="Ej: 20651005" class="flex-1 rounded-xl border px-3 py-2 bg-[#FAF9F6] font-mono" style="border-color:#D8D5CB;">
+              </div>
+              <div id="uqc-dup-box" class="hidden mt-2 p-2.5 rounded-xl border text-xs flex items-center justify-between gap-2" style="background:#FFF5F0; border-color:rgba(255,77,0,0.35); color:#9A3412;">
+                <span id="uqc-dup-msg"></span>
+                <button type="button" id="uqc-load-existing" class="font-extrabold underline shrink-0 cursor-pointer" style="color:var(--color-primary);">Cargar cliente</button>
+              </div>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Nombre / Razón Social *</label>
+              <input id="uqc-name" type="text" required placeholder="Nombre completo o empresa" class="w-full rounded-xl border px-3 py-2 bg-[#FAF9F6]" style="border-color:#D8D5CB;">
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Teléfono Móvil *</label>
+                <input id="uqc-phone" type="text" required placeholder="0414-1234567" class="w-full rounded-xl border px-3 py-2 bg-[#FAF9F6]" style="border-color:#D8D5CB;">
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Correo Electrónico</label>
+                <input id="uqc-email" type="email" placeholder="opcional@correo.com" class="w-full rounded-xl border px-3 py-2 bg-[#FAF9F6]" style="border-color:#D8D5CB;">
+              </div>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Dirección</label>
+              <input id="uqc-address" type="text" placeholder="Dirección fiscal o de domicilio (opcional)" class="w-full rounded-xl border px-3 py-2 bg-[#FAF9F6]" style="border-color:#D8D5CB;">
+            </div>
+            <div id="uqc-error" class="hidden text-xs font-bold text-rose-600"></div>
+            <div class="pt-2 flex items-center justify-end gap-2">
+              <button type="button" id="uqc-cancel-btn" class="px-4 py-2 rounded-xl border font-bold text-xs bg-white hover:bg-slate-50 cursor-pointer" style="border-color:#D8D5CB; color:var(--color-secondary);">Cancelar</button>
+              <button type="submit" id="uqc-submit-btn" class="px-5 py-2 rounded-xl text-white font-bold text-xs shadow-xs hover:opacity-95 cursor-pointer" style="background:var(--color-primary);">Guardar Cliente</button>
+            </div>
+          </form>
+        </div>
+      `;
+      document.body.appendChild(modal);
+      modal.addEventListener('click', (ev) => {
+        if (ev.target === modal) closeQuickModal();
+      });
+      modal.querySelector('#uqc-close-btn').addEventListener('click', closeQuickModal);
+      modal.querySelector('#uqc-cancel-btn').addEventListener('click', closeQuickModal);
+    }
+
+    function closeQuickModal() {
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    const typeSel = modal.querySelector('#uqc-type');
+    const prefixSel = modal.querySelector('#uqc-prefix');
+    const numInput = modal.querySelector('#uqc-number');
+    const nameInput = modal.querySelector('#uqc-name');
+    const phoneInput = modal.querySelector('#uqc-phone');
+    const emailInput = modal.querySelector('#uqc-email');
+    const addrInput = modal.querySelector('#uqc-address');
+    const dupBox = modal.querySelector('#uqc-dup-box');
+    const dupMsg = modal.querySelector('#uqc-dup-msg');
+    const loadExistingBtn = modal.querySelector('#uqc-load-existing');
+    const errBox = modal.querySelector('#uqc-error');
+    const submitBtn = modal.querySelector('#uqc-submit-btn');
+    const form = modal.querySelector('#uqc-form');
+
+    let dupClient = null;
+    let checkTimer = null;
+
+    const resetState = () => {
+      errBox.classList.add('hidden');
+      errBox.textContent = '';
+      dupBox.classList.add('hidden');
+      dupClient = null;
+      submitBtn.disabled = false;
+      submitBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+    };
+
+    const verifyDuplicate = async () => {
+      const cleanNum = (numInput.value || '').replace(/\D/g, '');
+      numInput.value = cleanNum;
+      if (cleanNum.length < 5) {
+        dupBox.classList.add('hidden');
+        dupClient = null;
+        submitBtn.disabled = false;
+        submitBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+        return false;
+      }
+      const doc = `${prefixSel.value}-${cleanNum}`;
+      try {
+        const res = await fetch(`/api/clients/check-document/?document=${encodeURIComponent(doc)}`);
+        const data = await res.json();
+        if (data && data.exists && data.client) {
+          dupClient = data.client;
+          dupMsg.innerHTML = `Ya está registrado: <strong>${dupClient.name}</strong> (${dupClient.document})`;
+          dupBox.classList.remove('hidden');
+          submitBtn.disabled = true;
+          submitBtn.classList.add('opacity-50', 'cursor-not-allowed');
+          return true;
+        }
+      } catch (_) {}
+      dupBox.classList.add('hidden');
+      dupClient = null;
+      submitBtn.disabled = false;
+      submitBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+      return false;
+    };
+
+    resetState();
+    phoneInput.value = '';
+    emailInput.value = '';
+    addrInput.value = '';
+
+    const q = (rawQuery || '').trim();
+    const m = q.toUpperCase().match(/^([VEJGPC])?[-\s]?(\d{4,12})$/);
+    if (m) {
+      const p = m[1] || 'V';
+      prefixSel.value = ['V', 'E', 'J', 'G', 'P'].includes(p) ? p : 'V';
+      typeSel.value = ['J', 'G'].includes(prefixSel.value) ? 'juridico' : 'natural';
+      numInput.value = m[2];
+      nameInput.value = '';
+    } else {
+      prefixSel.value = 'V';
+      typeSel.value = 'natural';
+      numInput.value = '';
+      nameInput.value = q;
+    }
+
+    prefixSel.onchange = () => verifyDuplicate();
+    numInput.oninput = () => {
+      clearTimeout(checkTimer);
+      checkTimer = setTimeout(verifyDuplicate, 220);
+    };
+    numInput.onblur = () => verifyDuplicate();
+
+    loadExistingBtn.onclick = () => {
+      if (dupClient && typeof onClientReady === 'function') {
+        onClientReady(dupClient);
+        closeQuickModal();
+      }
+    };
+
+    form.onsubmit = async (ev) => {
+      ev.preventDefault();
+      errBox.classList.add('hidden');
+      const isDup = await verifyDuplicate();
+      if (isDup) return;
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Guardando...';
+      try {
+        const fd = new FormData();
+        fd.append('client_type', typeSel.value);
+        fd.append('doc_prefix', prefixSel.value);
+        fd.append('doc_number', numInput.value.trim());
+        fd.append('name', nameInput.value.trim());
+        fd.append('phone', phoneInput.value.trim());
+        fd.append('email', emailInput.value.trim());
+        fd.append('address', addrInput.value.trim());
+        fd.append('is_active', '1');
+
+        const res = await fetch('/api/clients/save/', {
+          method: 'POST',
+          headers: { 'X-CSRFToken': window.UrbanUI ? UrbanUI.getCsrfToken() : '' },
+          body: fd,
+        });
+        const data = await res.json();
+        if (data.success && data.client) {
+          if (typeof onClientReady === 'function') onClientReady(data.client);
+          closeQuickModal();
+        } else {
+          errBox.textContent = data.error || 'No se pudo registrar el cliente.';
+          errBox.classList.remove('hidden');
+        }
+      } catch (_) {
+        errBox.textContent = 'Error de conexión al registrar el cliente.';
+        errBox.classList.remove('hidden');
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Guardar Cliente';
+      }
+    };
+
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+    verifyDuplicate();
   }
 
   function initAll() {
