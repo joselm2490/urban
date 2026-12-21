@@ -5,6 +5,7 @@ from django.db.models import Sum, Count, Q
 from django.shortcuts import render, redirect
 from django.utils import timezone
 from logistics.models import Organization, Branch, Vehicle, Shipment, DeliveryRoute
+from logistics.services.scoping import scope_shipments_for_user, user_branch_scope_id
 
 
 @login_required
@@ -85,17 +86,13 @@ def dashboard_view(request):
         from logistics.views.branches import branch_portal_view
         return branch_portal_view(request, pk=target_branch.pk)
 
-    user_branch = (
-        user.branch
-        if (not user.is_super_admin and user.role in ('company_admin', 'dispatcher') and user.branch_id)
-        else None
-    )
+    scoped_branch_id = user_branch_scope_id(user)
+    user_branch = user.branch if scoped_branch_id else None
 
-    shipments_qs = Shipment.objects.select_related('assigned_driver', 'assigned_vehicle', 'origin_branch', 'destination_branch')
-    if user_branch:
-        shipments_qs = shipments_qs.filter(
-            Q(origin_branch=user_branch) | Q(destination_branch=user_branch) | Q(current_branch=user_branch)
-        )
+    shipments_qs = scope_shipments_for_user(
+        Shipment.objects.select_related('assigned_driver', 'assigned_vehicle', 'origin_branch', 'destination_branch'),
+        user,
+    )
     total_shipments = shipments_qs.count()
     pending_count = shipments_qs.filter(status='created').count()
     in_transit_count = shipments_qs.filter(status__in=['assigned', 'in_transit', 'at_relay_branch', 'out_for_delivery']).count()

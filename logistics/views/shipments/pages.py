@@ -11,10 +11,11 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from logistics.decorators import requires_functionality, tenant_required
-from logistics.models import Branch, Invoice, InvoicePayment, Shipment, ShipmentEvent, ShipmentPiece, TariffRule, User, Vehicle
+from logistics.models import Branch, Client, Invoice, InvoicePayment, Shipment, ShipmentEvent, ShipmentPiece, TariffRule, User, Vehicle
 from logistics.services.invoicing import create_invoice_for_shipment, process_invoice_payments, sync_invoice_from_shipment
 from logistics.services.pdf_label import generate_shipping_label_pdf
 from logistics.services.pricing import plan_multi_leg_hub_route, quote_shipment, validate_declared_value
+from logistics.services.scoping import filter_shipments_by_status, scope_branches_for_user, scope_shipments_for_user
 from logistics.utils.audit_utils import append_history_log
 from logistics.utils.decimal_utils import q2
 from ..export_utils import csv_response
@@ -26,15 +27,10 @@ from .common import _shipment_involves_user_branch
 @requires_functionality('view_shipments')
 def shipment_export_csv_view(request):
     """Export filtered shipments to UTF-8 CSV."""
-    qs = Shipment.objects.select_related(
-        'origin_branch', 'destination_branch', 'current_branch',
-    ).order_by('-create_date', '-id')
-    if not request.user.is_super_admin and request.user.role in ('company_admin', 'dispatcher') and request.user.branch_id:
-        qs = qs.filter(
-            Q(origin_branch_id=request.user.branch_id)
-            | Q(destination_branch_id=request.user.branch_id)
-            | Q(current_branch_id=request.user.branch_id)
-        )
+    qs = scope_shipments_for_user(
+        Shipment.objects.select_related('origin_branch', 'destination_branch', 'current_branch').order_by('-create_date', '-id'),
+        request.user,
+    )
 
     date_from = request.GET.get('date_from', '').strip()
     date_to = request.GET.get('date_to', '').strip()
@@ -54,12 +50,7 @@ def shipment_export_csv_view(request):
         qs = qs.filter(origin_branch_id=int(origin_branch_filter))
     if dest_branch_filter.isdigit():
         qs = qs.filter(destination_branch_id=int(dest_branch_filter))
-    if status_filter == 'in_transit':
-        qs = qs.filter(status__in=['in_transit', 'out_for_delivery'])
-    elif status_filter == 'returned_to_origin':
-        qs = qs.filter(status__in=['returned_to_origin', 'damaged_return'])
-    elif status_filter:
-        qs = qs.filter(status=status_filter)
+    qs = filter_shipments_by_status(qs, status_filter)
     if q:
         qs = qs.filter(
             Q(tracking_code__icontains=q)
@@ -98,19 +89,14 @@ def shipment_export_csv_view(request):
 @tenant_required
 @requires_functionality('view_shipments')
 def shipment_list_view(request):
-    qs = Shipment.objects.select_related(
-        'origin_branch', 'destination_branch', 'current_branch', 'assigned_driver', 'assigned_vehicle'
-    ).prefetch_related('invoices')
-    if not request.user.is_super_admin and request.user.role in ('company_admin', 'dispatcher') and request.user.branch_id:
-        qs = qs.filter(
-            Q(origin_branch_id=request.user.branch_id)
-            | Q(destination_branch_id=request.user.branch_id)
-            | Q(current_branch_id=request.user.branch_id)
-        )
+    qs = scope_shipments_for_user(
+        Shipment.objects.select_related(
+            'origin_branch', 'destination_branch', 'current_branch', 'assigned_driver', 'assigned_vehicle'
+        ).prefetch_related('invoices'),
+        request.user,
+    )
 
-    branch_choices = Branch.objects.filter(active=True).order_by('city', 'name')
-    if not request.user.is_super_admin and request.user.branch_id:
-        branch_choices = branch_choices.filter(id=request.user.branch_id)
+    branch_choices = scope_branches_for_user(Branch.objects.filter(active=True).order_by('city', 'name'), request.user)
 
     date_from = request.GET.get('date_from', '').strip()
     date_to = request.GET.get('date_to', '').strip()
@@ -163,12 +149,7 @@ def shipment_list_view(request):
             'count': counts_by_status.get(code, 0),
         })
 
-    if status_filter == 'in_transit':
-        qs = qs.filter(status__in=['in_transit', 'out_for_delivery'])
-    elif status_filter == 'returned_to_origin':
-        qs = qs.filter(status__in=['returned_to_origin', 'damaged_return'])
-    elif status_filter:
-        qs = qs.filter(status=status_filter)
+    qs = filter_shipments_by_status(qs, status_filter)
     if q:
         qs = qs.filter(
             Q(tracking_code__icontains=q)
@@ -470,6 +451,26 @@ def shipment_create_view(request):
                         user=request.user,
                         payments_data=payments_data,
                         note=payment_note,
+                    )
+                if shipment.sender_document:
+                    Client.upsert_from_party(
+                        tenant=request.tenant,
+                        document=shipment.sender_document,
+                        name=shipment.sender_name,
+                        phone=shipment.sender_phone,
+                        branch=shipment.origin_branch,
+                        user=request.user,
+                    )
+                if shipment.recipient_document:
+                    Client.upsert_from_party(
+                        tenant=request.tenant,
+                        document=shipment.recipient_document,
+                        name=shipment.recipient_name,
+                        phone=shipment.recipient_phone,
+                        email=shipment.recipient_email,
+                        address=shipment.destination_address,
+                        branch=shipment.origin_branch,
+                        user=request.user,
                     )
 
             messages.success(

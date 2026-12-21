@@ -74,13 +74,15 @@ def create_dispatch_manifest(
         active_pieces = list(
             ShipmentPiece.all_objects.filter(shipment=s).exclude(status__in=['missing', 'damaged_rejected', 'delivered'])
         )
-        if active_pieces:
+        if len(active_pieces) > 1:
             unloaded = [p.piece_code for p in active_pieces if p.status != 'loaded']
             if unloaded:
                 raise ValidationError(
                     f"Candado de Carga (100% piezas): debes escanear todas las piezas de {s.tracking_code} "
                     f"antes de cerrar el manifiesto. Faltan: {', '.join(unloaded)}."
                 )
+        elif len(active_pieces) == 1 and active_pieces[0].status != 'loaded':
+            ShipmentPiece.all_objects.filter(pk=active_pieces[0].pk).update(status='loaded')
 
     manifest = DispatchManifest.all_objects.create(
         tenant=from_branch.tenant,

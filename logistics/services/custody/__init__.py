@@ -8,6 +8,7 @@ from .manifests import (
     warehouse_receive_manifest,
 )
 from .fsm import initialize_shipment_legs, scan_piece_for_step, build_shipment_fsm_state
+from .route_sync import start_route_and_manifests
 
 __all__ = [
     'can_confirm_warehouse_custody',
@@ -22,4 +23,5 @@ __all__ = [
     'initialize_shipment_legs',
     'scan_piece_for_step',
     'build_shipment_fsm_state',
+    'start_route_and_manifests',
 ]

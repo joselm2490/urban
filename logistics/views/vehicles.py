@@ -4,12 +4,11 @@ from django.shortcuts import get_object_or_404, redirect, render
 from logistics.decorators import requires_functionality, tenant_required
 from logistics.forms import VehicleForm
 from logistics.models import Vehicle
+from logistics.services.scoping import user_branch_scope_id
 
 
 def _scoped_branch(user):
-    if user and user.is_authenticated and not user.is_super_admin and user.branch_id:
-        return user.branch
-    return None
+    return user.branch if user_branch_scope_id(user) else None
 
 
 @login_required

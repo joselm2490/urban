@@ -17,28 +17,24 @@ from logistics.services.invoicing import (
     update_invoice_with_audit,
 )
 from logistics.services.pdf_invoice import generate_invoice_pdf, generate_invoice_thermal_80mm_pdf
+from logistics.services.scoping import scope_branches_for_user, scope_invoices_for_user, scope_payments_for_user
 from ..export_utils import csv_response
 from .common import _invoice_allowed_for_user
 
 
 def _build_filtered_invoices(request):
-    qs = Invoice.objects.select_related(
-        'shipment',
-        'shipment__origin_branch',
-        'shipment__destination_branch',
-        'branch',
-        'create_by',
-        'cancelled_by',
-        'affected_invoice',
-    ).prefetch_related('payments')
-    if not request.user.is_super_admin and request.user.branch_id:
-        bid = request.user.branch_id
-        qs = qs.filter(
-            Q(branch_id=bid)
-            | Q(shipment__origin_branch_id=bid)
-            | Q(shipment__destination_branch_id=bid)
-            | Q(shipment__current_branch_id=bid)
-        )
+    qs = scope_invoices_for_user(
+        Invoice.objects.select_related(
+            'shipment',
+            'shipment__origin_branch',
+            'shipment__destination_branch',
+            'branch',
+            'create_by',
+            'cancelled_by',
+            'affected_invoice',
+        ).prefetch_related('payments'),
+        request.user,
+    )
 
     date_from = request.GET.get('date_from', '').strip()
     date_to = request.GET.get('date_to', '').strip()
@@ -105,28 +101,21 @@ def invoice_export_csv_view(request):
 @tenant_required
 @requires_functionality('view_invoices')
 def invoice_list_view(request):
-    qs = Invoice.objects.select_related(
-        'shipment',
-        'shipment__origin_branch',
-        'shipment__destination_branch',
-        'branch',
-        'create_by',
-        'cancelled_by',
-        'affected_invoice',
-    ).prefetch_related('payments')
-    if not request.user.is_super_admin and request.user.branch_id:
-        bid = request.user.branch_id
-        qs = qs.filter(
-            Q(branch_id=bid)
-            | Q(shipment__origin_branch_id=bid)
-            | Q(shipment__destination_branch_id=bid)
-            | Q(shipment__current_branch_id=bid)
-        )
+    qs = scope_invoices_for_user(
+        Invoice.objects.select_related(
+            'shipment',
+            'shipment__origin_branch',
+            'shipment__destination_branch',
+            'branch',
+            'create_by',
+            'cancelled_by',
+            'affected_invoice',
+        ).prefetch_related('payments'),
+        request.user,
+    )
 
     # Filter options scoped to user visibility
-    branch_choices = Branch.objects.filter(active=True).order_by('city', 'name')
-    if not request.user.is_super_admin and request.user.branch_id:
-        branch_choices = branch_choices.filter(id=request.user.branch_id)
+    branch_choices = scope_branches_for_user(Branch.objects.filter(active=True).order_by('city', 'name'), request.user)
     operator_ids = qs.exclude(create_by_id__isnull=True).values_list('create_by_id', flat=True).distinct()
     operator_choices = User.objects.filter(id__in=operator_ids).order_by('first_name', 'last_name', 'username')
 
@@ -401,22 +390,17 @@ def invoice_reissue_view(request, pk):
 def payment_list_view(request):
     from django.core.paginator import Paginator
 
-    qs = InvoicePayment.objects.select_related(
-        'invoice',
-        'invoice__shipment',
-        'invoice__shipment__origin_branch',
-        'invoice__shipment__destination_branch',
-        'invoice__branch',
-        'create_by',
-    ).order_by('-payment_date', '-id')
-
-    if not request.user.is_super_admin and request.user.branch_id:
-        bid = request.user.branch_id
-        qs = qs.filter(
-            Q(invoice__branch_id=bid)
-            | Q(invoice__shipment__origin_branch_id=bid)
-            | Q(invoice__shipment__destination_branch_id=bid)
-        )
+    qs = scope_payments_for_user(
+        InvoicePayment.objects.select_related(
+            'invoice',
+            'invoice__shipment',
+            'invoice__shipment__origin_branch',
+            'invoice__shipment__destination_branch',
+            'invoice__branch',
+            'create_by',
+        ).order_by('-payment_date', '-id'),
+        request.user,
+    )
 
     operator_ids = qs.exclude(create_by_id__isnull=True).values_list('create_by_id', flat=True).distinct()
     operator_choices = User.objects.filter(id__in=operator_ids).order_by('first_name', 'last_name', 'username')
@@ -500,16 +484,12 @@ def payment_list_view(request):
 @requires_functionality('view_invoices')
 def payment_export_csv_view(request):
     """Export filtered payments for bank reconciliation in UTF-8 CSV format."""
-    qs = InvoicePayment.objects.select_related(
-        'invoice', 'invoice__shipment', 'invoice__branch', 'create_by',
-    ).order_by('-payment_date', '-id')
-    if not request.user.is_super_admin and request.user.branch_id:
-        bid = request.user.branch_id
-        qs = qs.filter(
-            Q(invoice__branch_id=bid)
-            | Q(invoice__shipment__origin_branch_id=bid)
-            | Q(invoice__shipment__destination_branch_id=bid)
-        )
+    qs = scope_payments_for_user(
+        InvoicePayment.objects.select_related(
+            'invoice', 'invoice__shipment', 'invoice__branch', 'create_by',
+        ).order_by('-payment_date', '-id'),
+        request.user,
+    )
     date_from = (request.GET.get('date_from') or '').strip()
     date_to = (request.GET.get('date_to') or '').strip()
     payment_method = (request.GET.get('payment_method') or '').strip()

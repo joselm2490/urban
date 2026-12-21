@@ -86,7 +86,8 @@ def _build_client_metrics(tenant):
 def client_list_view(request):
     from django.db.utils import ProgrammingError
     try:
-        _sync_clients_for_tenant(request.tenant, request.user)
+        if not Client.all_objects.filter(tenant=request.tenant).exists():
+            _sync_clients_for_tenant(request.tenant, request.user)
     except ProgrammingError:
         from django.core.management import call_command
         call_command('migrate', '--noinput')
@@ -431,7 +432,6 @@ def api_client_search(request):
     if len(q) < 2:
         return JsonResponse({'success': True, 'results': []})
 
-    _sync_clients_for_tenant(request.tenant, request.user)
     qs = (
         Client.objects.filter(tenant=request.tenant, is_active=True)
         .filter(Q(document__icontains=q) | Q(name__icontains=q) | Q(phone__icontains=q))
