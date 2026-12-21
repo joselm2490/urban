@@ -15,10 +15,10 @@ window.UrbanUI = {
 };
 
 /**
- * UrbanMap — Dark Minimalist MapLibre GL JS + OpenFreeMap Vector Engine
- * - Adapts dynamically to window.URBAN_PALETTE (secondary dark canvas + primary/success accents).
- * - Crisp minimalist street grid without noisy POIs or chunky casings.
- * - Solid glowing primary route + optional dashed alternative route + ETA pills.
+ * Ridery-Inspired MapLibre GL JS + OpenFreeMap Vector Map Engine (Clean Light Mode)
+ * - Crisp Light palette (cold white + mint parks + sky rivers + steel-blue highways).
+ * - Exact Ridery floating-pill + white-center donut pins (Destino #df1c67, Origen #2ec99b).
+ * - Built-in floating 2D/3D tilt toggle and circular Locate/Recenter FAB.
  * - Free Photon (Komoot/OSM) address autocomplete. Zero API keys required.
  */
 window.UrbanMap = {
@@ -26,65 +26,21 @@ window.UrbanMap = {
 
   COLORS: {
     get destMagenta() { return (window.URBAN_PALETTE && window.URBAN_PALETTE.primary) || '#FF4D00'; },
-    get originMint() { return (window.URBAN_PALETTE && window.URBAN_PALETTE.success) || '#059669'; },
+    get originMint() { return (window.URBAN_PALETTE && window.URBAN_PALETTE.secondary) || '#141517'; },
     get routeMint() { return (window.URBAN_PALETTE && window.URBAN_PALETTE.primary) || '#FF4D00'; },
-    get routeAlt() { return '#64748B'; },
     get userBlue() { return (window.URBAN_PALETTE && window.URBAN_PALETTE.primary) || '#FF4D00'; },
   },
 
-  _normalizeHex(hex, fallback = '#141517') {
-    if (typeof hex !== 'string') return fallback;
-    const clean = hex.trim().replace('#', '');
-    if (/^[0-9a-fA-F]{6}$/.test(clean)) return `#${clean}`;
-    if (/^[0-9a-fA-F]{3}$/.test(clean)) {
-      return `#${clean[0]}${clean[0]}${clean[1]}${clean[1]}${clean[2]}${clean[2]}`;
-    }
-    return fallback;
-  },
-
-  _mixHex(hexA, hexB, ratio = 0.5) {
-    const a = this._normalizeHex(hexA, '#141517').slice(1);
-    const b = this._normalizeHex(hexB, '#ffffff').slice(1);
-    const r = Math.max(0, Math.min(1, ratio));
-    const mix = (i) => {
-      const va = parseInt(a.slice(i, i + 2), 16);
-      const vb = parseInt(b.slice(i, i + 2), 16);
-      return Math.round(va + (vb - va) * r).toString(16).padStart(2, '0');
-    };
-    return `#${mix(0)}${mix(2)}${mix(4)}`;
-  },
-
   /**
-   * Apply dark minimalist palette derived from window.URBAN_PALETTE across OpenFreeMap vector layers.
+   * Apply clean Ridery Light color palette across OpenFreeMap Bright vector layers.
    */
-  applyUrbanDarkPalette(map) {
+  applyRideryLightPalette(map) {
     if (!map || !map.getStyle()) return;
     const layers = map.getStyle().layers || [];
-
-    const sec = this._normalizeHex(window.URBAN_PALETTE && window.URBAN_PALETTE.secondary, '#141517');
-    const suc = this._normalizeHex(window.URBAN_PALETTE && window.URBAN_PALETTE.success, '#059669');
-
-    const bgDark = this._mixHex(sec, '#000000', 0.16);
-    const waterDark = this._mixHex(sec, '#000000', 0.44);
-    const parkDark = this._mixHex(sec, suc, 0.08);
-    const landDark = this._mixHex(sec, '#ffffff', 0.02);
-    const buildingDark = this._mixHex(sec, '#ffffff', 0.045);
-    const buildingOutline = this._mixHex(sec, '#ffffff', 0.08);
-    const roadMajor = this._mixHex(sec, '#ffffff', 0.21);
-    const roadMedium = this._mixHex(sec, '#ffffff', 0.13);
-    const roadMinor = this._mixHex(sec, '#ffffff', 0.075);
-    const boundaryColor = this._mixHex(sec, '#ffffff', 0.12);
-    const labelColor = this._mixHex(sec, '#ffffff', 0.46);
-    const waterLabelColor = this._mixHex(sec, '#ffffff', 0.30);
 
     const setPaint = (id, prop, val) => {
       try {
         map.setPaintProperty(id, prop, val);
-      } catch (_) {}
-    };
-    const hideLayer = (id) => {
-      try {
-        map.setLayoutProperty(id, 'visibility', 'none');
       } catch (_) {}
     };
 
@@ -95,87 +51,73 @@ window.UrbanMap = {
       const type = layer.type;
 
       if (type === 'background') {
-        setPaint(id, 'background-color', bgDark);
+        setPaint(id, 'background-color', '#f4f6f9');
         return;
       }
 
       if (type === 'fill') {
         if (id.includes('water')) {
-          setPaint(id, 'fill-color', waterDark);
+          setPaint(id, 'fill-color', '#a8dcf8');
         } else if (id.includes('park') || id.includes('grass') || id.includes('wood')) {
-          setPaint(id, 'fill-color', parkDark);
-          setPaint(id, 'fill-opacity', 0.65);
+          setPaint(id, 'fill-color', '#c8f3dc');
+          setPaint(id, 'fill-opacity', 0.78);
         } else if (id.includes('building')) {
-          setPaint(id, 'fill-color', buildingDark);
+          setPaint(id, 'fill-color', '#e6ecf2');
           if (id === 'building-top') {
-            setPaint(id, 'fill-outline-color', buildingOutline);
+            setPaint(id, 'fill-outline-color', '#d5dee8');
           }
         } else if (id.includes('landuse') || id.includes('landcover')) {
-          setPaint(id, 'fill-color', landDark);
-          setPaint(id, 'fill-opacity', 0.45);
+          setPaint(id, 'fill-color', '#eef2f6');
+          setPaint(id, 'fill-opacity', 0.6);
         }
-        return;
-      }
-
-      if (type === 'fill-extrusion') {
-        setPaint(id, 'fill-extrusion-color', buildingDark);
-        setPaint(id, 'fill-extrusion-opacity', 0.55);
         return;
       }
 
       if (type === 'line') {
-        if (id.includes('casing')) {
-          hideLayer(id);
-          return;
-        }
         if (id.includes('waterway')) {
-          setPaint(id, 'line-color', waterDark);
+          setPaint(id, 'line-color', '#8ed0f7');
         } else if (id.includes('boundary')) {
-          setPaint(id, 'line-color', boundaryColor);
+          setPaint(id, 'line-color', '#cbd5e1');
         } else if (id.includes('railway') || id.includes('cablecar') || id.includes('ferry')) {
-          setPaint(id, 'line-color', roadMinor);
+          setPaint(id, 'line-color', '#cbd5e1');
         } else if (id.includes('motorway') || id.includes('trunk') || id.includes('primary')) {
-          setPaint(id, 'line-color', roadMajor);
+          setPaint(id, 'line-color', id.includes('casing') ? '#6585b0' : '#7b99c2');
         } else if (id.includes('secondary') || id.includes('tertiary') || id.includes('link')) {
-          setPaint(id, 'line-color', roadMedium);
+          setPaint(id, 'line-color', id.includes('casing') ? '#c4cfde' : '#ffffff');
         } else {
-          setPaint(id, 'line-color', roadMinor);
+          setPaint(id, 'line-color', id.includes('casing') ? '#d6dee8' : '#ffffff');
         }
         return;
       }
 
       if (type === 'symbol') {
-        if (id.includes('poi') || id.includes('highway-name') || id.includes('road') || id.includes('shield')) {
-          hideLayer(id);
-          return;
-        }
         if (id.includes('water')) {
-          setPaint(id, 'text-color', waterLabelColor);
-          setPaint(id, 'text-halo-color', bgDark);
+          setPaint(id, 'text-color', '#3b82b6');
+          setPaint(id, 'text-halo-color', '#ffffff');
           setPaint(id, 'text-halo-width', 1.4);
-        } else if (id.includes('label') || id.includes('place') || id.includes('airport')) {
-          setPaint(id, 'text-color', labelColor);
-          setPaint(id, 'text-halo-color', bgDark);
+        } else if (id.includes('highway-name')) {
+          setPaint(id, 'text-color', '#475569');
+          setPaint(id, 'text-halo-color', '#ffffff');
           setPaint(id, 'text-halo-width', 1.6);
+        } else if (id.includes('poi')) {
+          setPaint(id, 'text-color', '#334155');
+          setPaint(id, 'text-halo-color', '#ffffff');
+          setPaint(id, 'text-halo-width', 1.5);
+        } else if (id.includes('label') || id.includes('airport')) {
+          setPaint(id, 'text-color', '#1e293b');
+          setPaint(id, 'text-halo-color', '#ffffff');
+          setPaint(id, 'text-halo-width', 1.8);
         }
       }
     });
   },
 
-  applyRideryLightPalette(map) {
-    this.applyUrbanDarkPalette(map);
-  },
-
   createMap(containerId, opts = {}) {
     const containerEl = typeof containerId === 'string' ? document.getElementById(containerId) : containerId;
 
-    if (containerEl) {
-      const sec = this._normalizeHex(window.URBAN_PALETTE && window.URBAN_PALETTE.secondary, '#141517');
-      containerEl.style.backgroundColor = this._mixHex(sec, '#000000', 0.16);
-      if (containerEl.offsetHeight < 100) {
-        containerEl.style.minHeight = '360px';
-        containerEl.style.height = '360px';
-      }
+    if (containerEl && containerEl.offsetHeight < 100) {
+      containerEl.style.minHeight = '360px';
+      containerEl.style.height = '360px';
     }
 
     const map = new maplibregl.Map({
@@ -198,7 +140,7 @@ window.UrbanMap = {
 
     map.on('style.load', () => {
       map._urbanStyleReady = true;
-      this.applyUrbanDarkPalette(map);
+      this.applyRideryLightPalette(map);
       map.resize();
     });
     map.on('load', () => {
@@ -450,7 +392,7 @@ window.UrbanMap = {
   },
 
   /**
-   * Draw a crisp vector route (subtle glow casing + primary/success or dashed alternative line) from [[lat, lng], ...].
+   * Draw a crisp dual-layer vector route (white casing + emerald line) from [[lat, lng], ...].
    */
   drawRoute(map, sourceId, coordsLatLng, opts = {}) {
     const coordsLngLat = (coordsLatLng || []).map((c) => [Number(c[1]), Number(c[0])]);
@@ -466,42 +408,34 @@ window.UrbanMap = {
     const lineLayerId = `urban-route-${sourceId}-line`;
 
     const apply = () => {
-      const isDashed = Boolean(opts.dashed);
-      const lineColor = opts.color || (isDashed ? this.COLORS.routeAlt : this.COLORS.routeMint);
-      const casingColor = opts.casingColor || lineColor;
-      const lineWidth = opts.width || (isDashed ? 3.5 : 5);
+      const lineColor = opts.color || '#10b981';
+      const casingColor = opts.casingColor || '#ffffff';
 
       if (map.getSource(fullSourceId)) {
         map.getSource(fullSourceId).setData(geojson);
       } else {
         map.addSource(fullSourceId, { type: 'geojson', data: geojson });
-        if (!isDashed) {
-          map.addLayer({
-            id: casingLayerId,
-            type: 'line',
-            source: fullSourceId,
-            layout: { 'line-join': 'round', 'line-cap': 'round' },
-            paint: {
-              'line-color': casingColor,
-              'line-width': lineWidth + 6,
-              'line-opacity': 0.22,
-            },
-          });
-        }
-        const linePaint = {
-          'line-color': lineColor,
-          'line-width': lineWidth,
-          'line-opacity': isDashed ? 0.78 : 0.98,
-        };
-        if (isDashed) {
-          linePaint['line-dasharray'] = Array.isArray(opts.dashed) ? opts.dashed : [2, 2];
-        }
+        map.addLayer({
+          id: casingLayerId,
+          type: 'line',
+          source: fullSourceId,
+          layout: { 'line-join': 'round', 'line-cap': 'round' },
+          paint: {
+            'line-color': casingColor,
+            'line-width': (opts.width || 6) + 5,
+            'line-opacity': 0.95,
+          },
+        });
         map.addLayer({
           id: lineLayerId,
           type: 'line',
           source: fullSourceId,
           layout: { 'line-join': 'round', 'line-cap': 'round' },
-          paint: linePaint,
+          paint: {
+            'line-color': lineColor,
+            'line-width': opts.width || 6,
+            'line-opacity': 0.98,
+          },
         });
       }
 
@@ -514,13 +448,6 @@ window.UrbanMap = {
 
     if (map._urbanStyleReady || map.isStyleLoaded()) apply();
     else map.once('style.load', apply);
-  },
-
-  makeEtaPill(text, variant = 'primary') {
-    const el = document.createElement('div');
-    el.className = `urban-eta-pill urban-eta-pill--${variant}`;
-    el.textContent = text;
-    return el;
   },
 
   fitLngLatBounds(map, lngLatPairs, opts = {}) {
