@@ -49,7 +49,7 @@
     stops.forEach((st) => {
       if (st.lat == null || st.lng == null) return;
       const isRelay = Boolean(st.is_relay);
-      const color = st.completed ? UrbanMap.COLORS.originMint : (isRelay ? UrbanMap.COLORS.originMint : UrbanMap.COLORS.destMagenta);
+      const color = st.completed ? UrbanMap.COLORS.originMint : (isRelay ? UrbanMap.COLORS.secondary : UrbanMap.COLORS.destMagenta);
       const pinLabel = isRelay ? `Relevo #${st.order}` : `Destino #${st.order}`;
       const popupHeader = isRelay
         ? `<span style="display:inline-block;padding:1px 6px;border-radius:999px;background:#FFF3ED;color:var(--color-primary, #FF4D00);font-size:10px;font-weight:700;margin-bottom:4px;">PUNTO DE RELEVO</span><br><strong>Relevo #${st.order} — ${st.tracking_code}</strong>`
@@ -66,7 +66,7 @@
     relayPoints.forEach((rp) => {
       if (rp.is_current_stop || rp.lat == null || rp.lng == null) return;
       const pillLabel = `Relevo: ${rp.city || rp.name}`;
-      const m = new maplibregl.Marker({ element: UrbanMap.makeRideryPin(pillLabel, UrbanMap.COLORS.originMint, false) })
+      const m = new maplibregl.Marker({ element: UrbanMap.makeRideryPin(pillLabel, UrbanMap.COLORS.secondary, false) })
         .setLngLat([Number(rp.lng), Number(rp.lat)])
         .setPopup(new maplibregl.Popup({ offset: 18 }).setHTML(
           `<span style="display:inline-block;padding:1px 6px;border-radius:999px;background:#FFF3ED;color:var(--color-primary, #FF4D00);font-size:10px;font-weight:700;margin-bottom:4px;">PUNTO DE RELEVO PLANIFICADO</span><br><strong>${rp.name} (${rp.code})</strong><br>${rp.address || rp.city || ''}<br><small>Guías: ${(rp.tracking_codes || []).join(', ')}</small>`

@@ -44,7 +44,7 @@
     relayPoints.forEach((rp) => {
       if (rp.lat == null || rp.lng == null) return;
       const pillLabel = `Relevo${relayPoints.length > 1 ? ` #${rp.index}` : ''}: ${rp.city || rp.name}`;
-      const relayEl = UrbanMap.makeRideryPin(pillLabel, UrbanMap.COLORS.originMint, false);
+      const relayEl = UrbanMap.makeRideryPin(pillLabel, UrbanMap.COLORS.secondary, false);
       new maplibregl.Marker({ element: relayEl })
         .setLngLat([Number(rp.lng), Number(rp.lat)])
         .setPopup(

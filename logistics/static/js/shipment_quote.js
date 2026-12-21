@@ -253,8 +253,8 @@
     const oId = String(branchSelect.value);
     const dId = String(destBranchSelect.value);
     const priColor = UrbanMap.COLORS.destMagenta;
-    const secColor = UrbanMap.COLORS.originMint;
-    const sucColor = (window.URBAN_PALETTE && window.URBAN_PALETTE.success) || '#059669';
+    const secColor = UrbanMap.COLORS.secondary;
+    const sucColor = UrbanMap.COLORS.originMint;
 
     branches.forEach((b) => {
       if (b.lat == null || b.lng == null) return;

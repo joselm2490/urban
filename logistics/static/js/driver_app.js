@@ -36,7 +36,7 @@
       const destColor = (UrbanMap.COLORS && UrbanMap.COLORS.destMagenta) || '#FF4D00';
       const mintColor = (UrbanMap.COLORS && UrbanMap.COLORS.originMint) || '#141517';
       const pinEl = st.is_relay_stop
-        ? UrbanMap.makeRideryPin(`Relevo: ${st.recipient}`, mintColor, false)
+        ? UrbanMap.makeRideryPin(`Relevo: ${st.recipient}`, UrbanMap.COLORS.secondary, false)
         : UrbanMap.makeRideryPin(`Destino #${st.order}`, st.completed ? mintColor : destColor, !st.completed);
       new maplibregl.Marker({ element: pinEl })
         .setLngLat([Number(st.lng), Number(st.lat)])

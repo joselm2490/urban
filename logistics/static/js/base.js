@@ -26,7 +26,8 @@ window.UrbanMap = {
 
   COLORS: {
     get destMagenta() { return (window.URBAN_PALETTE && window.URBAN_PALETTE.primary) || '#FF4D00'; },
-    get originMint() { return (window.URBAN_PALETTE && window.URBAN_PALETTE.secondary) || '#141517'; },
+    get originMint() { return (window.URBAN_PALETTE && window.URBAN_PALETTE.success) || '#059669'; },
+    get secondary() { return (window.URBAN_PALETTE && window.URBAN_PALETTE.secondary) || '#141517'; },
     get routeMint() { return (window.URBAN_PALETTE && window.URBAN_PALETTE.primary) || '#FF4D00'; },
     get userBlue() { return (window.URBAN_PALETTE && window.URBAN_PALETTE.primary) || '#FF4D00'; },
   },
