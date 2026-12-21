@@ -93,11 +93,11 @@ def invoice_export_csv_view(request):
             inv.branch.name if inv.branch else '',
             inv.shipment.tracking_code if inv.shipment else '',
             f"{inv.subtotal_bs:.2f}",
-            f"{inv.tax_amount_bs:.2f}",
+            f"{inv.iva_bs:.2f}",
             f"{inv.postal_stamp_bs:.2f}",
             f"{inv.total_bs:.2f}",
             f"{inv.total_usd:.2f}",
-            f"{inv.exchange_rate_bs:.4f}",
+            f"{inv.exchange_rate_value:.4f}",
             inv.get_state_display(),
         ])
     return csv_response('libro_ventas_facturas.csv', headers, rows)
@@ -560,8 +560,8 @@ def payment_export_csv_view(request):
             inv.client_document if inv else '',
             inv.client_name if inv else '',
             f"{p.amount_bs:.2f}",
-            f"{p.amount_usd_eq:.2f}",
-            f"{p.exchange_rate_bs:.4f}",
+            f"{p.amount_usd:.2f}",
+            f"{inv.exchange_rate_value:.4f}" if inv else '0.0000',
             status_lbl,
         ])
     return csv_response('conciliacion_pagos.csv', headers, rows)

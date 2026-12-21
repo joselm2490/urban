@@ -506,7 +506,7 @@ def generate_invoice_thermal_80mm_pdf(invoice, tracking_url: str) -> bytes:
         c.drawRightString(width - 4 * mm, y, val)
 
     _row("Base Imponible:", f"Bs. {_fmt_bs(invoice.subtotal_bs)}")
-    _row("IVA (16%):", f"Bs. {_fmt_bs(invoice.tax_amount_bs)}")
+    _row("IVA (16%):", f"Bs. {_fmt_bs(invoice.iva_bs)}")
     _row("Franqueo Postal:", f"Bs. {_fmt_bs(invoice.postal_stamp_bs)}")
     if getattr(invoice, 'igtf_bs', 0) and Decimal(str(invoice.igtf_bs)) > 0:
         _row("IGTF (3%):", f"Bs. {_fmt_bs(invoice.igtf_bs)}")
@@ -515,7 +515,7 @@ def generate_invoice_thermal_80mm_pdf(invoice, tracking_url: str) -> bytes:
     c.line(4 * mm, y, width - 4 * mm, y)
     _row("TOTAL BS.:", f"Bs. {_fmt_bs(invoice.total_bs)}", bold=True)
     _row("TOTAL USD:", _fmt_usd(invoice.total_usd), bold=True)
-    _row("Tasa BCV:", f"Bs. {invoice.exchange_rate_bs:.2f}")
+    _row("Tasa BCV:", f"Bs. {invoice.exchange_rate_value:.2f}")
     _row("Estatus:", invoice.get_state_display().upper())
 
     y -= 6 * mm

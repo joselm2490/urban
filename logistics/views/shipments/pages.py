@@ -89,8 +89,8 @@ def shipment_export_csv_view(request):
             s.get_payment_modality_display(),
             s.get_delivery_modality_display(),
             f"{s.chargeable_weight_kg:.2f}",
-            f"{s.total_cost_bs:.2f}",
-            f"{s.total_cost_usd:.2f}",
+            f"{s.quoted_price_bs:.2f}",
+            f"{s.quoted_price:.2f}",
             s.get_status_display(),
         ])
     return csv_response('guias_envios.csv', headers, rows)
