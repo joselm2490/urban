@@ -217,10 +217,10 @@
 .urban-map-zoom-group {
   display: flex;
   flex-direction: column;
-  background: #ffffff;
+  background: var(--color-secondary, #141517);
   border-radius: 9999px;
-  border: 1px solid rgba(15, 23, 42, 0.08);
-  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
   overflow: hidden;
 }
 
@@ -231,7 +231,7 @@
   align-items: center;
   justify-content: center;
   background: transparent;
-  color: #1e293b;
+  color: #e2e8f0;
   border: none;
   cursor: pointer;
   user-select: none;
@@ -242,7 +242,7 @@
 }
 
 .urban-map-zoom-btn:hover {
-  background: #f1f5f9;
+  background: rgba(255, 255, 255, 0.08);
   color: var(--color-primary, #FF4D00);
 }
 
@@ -250,7 +250,7 @@
   height: 1px;
   width: 24px;
   margin: 0 auto;
-  background: #e2e8f0;
+  background: rgba(255, 255, 255, 0.12);
 }
 
 .urban-map-fab-locate {
@@ -260,10 +260,10 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #ffffff;
-  color: #1e293b;
-  border: 1px solid rgba(15, 23, 42, 0.08);
-  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.2);
+  background: var(--color-secondary, #141517);
+  color: #e2e8f0;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
   cursor: pointer;
   user-select: none;
   -webkit-user-select: none;
@@ -274,7 +274,49 @@
 
 .urban-map-fab-locate:hover {
   transform: scale(1.05);
-  color: #FF4D00;
+  color: var(--color-primary, #FF4D00);
+}
+
+.urban-eta-pill {
+  position: relative;
+  padding: 4px 10px;
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+}
+
+.urban-eta-pill::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -5px;
+  transform: translateX(-50%);
+  border-left: 5px solid transparent;
+  border-right: 5px solid transparent;
+}
+
+.urban-eta-pill--primary {
+  background: var(--color-primary, #FF4D00);
+  color: #ffffff;
+}
+
+.urban-eta-pill--primary::after {
+  border-top: 5px solid var(--color-primary, #FF4D00);
+}
+
+.urban-eta-pill--secondary {
+  background: #26282C;
+  color: #e2e8f0;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.urban-eta-pill--secondary::after {
+  border-top: 5px solid #26282C;
 }
 
 .urban-map-toast {
