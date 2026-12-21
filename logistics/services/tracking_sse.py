@@ -174,6 +174,10 @@ def serialize_shipment_tracking(shipment: Shipment) -> dict:
 
     return {
         'tracking_code': shipment.tracking_code,
+        'recipient_name': shipment.recipient_name,
+        'weight_kg': f"{shipment.weight_kg} kg",
+        'origin_label': f"{shipment.origin_branch.code} — {shipment.origin_branch.name}" if shipment.origin_branch else shipment.origin_address,
+        'destination_label': f"{shipment.destination_branch.code} — {shipment.destination_branch.name}" if shipment.destination_branch else shipment.destination_address,
         'estimated_days_label': estimated_days_label,
         'tenant': {
             'name': shipment.tenant.name,

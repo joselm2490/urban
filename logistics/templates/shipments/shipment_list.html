@@ -201,6 +201,9 @@
                   <span class="material-symbols-outlined text-xl">qr_code_2</span>
                 </a>
                 {% endif %}
+                <button type="button" onclick="openShipmentTrackingModal('{{ s.tracking_code|escapejs }}')" title="Ver Tracking" aria-label="Ver Tracking" class="w-9 h-9 rounded-xl inline-flex items-center justify-center border bg-white hover:bg-slate-100 transition cursor-pointer" style="border-color:#E2E0D8; color:var(--color-primary);">
+                  <span class="material-symbols-outlined text-xl">radar</span>
+                </button>
               </div>
             </td>
           </tr>
@@ -776,4 +779,137 @@
     </div>
   </form>
 </div>
+
+<!-- Modal Tracking Exclusivo del Envío -->
+<div id="view-tracking-modal" class="hidden fixed inset-0 z-50 items-center justify-center bg-slate-900/60 backdrop-blur-sm p-3 sm:p-4" onclick="if(event.target === this) closeShipmentTrackingModal()">
+  <div class="bg-white rounded-2xl shadow-2xl border w-full max-w-3xl max-h-[90vh] flex flex-col mx-auto overflow-hidden" style="border-color:#E2E0D8;">
+    <div class="px-5 py-4 border-b flex items-center justify-between gap-3 shrink-0" style="background:#FAF9F6; border-color:#EAE8E0;">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <span class="material-symbols-outlined" style="color:var(--color-primary);">radar</span>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h3 class="font-display font-bold text-base sm:text-lg" style="color:var(--color-secondary);">Seguimiento <span id="tk-code" class="font-mono" style="color:var(--color-primary);"></span></h3>
+            <span id="tk-status-badge" class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full text-white" style="background:var(--color-primary);"></span>
+          </div>
+          <p class="text-[11px] text-slate-500">Tiempo estimado: <strong id="tk-eta" class="text-slate-700"></strong></p>
+        </div>
+      </div>
+      <button type="button" onclick="closeShipmentTrackingModal()" class="w-8 h-8 rounded-full hover:bg-slate-200/70 text-slate-500 flex items-center justify-center cursor-pointer" title="Cerrar">
+        <span class="material-symbols-outlined">close</span>
+      </button>
+    </div>
+
+    <div id="tk-loading" class="p-12 flex-col items-center justify-center hidden">
+      <div class="w-9 h-9 rounded-full border-[3px] border-slate-200 animate-spin mb-2.5" style="border-top-color:var(--color-primary);"></div>
+      <p class="text-xs text-slate-500">Cargando seguimiento del envío...</p>
+    </div>
+
+    <div id="tk-content" class="hidden flex-1 overflow-y-auto p-5 space-y-5">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+        <div class="rounded-xl border px-3.5 py-2.5" style="background:#FAF9F6; border-color:#EAE8E0;">
+          <div class="font-mono text-[10px] font-bold uppercase text-slate-400">Destinatario</div>
+          <div id="tk-recipient" class="font-extrabold text-slate-900 uppercase truncate mt-0.5">—</div>
+        </div>
+        <div class="rounded-xl border px-3.5 py-2.5" style="background:#FAF9F6; border-color:#EAE8E0;">
+          <div class="font-mono text-[10px] font-bold uppercase text-slate-400">Origen</div>
+          <div id="tk-origin" class="font-bold text-slate-800 truncate mt-0.5">—</div>
+        </div>
+        <div class="rounded-xl border px-3.5 py-2.5" style="background:#FAF9F6; border-color:#EAE8E0;">
+          <div class="font-mono text-[10px] font-bold uppercase text-slate-400">Agencia Destino</div>
+          <div id="tk-destination" class="font-bold text-slate-800 truncate mt-0.5">—</div>
+        </div>
+        <div class="rounded-xl border px-3.5 py-2.5" style="background:#FAF9F6; border-color:#EAE8E0;">
+          <div class="font-mono text-[10px] font-bold uppercase text-slate-400">Peso</div>
+          <div id="tk-weight" class="font-mono font-extrabold text-slate-900 mt-0.5">—</div>
+        </div>
+      </div>
+
+      <div id="tk-events-list" class="max-h-[380px] overflow-y-auto pr-1"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  function closeShipmentTrackingModal() {
+    const modal = document.getElementById('view-tracking-modal');
+    if (modal) {
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+  }
+
+  async function openShipmentTrackingModal(trackingCode) {
+    const modal = document.getElementById('view-tracking-modal');
+    const loading = document.getElementById('tk-loading');
+    const content = document.getElementById('tk-content');
+    if (!modal) return;
+
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+    loading.classList.remove('hidden');
+    loading.classList.add('flex');
+    content.classList.add('hidden');
+
+    try {
+      const res = await fetch(`/api/track/${encodeURIComponent(trackingCode)}/`);
+      const json = await res.json();
+      if (!json.success || !json.data) throw new Error(json.error || 'No se pudo cargar el tracking');
+      const d = json.data;
+
+      document.getElementById('tk-code').textContent = d.tracking_code;
+      const badge = document.getElementById('tk-status-badge');
+      badge.textContent = d.status_display;
+      badge.style.background = d.status === 'delivered' ? 'var(--color-success)' : 'var(--color-primary)';
+      document.getElementById('tk-eta').textContent = d.estimated_days_label || '—';
+      document.getElementById('tk-recipient').textContent = d.recipient_name || '—';
+      document.getElementById('tk-origin').textContent = d.origin_label || '—';
+      document.getElementById('tk-destination').textContent = d.destination_label || '—';
+      document.getElementById('tk-weight').textContent = d.weight_kg || '—';
+
+      const pickIcon = (title) => {
+        const t = (title || '').toLowerCase();
+        if (t.includes('entreg')) return 'check_circle';
+        if (t.includes('tránsito') || t.includes('viaje') || t.includes('camino') || t.includes('ruta')) return 'local_shipping';
+        if (t.includes('depósito') || t.includes('llegad') || t.includes('oficina') || t.includes('agencia')) return 'storefront';
+        return 'inventory_2';
+      };
+
+      const eventsEl = document.getElementById('tk-events-list');
+      const evs = d.events || [];
+      eventsEl.innerHTML = evs.length
+        ? evs.map((ev, idx) => {
+            const isLast = idx === evs.length - 1;
+            const nodeBg = isLast ? 'var(--color-primary)' : 'var(--color-secondary)';
+            const iconName = pickIcon(ev.title);
+            return `
+              <div class="grid grid-cols-[120px_28px_1fr] sm:grid-cols-[160px_28px_1fr] gap-3 items-stretch">
+                <div class="flex items-center justify-end gap-2 py-2.5 text-right">
+                  <span class="font-mono text-[11px] text-slate-500 leading-tight">${ev.timestamp || ''}</span>
+                  <span class="material-symbols-outlined text-[18px] text-slate-500 shrink-0">${iconName}</span>
+                </div>
+                <div class="relative flex flex-col items-center justify-center">
+                  ${idx > 0 ? '<div class="w-0.5 flex-1" style="background:var(--color-secondary); opacity:0.25;"></div>' : '<div class="flex-1"></div>'}
+                  <span class="w-6 h-6 rounded-full flex items-center justify-center text-white shrink-0 shadow-xs z-10" style="background:${nodeBg};">
+                    <span class="material-symbols-outlined text-[14px] font-bold">check</span>
+                  </span>
+                  ${!isLast ? '<div class="w-0.5 flex-1" style="background:var(--color-secondary); opacity:0.25;"></div>' : '<div class="flex-1"></div>'}
+                </div>
+                <div class="py-2.5 flex flex-col justify-center min-w-0">
+                  <div class="text-xs font-extrabold uppercase tracking-tight leading-snug" style="color:${isLast ? 'var(--color-primary)' : 'var(--color-secondary)'};">${ev.title}</div>
+                  ${ev.location_label ? `<div class="text-[11px] text-slate-500 truncate mt-0.5">${ev.location_label}</div>` : ''}
+                </div>
+              </div>
+            `;
+          }).join('')
+        : '<div class="text-xs text-slate-400 italic py-4 text-center">Sin eventos de seguimiento aún.</div>';
+
+      loading.classList.add('hidden');
+      loading.classList.remove('flex');
+      content.classList.remove('hidden');
+    } catch (err) {
+      closeShipmentTrackingModal();
+      alert(err.message || 'Error al cargar seguimiento');
+    }
+  }
+</script>
 {% endblock %}
