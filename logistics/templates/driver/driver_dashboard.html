@@ -1,115 +1,108 @@
 {% extends "base.html" %}
 {% load static logistics_tags %}
 {% block title %}App Repartidor{% endblock %}
-{% block extra_css %}
+{% block extra_head %}
 <link rel="manifest" href="{% url 'logistics:driver_pwa_manifest' %}">
 <meta name="theme-color" content="#FF4D00">
 {% endblock %}
-{% block page_title %}Traslados y Entregas — Modo Conductor{% endblock %}
+{% block page_title %}Panel del Conductor{% endblock %}
 {% block page_subtitle %}
-Tramos activos bajo tu custodia • Los traslados entre sucursales requieren firma del Depositario receptor
+Traslados activos y entregas bajo tu custodia
 {% endblock %}
 
 {% block content %}
-<div class="space-y-6">
+<div class="max-w-5xl mx-auto space-y-5">
   <!-- PWA Offline & Sync Queue Bar -->
   <div id="driver-offline-bar" class="hidden rounded-2xl border p-3.5 bg-white shadow-xs flex flex-wrap items-center justify-between gap-3" style="border-color:var(--color-primary);">
     <div class="flex items-center gap-2.5 text-xs font-semibold text-slate-800">
       <span class="material-symbols-outlined text-lg" style="color:var(--color-primary);">cloud_off</span>
       <span id="driver-offline-msg">Sin conexión: las confirmaciones se guardarán localmente y se sincronizarán al volver la señal.</span>
     </div>
-    <button type="button" id="btn-sync-offline-queue" class="hidden px-3 py-1.5 rounded-xl text-white text-xs font-bold shadow-xs" style="background:var(--color-primary);">
+    <button type="button" id="btn-sync-offline-queue" class="hidden px-3 py-1.5 rounded-xl text-white text-xs font-bold shadow-xs cursor-pointer" style="background:var(--color-primary);">
       Sincronizar ahora
     </button>
   </div>
-  <!-- Corporate Driver Identity Hero Banner (Compact Mobile-First) -->
-  <div class="rounded-2xl p-3.5 sm:p-5 text-white shadow flex flex-wrap items-center justify-between gap-3" style="background: linear-gradient(135deg, var(--color-secondary) 0%, #26282C 100%);">
-    <div class="space-y-1">
+
+  <!-- Compact Driver Identity & Tabs Bar -->
+  <div class="rounded-2xl p-4 sm:p-5 text-white shadow-sm flex flex-wrap items-center justify-between gap-4" style="background: var(--color-secondary);">
+    <div class="space-y-1.5 min-w-0">
       <div class="flex flex-wrap items-center gap-1.5">
         {% if request.user.worker_code %}
-        <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold font-mono bg-white/15 border border-white/25">{{ request.user.worker_code }}</span>
+        <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold font-mono bg-white/10 border border-white/20 text-slate-200">{{ request.user.worker_code }}</span>
         {% endif %}
         <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold text-white" style="background:var(--color-primary);">CONDUCTOR</span>
         {% if request.user.branch %}
-        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/10 text-slate-200 border border-white/20">
+        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/10 text-slate-200 border border-white/15">
           {{ request.user.branch.name }}
         </span>
         {% endif %}
         {% if pending_stops_count > 0 %}
-        <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-500/25 text-emerald-200 border border-emerald-400/40">EN SERVICIO</span>
+        <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold text-white" style="background:var(--color-success, #059669);">EN SERVICIO</span>
         {% else %}
-        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/15 text-slate-200 border border-white/25">DISPONIBLE</span>
+        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/10 text-slate-300 border border-white/15">DISPONIBLE</span>
         {% endif %}
       </div>
-      <h2 class="text-lg sm:text-xl font-black tracking-tight text-white">{{ request.user.display_name }}</h2>
-      <p class="text-xs text-sky-100/90">
+      <h2 class="font-display text-lg sm:text-xl font-black tracking-tight text-white">{{ request.user.display_name }}</h2>
+      <p class="text-xs text-slate-300">
         {% if assigned_vehicle %}
-        <strong>Unidad asignada:</strong> {{ assigned_vehicle.plate }} — {{ assigned_vehicle.brand_model }} ({{ assigned_vehicle.get_vehicle_type_display }}){% if assigned_vehicle.vehicle_code %} • {{ assigned_vehicle.vehicle_code }}{% endif %}
+        <strong class="text-white">Unidad:</strong> {{ assigned_vehicle.plate }} — {{ assigned_vehicle.brand_model }} ({{ assigned_vehicle.get_vehicle_type_display }})
         {% else %}
-        Sin vehículo asignado en ruta actualmente • Sede base: {{ request.user.branch.name|default:"Red Nacional" }}
+        Sin vehículo asignado en ruta • Sede base: {{ request.user.branch.name|default:"Red Nacional" }}
         {% endif %}
       </p>
     </div>
     <div class="flex flex-wrap items-center gap-2">
-      <a href="?tab=active" class="px-3.5 py-2 rounded-xl text-xs font-bold transition {% if active_tab == 'active' %}bg-white text-slate-900 shadow{% else %}bg-white/15 text-white border border-white/25 hover:bg-white/25{% endif %}">
+      <a href="?tab=active" class="px-4 py-2 rounded-xl text-xs font-bold transition {% if active_tab == 'active' %}text-white shadow{% else %}bg-white/10 text-slate-200 border border-white/15 hover:bg-white/20{% endif %}" {% if active_tab == 'active' %}style="background:var(--color-primary);"{% endif %}>
         Traslados Activos ({{ active_manifests|length }})
       </a>
-      <a href="?tab=history" class="px-3.5 py-2 rounded-xl text-xs font-bold transition {% if active_tab == 'history' %}bg-white text-slate-900 shadow{% else %}bg-white/15 text-white border border-white/25 hover:bg-white/25{% endif %}">
-        Historial Cumplido ({{ completed_manifests|length }})
+      <a href="?tab=history" class="px-4 py-2 rounded-xl text-xs font-bold transition {% if active_tab == 'history' %}text-white shadow{% else %}bg-white/10 text-slate-200 border border-white/15 hover:bg-white/20{% endif %}" {% if active_tab == 'history' %}style="background:var(--color-primary);"{% endif %}>
+        Historial ({{ completed_manifests|length }})
       </a>
     </div>
   </div>
 
-  <!-- 4 Operational KPI Cards (Matching Branch & Warehouse Portals) -->
-  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-    <a href="?tab=active" class="rounded-2xl p-4 border transition shadow-sm {% if active_tab == 'active' %}bg-amber-50/70 border-amber-400 ring-2 ring-amber-200{% else %}bg-white border-slate-200 hover:border-amber-300{% endif %}">
-      <div class="flex items-center justify-between">
-        <span class="text-[11px] font-extrabold uppercase text-slate-500">En Mi Custodia</span>
-        <span class="material-symbols-outlined text-xl text-amber-600">local_shipping</span>
+  <!-- 4 Uniform KPI Cards (Matching UrbiKargo System Design) -->
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+    <a href="?tab=active" class="rounded-2xl p-4 border transition shadow-xs flex items-center gap-3.5 {% if active_tab == 'active' %}text-white{% else %}bg-white hover:bg-[#FAF9F6]{% endif %}" style="{% if active_tab == 'active' %}background:var(--color-secondary); border-color:var(--color-secondary);{% else %}border-color:#E2E0D8;{% endif %}">
+      <div class="w-11 h-11 rounded-xl flex items-center justify-center shrink-0" style="background:{% if active_tab == 'active' %}var(--color-primary){% else %}#FFF5F0{% endif %}; color:{% if active_tab == 'active' %}#FFFFFF{% else %}var(--color-primary){% endif %};">
+        <span class="material-symbols-outlined text-xl">local_shipping</span>
       </div>
-      <div class="text-2xl font-black text-amber-700 mt-1">{{ pending_stops_count }}</div>
-      <div class="text-[11px] text-amber-800 font-semibold mt-0.5">Paquetes y tramos activos</div>
+      <div class="min-w-0">
+        <div class="font-mono text-[10px] font-bold uppercase tracking-wider {% if active_tab == 'active' %}text-slate-300{% else %}text-slate-500{% endif %}">En Custodia</div>
+        <div class="font-display text-2xl font-black leading-tight mt-0.5 {% if active_tab == 'active' %}text-white{% else %}text-slate-900{% endif %}">{{ pending_stops_count }}</div>
+      </div>
     </a>
 
-    <a href="?tab=active" class="rounded-2xl p-4 border bg-white border-indigo-200 hover:border-indigo-400 transition shadow-sm">
-      <div class="flex items-center justify-between">
-        <span class="text-[11px] font-extrabold uppercase text-slate-500">Manifiestos Activos</span>
-        <span class="material-symbols-outlined text-xl text-indigo-600">assignment</span>
+    <a href="?tab=active" class="rounded-2xl p-4 border bg-white hover:bg-[#FAF9F6] transition shadow-xs flex items-center gap-3.5" style="border-color:#E2E0D8;">
+      <div class="w-11 h-11 rounded-xl flex items-center justify-center shrink-0" style="background:#FFF5F0; color:var(--color-primary);">
+        <span class="material-symbols-outlined text-xl">assignment</span>
       </div>
-      <div class="text-2xl font-black text-slate-900 mt-1">{{ active_manifests|length }}</div>
-      <div class="text-[11px] text-indigo-700 font-semibold mt-0.5">Por confirmar salida o en viaje</div>
+      <div class="min-w-0">
+        <div class="font-mono text-[10px] font-bold uppercase tracking-wider text-slate-500">Manifiestos</div>
+        <div class="font-display text-2xl font-black leading-tight mt-0.5" style="color:var(--color-primary);">{{ active_manifests|length }}</div>
+      </div>
     </a>
 
-    <a href="?tab=history" class="rounded-2xl p-4 border transition shadow-sm {% if active_tab == 'history' %}bg-emerald-50 border-emerald-400 ring-2 ring-emerald-200{% else %}bg-white border-emerald-200 hover:border-emerald-400{% endif %}">
-      <div class="flex items-center justify-between">
-        <span class="text-[11px] font-extrabold uppercase text-slate-500">Manifiestos Cumplidos</span>
-        <span class="material-symbols-outlined text-xl text-emerald-600">task_alt</span>
+    <a href="?tab=history" class="rounded-2xl p-4 border transition shadow-xs flex items-center gap-3.5 {% if active_tab == 'history' %}text-white{% else %}bg-white hover:bg-[#FAF9F6]{% endif %}" style="{% if active_tab == 'history' %}background:var(--color-secondary); border-color:var(--color-secondary);{% else %}border-color:#E2E0D8;{% endif %}">
+      <div class="w-11 h-11 rounded-xl flex items-center justify-center shrink-0" style="background:{% if active_tab == 'history' %}var(--color-success, #059669){% else %}#ECFDF5{% endif %}; color:{% if active_tab == 'history' %}#FFFFFF{% else %}var(--color-success, #059669){% endif %};">
+        <span class="material-symbols-outlined text-xl">task_alt</span>
       </div>
-      <div class="text-2xl font-black text-emerald-700 mt-1">{{ completed_manifests|length }}</div>
-      <div class="text-[11px] text-emerald-700 font-semibold mt-0.5">Firmados por depósito ({{ delivered_today_count }} cerradas hoy)</div>
+      <div class="min-w-0">
+        <div class="font-mono text-[10px] font-bold uppercase tracking-wider {% if active_tab == 'history' %}text-slate-300{% else %}text-slate-500{% endif %}">Cumplidos</div>
+        <div class="font-display text-2xl font-black leading-tight mt-0.5 {% if active_tab == 'history' %}text-white{% else %}text-slate-900{% endif %}">{{ completed_manifests|length }}</div>
+      </div>
     </a>
 
-    <div class="rounded-2xl p-4 border bg-white border-slate-200 shadow-sm">
-      <div class="flex items-center justify-between">
-        <span class="text-[11px] font-extrabold uppercase text-slate-500">Unidad / Ruta Activa</span>
-        <span class="material-symbols-outlined text-xl text-sky-600">directions_car</span>
+    <div class="rounded-2xl p-4 border bg-white shadow-xs flex items-center gap-3.5" style="border-color:#E2E0D8;">
+      <div class="w-11 h-11 rounded-xl flex items-center justify-center shrink-0" style="background:#FAF9F6; color:var(--color-secondary); border:1px solid #EAE8E0;">
+        <span class="material-symbols-outlined text-xl">directions_car</span>
       </div>
-      <div class="text-lg font-black text-slate-900 mt-1 font-mono truncate">
-        {% if active_route %}{{ active_route.code }}{% elif assigned_vehicle %}{{ assigned_vehicle.plate }}{% else %}Sin ruta{% endif %}
+      <div class="min-w-0">
+        <div class="font-mono text-[10px] font-bold uppercase tracking-wider text-slate-500">Unidad / Ruta</div>
+        <div class="font-mono text-sm font-black text-slate-900 truncate mt-0.5">
+          {% if active_route %}{{ active_route.code }}{% elif assigned_vehicle %}{{ assigned_vehicle.plate }}{% else %}Sin ruta{% endif %}
+        </div>
       </div>
-      <div class="text-[11px] text-sky-700 font-semibold mt-0.5 truncate">
-        {% if assigned_vehicle %}{{ assigned_vehicle.plate }} • {{ assigned_vehicle.brand_model }}{% else %}Esperando asignación de depósito{% endif %}
-      </div>
-    </div>
-  </div>
-
-  <!-- Custody Rule Notice -->
-  <div class="rounded-2xl p-4 bg-amber-50 border border-amber-200 text-xs text-amber-900 flex items-start gap-2.5">
-    <span class="material-symbols-outlined text-lg text-amber-600 shrink-0">shield_person</span>
-    <div>
-      <strong>Seguridad de Cadena de Custodia:</strong> Antes de arrancar, revisa que <strong>todos los paquetes de tu manifiesto</strong>
-      estén cargados en el vehículo y confirma el inicio del viaje. Al llegar a la sucursal destino, tu obligación quedará
-      cumplida únicamente cuando el <strong>Depositario</strong> verifique y firme la lista.
     </div>
   </div>
 
@@ -118,70 +111,71 @@ Tramos activos bajo tu custodia • Los traslados entre sucursales requieren fir
   <!-- Batch Dispatch Manifests (Pre-Trip Checklist -> In Transit -> Dock Arrival) -->
   {% if active_manifests %}
   <div class="space-y-4">
-    <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 px-1">
+    <h2 class="font-mono text-[11px] font-bold uppercase tracking-wider text-slate-500 px-1">
       Manifiestos de Carga y Relevos Asignados ({{ active_manifests|length }})
     </h2>
     {% for m in active_manifests %}
-    <div class="card-elevation overflow-hidden border-2 {% if m.status == 'pending_driver_check' %}border-indigo-300{% elif m.status == 'in_transit' %}border-sky-300{% else %}border-amber-300{% endif %}">
-      <div class="px-5 py-3.5 {% if m.status == 'pending_driver_check' %}bg-indigo-50{% elif m.status == 'in_transit' %}bg-sky-50{% else %}bg-amber-50{% endif %} border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+    <div class="bg-white rounded-2xl border shadow-xs overflow-hidden" style="border-color:#E2E0D8;">
+      <div class="px-5 py-3.5 border-b flex flex-wrap items-center justify-between gap-2" style="background:#FAF9F6; border-color:#EAE8E0;">
         <div>
           <div class="flex flex-wrap items-center gap-2">
-            <span class="font-black text-slate-900 text-base">Manifiesto {{ m.code }}</span>
-            <span class="text-xs font-bold px-2.5 py-0.5 rounded-full border {{ m.status|status_badge }}">
+            <span class="font-mono font-black text-base" style="color:var(--color-secondary);">{{ m.code }}</span>
+            <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full border {{ m.status|status_badge }}">
               {{ m.get_status_display }}
             </span>
           </div>
-          <div class="text-xs text-slate-700 font-semibold mt-0.5">
-            Ruta: <strong>{{ m.from_branch.name }}</strong> → <strong>{{ m.to_branch.name }}</strong>
-            {% if m.vehicle %} • Vehículo: {{ m.vehicle.plate }}{% endif %}
-            • Organizó: {{ m.created_by.display_name|default:"Depósito" }}
+          <div class="text-xs text-slate-600 font-medium mt-0.5">
+            <strong class="text-slate-900">{{ m.from_branch.name }}</strong> → <strong class="text-slate-900">{{ m.to_branch.name }}</strong>
+            {% if m.vehicle %} • Unidad: <span class="font-mono font-bold">{{ m.vehicle.plate }}</span>{% endif %}
           </div>
         </div>
-        <span class="text-xs font-extrabold px-3 py-1 rounded-full bg-white text-slate-800 border border-slate-200">
+        <span class="font-mono text-xs font-bold px-3 py-1 rounded-full bg-white text-slate-800 border" style="border-color:#E2E0D8;">
           {{ m.legs.all|length }} paquete(s)
         </span>
       </div>
 
       {% if m.status == 'pending_driver_check' %}
-      <form method="post" action="{% url 'logistics:driver_confirm_manifest' m.pk %}" class="p-4 space-y-3">
+      <form method="post" action="{% url 'logistics:driver_confirm_manifest' m.pk %}" class="p-4 sm:p-5 space-y-3.5">
         {% csrf_token %}
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <p class="text-xs font-semibold text-indigo-900">
-            Revisa físicamente que TODOS estos paquetes estén dentro de tu vehículo antes de comenzar el viaje:
+          <p class="text-xs font-semibold text-slate-700">
+            Confirma que estos paquetes están cargados en tu unidad antes de salir:
           </p>
           <button
             type="button"
             onclick="this.closest('form').querySelectorAll('input[name=checked_leg_ids]').forEach(c => c.checked = true);"
-            class="text-xs font-bold text-indigo-700 hover:underline"
+            class="text-xs font-bold hover:underline cursor-pointer"
+            style="color:var(--color-primary);"
           >
             Marcar todos
           </button>
         </div>
 
-        <div class="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden bg-white">
+        <div class="divide-y rounded-xl border overflow-hidden bg-white" style="border-color:#EAE8E0;">
           {% for leg in m.legs.all %}
-          <label class="p-3 flex items-center justify-between gap-3 hover:bg-indigo-50/40 cursor-pointer">
+          <label class="p-3 flex items-center justify-between gap-3 hover:bg-[#FAF9F6] cursor-pointer">
             <div class="flex items-center gap-3 min-w-0">
               <input
                 type="checkbox"
                 name="checked_leg_ids"
                 value="{{ leg.id }}"
-                class="w-5 h-5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                class="w-5 h-5 rounded border-slate-300"
+                style="accent-color:var(--color-primary);"
               />
               <div class="min-w-0">
-                <div class="font-black text-sm text-slate-900">
+                <div class="font-mono font-bold text-sm text-slate-900">
                   {{ leg.shipment.tracking_code }}
-                  <span class="font-semibold text-xs text-slate-600">
+                  <span class="font-sans font-medium text-xs text-slate-500">
                     ({{ leg.shipment.pieces_count }} pza • {{ leg.shipment.weight_kg }} kg)
                   </span>
                 </div>
                 <div class="text-xs text-slate-500 truncate">
-                  Oficina Destino del Tramo: <strong>{{ m.to_branch.name }} ({{ m.to_branch.code }})</strong>
+                  Destino del tramo: <strong class="text-slate-700">{{ m.to_branch.name }} ({{ m.to_branch.code }})</strong>
                 </div>
               </div>
             </div>
-            <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-700 shrink-0">
-              Tramo → {{ m.to_branch.code }}
+            <span class="font-mono text-[11px] font-bold px-2.5 py-0.5 rounded-full border shrink-0" style="background:#FAF9F6; border-color:#E2E0D8; color:var(--color-secondary);">
+              → {{ m.to_branch.code }}
             </span>
           </label>
           {% endfor %}
@@ -192,11 +186,12 @@ Tramos activos bajo tu custodia • Los traslados entre sucursales requieren fir
             type="text"
             name="driver_notes"
             placeholder="Nota del conductor (opcional)..."
-            class="!py-2 !text-xs flex-1 min-w-[180px]"
+            class="!py-2.5 !rounded-xl !text-xs flex-1 min-w-[180px]"
           />
           <button
             type="submit"
-            class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow flex items-center gap-1.5"
+            class="px-5 py-2.5 rounded-xl text-white text-xs font-bold shadow-xs hover:opacity-95 transition flex items-center gap-1.5 cursor-pointer"
+            style="background:var(--color-primary);"
           >
             <span class="material-symbols-outlined text-base">verified</span>
             Confirmar Carga y Salir
@@ -204,45 +199,46 @@ Tramos activos bajo tu custodia • Los traslados entre sucursales requieren fir
         </div>
       </form>
       {% elif m.status == 'in_transit' %}
-      <div class="p-4 space-y-3">
+      <div class="p-4 sm:p-5 space-y-3.5">
         <div class="flex flex-wrap gap-1.5">
           {% for leg in m.legs.all %}
-          <span class="px-2.5 py-1 rounded-lg bg-sky-50 border border-sky-200 text-xs font-bold text-sky-900">
-            {{ leg.shipment.tracking_code }} ({{ leg.shipment.pieces_count }} pza • {{ leg.shipment.weight_kg }} kg)
+          <span class="px-2.5 py-1 rounded-lg border font-mono text-xs font-bold text-slate-800" style="background:#FAF9F6; border-color:#E2E0D8;">
+            {{ leg.shipment.tracking_code }} <span class="font-sans font-medium text-slate-500">({{ leg.shipment.pieces_count }} pza • {{ leg.shipment.weight_kg }} kg)</span>
           </span>
           {% endfor %}
         </div>
-        <div class="flex flex-wrap items-center gap-2">
-          {% if m.to_branch.latitude and m.to_branch.longitude %}
-          <a href="https://www.google.com/maps/dir/?api=1&destination={{ m.to_branch.latitude }},{{ m.to_branch.longitude }}" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border bg-white hover:bg-[#FAF9F6] text-xs font-bold shadow-xs" style="border-color:#D8D5CB; color:var(--color-secondary);">
+        {% if m.to_branch.latitude and m.to_branch.longitude %}
+        <div>
+          <a href="https://www.google.com/maps/dir/?api=1&destination={{ m.to_branch.latitude }},{{ m.to_branch.longitude }}" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border bg-white hover:bg-[#FAF9F6] text-xs font-bold shadow-xs transition" style="border-color:#D8D5CB; color:var(--color-secondary);">
             <span class="material-symbols-outlined text-base" style="color:var(--color-primary);">navigation</span>
             Abrir en Google Maps ({{ m.to_branch.city }})
           </a>
-          {% endif %}
         </div>
+        {% endif %}
         <form method="post" action="{% url 'logistics:driver_arrive_manifest' m.pk %}" class="flex flex-wrap items-center gap-2">
           {% csrf_token %}
           <input
             type="text"
             name="driver_notes"
             placeholder="Observación al llegar a andén de {{ m.to_branch.city }}..."
-            class="!py-2 !text-xs flex-1 min-w-[180px]"
+            class="!py-2.5 !rounded-xl !text-xs flex-1 min-w-[180px]"
           />
           <button
             type="submit"
-            class="px-5 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-extrabold shadow flex items-center gap-1.5"
+            class="px-5 py-2.5 rounded-xl text-white text-xs font-bold shadow-xs hover:opacity-95 transition flex items-center gap-1.5 cursor-pointer"
+            style="background:var(--color-primary);"
           >
             <span class="material-symbols-outlined text-base">warehouse</span>
-            Llegué a Oficina Destino ({{ m.to_branch.code }})
+            Llegué a Destino ({{ m.to_branch.code }})
           </button>
         </form>
       </div>
       {% else %}
-      <div class="p-4 text-xs font-semibold text-amber-900 bg-amber-50/50 flex items-center gap-2">
-        <span class="material-symbols-outlined text-amber-600 text-lg">hourglass_top</span>
+      <div class="p-4 text-xs font-semibold text-slate-700 flex items-center gap-2.5" style="background:#FAF9F6;">
+        <span class="material-symbols-outlined text-lg shrink-0" style="color:var(--color-primary);">hourglass_top</span>
         <span>
-          En andén de <strong>{{ m.to_branch.name }}</strong>. Esperando que el Depositario verifique los
-          {{ m.legs.all|length }} paquete(s) y firme la recepción para cerrar tu obligación.
+          En andén de <strong class="text-slate-900">{{ m.to_branch.name }}</strong>. Esperando que el Depositario verifique los
+          {{ m.legs.all|length }} paquete(s) y firme la recepción.
         </span>
       </div>
       {% endif %}
@@ -252,19 +248,16 @@ Tramos activos bajo tu custodia • Los traslados entre sucursales requieren fir
   {% endif %}
 
   {% if active_route %}
-  <div class="card-elevation overflow-hidden">
-    <div class="px-4 py-3 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
-      <span class="text-xs font-bold text-slate-800">Mapa de Tramo ({{ active_route.name }})</span>
+  <div class="bg-white rounded-2xl border shadow-xs overflow-hidden" style="border-color:#E2E0D8;">
+    <div class="px-4 py-3 border-b flex flex-wrap items-center justify-between gap-2" style="background:#FAF9F6; border-color:#EAE8E0;">
+      <span class="text-xs font-bold" style="color:var(--color-secondary);">Mapa de Tramo ({{ active_route.name }})</span>
       <div class="flex flex-wrap items-center gap-3 text-[11px] font-semibold">
-        <span class="inline-flex items-center gap-1" style="color:var(--color-secondary);"><span class="w-2 h-2 rounded-full" style="background:var(--color-secondary);"></span>Origen</span>
-        <span class="inline-flex items-center gap-1 text-violet-700"><span class="w-2 h-2 rounded-full bg-violet-600"></span>Relevo (tu tramo)</span>
-        {% if driver_map_meta.final_destinations %}
-        <span class="inline-flex items-center gap-1" style="color:var(--color-primary);"><span class="w-2 h-2 rounded-full" style="background:var(--color-primary);"></span>Destino final (sin trazar)</span>
-        {% endif %}
-        <span class="text-emerald-700">{{ active_route.total_distance_km }} km • {{ active_route.estimated_duration_min }} min</span>
+        <span class="inline-flex items-center gap-1" style="color:var(--color-success, #059669);"><span class="w-2 h-2 rounded-full" style="background:var(--color-success, #059669);"></span>Origen</span>
+        <span class="inline-flex items-center gap-1" style="color:var(--color-primary);"><span class="w-2 h-2 rounded-full" style="background:var(--color-primary);"></span>Destino del tramo</span>
+        <span class="font-mono text-slate-600">{{ active_route.total_distance_km }} km • {{ active_route.estimated_duration_min }} min</span>
       </div>
     </div>
-    <div id="driver-route-map" class="w-full h-[190px] sm:h-[260px] lg:h-[320px]"></div>
+    <div id="driver-route-map" class="w-full h-[210px] sm:h-[260px] lg:h-[320px]"></div>
   </div>
   {% endif %}
 
@@ -343,15 +336,15 @@ Tramos activos bajo tu custodia • Los traslados entre sucursales requieren fir
     </div>
     {% empty %}
       {% if not direct_shipments and not active_manifests %}
-      <div class="card-elevation p-10 text-center space-y-2">
+      <div class="bg-white rounded-2xl border shadow-xs p-10 text-center space-y-2.5" style="border-color:#E2E0D8;">
         <span class="material-symbols-outlined text-4xl text-slate-300">local_shipping</span>
-        <div class="text-sm font-bold text-slate-700">No tienes tramos ni entregas pendientes bajo tu custodia en este momento.</div>
-        <p class="text-xs text-slate-500">Cuando el Depositario de tu sucursal te asigne una ruta o manifiesto, aparecerá aquí para que verifiques la carga antes de arrancar.</p>
+        <div class="text-sm font-bold text-slate-800">No tienes tramos ni entregas pendientes en este momento.</div>
+        <p class="text-xs text-slate-500 max-w-md mx-auto">Cuando el depósito de tu sucursal te asigne un manifiesto o ruta, aparecerá aquí para confirmar la carga.</p>
         {% if completed_manifests %}
         <div class="pt-2">
-          <a href="?tab=history" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow">
+          <a href="?tab=history" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-white text-xs font-bold shadow-xs hover:opacity-95 transition" style="background:var(--color-secondary);">
             <span class="material-symbols-outlined text-base">task_alt</span>
-            Ver Manifiestos Cumplidos ({{ completed_manifests|length }})
+            Ver Historial ({{ completed_manifests|length }})
           </a>
         </div>
         {% endif %}

@@ -267,6 +267,13 @@
           <button type="button" id="sidebar-toggle" class="p-2 rounded-full hover:bg-slate-100 transition-colors flex items-center justify-center shrink-0" style="color:var(--color-secondary);" aria-label="Abrir o cerrar menú" title="Abrir o cerrar menú">
             <span id="sidebar-toggle-icon" class="material-symbols-outlined text-xl">menu_open</span>
           </button>
+          {% else %}
+          <a href="{% url 'logistics:driver_dashboard' %}" class="w-10 h-10 rounded-xl flex items-center justify-center border shadow-xs shrink-0" style="background:var(--color-secondary); border-color:#26282C;" title="UrbiKargo Conductor">
+            <svg viewBox="0 0 40 32" class="w-6 h-5">
+              <path d="M18.5 4H24.8L21.5 18.5L29.5 27H22.8L16 19.2Z" fill="#FFFFFF"/>
+              <path d="M4.5 4H12.2L10 17.5C9.5 20.5 11.2 22 14 20.8L30.8 4H37.8L18.6 24.5C15 28.2 6.8 27.6 5.8 20.4L7.8 9.2L4.5 4Z" fill="var(--color-primary)"/>
+            </svg>
+          </a>
           {% endif %}
           <div class="min-w-0">
             <h1 class="font-display text-lg sm:text-xl font-bold truncate" style="color:var(--color-secondary);">{% block page_title %}Panel de Control{% endblock %}</h1>
