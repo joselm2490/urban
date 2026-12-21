@@ -210,9 +210,6 @@
                   <span class="material-symbols-outlined text-xl">qr_code_2</span>
                 </a>
                 {% endif %}
-                <button type="button" onclick="openShipmentTrackingModal('{{ s.tracking_code|escapejs }}')" title="Ver Tracking" aria-label="Ver Tracking" class="w-9 h-9 rounded-xl inline-flex items-center justify-center border bg-white hover:bg-slate-100 transition cursor-pointer" style="border-color:#E2E0D8; color:var(--color-primary);">
-                  <span class="material-symbols-outlined text-xl">radar</span>
-                </button>
               </div>
             </td>
           </tr>
@@ -422,10 +419,45 @@
         legsBox.innerHTML = '';
       }
 
+      const pickBitacoraIcon = (title) => {
+        const t = (title || '').toLowerCase();
+        if (t.includes('entreg')) return 'check_circle';
+        if (t.includes('tránsito') || t.includes('viaje') || t.includes('camino') || t.includes('ruta') || t.includes('despach') || t.includes('manifiesto')) return 'local_shipping';
+        if (t.includes('depósito') || t.includes('llegad') || t.includes('oficina') || t.includes('agencia') || t.includes('recibido') || t.includes('andén')) return 'storefront';
+        return 'inventory_2';
+      };
+
       const eventsBox = document.getElementById('sd-events-list');
-      eventsBox.innerHTML = s.events.length
-        ? s.events.map(e => `<div class="grid grid-cols-1 sm:grid-cols-12 items-start gap-2 px-3.5 py-2.5 rounded-xl border text-xs" style="background:#FAF9F6; border-color:#E2E0D8;"><div class="sm:col-span-4 font-bold text-slate-900">${escapeHtml(e.status_display)}</div><div class="sm:col-span-3 font-mono text-[11px] text-slate-400">${escapeHtml(e.date)}</div><div class="sm:col-span-5 text-slate-600">${formatBitacoraText(e.note || e.location_label, e.actor)}</div></div>`).join('')
-        : '<div class="text-xs text-slate-400 italic">Sin movimientos en bitácora.</div>';
+      const orderedEvents = [...(s.events || [])].reverse();
+      eventsBox.innerHTML = orderedEvents.length
+        ? orderedEvents.map((e, idx) => {
+            const isLast = idx === orderedEvents.length - 1;
+            const nodeBg = isLast ? 'var(--color-primary)' : 'var(--color-secondary)';
+            const iconName = pickBitacoraIcon(e.status_display);
+            const detailHtml = (e.note || e.location_label)
+              ? `<div class="text-[11px] text-slate-600 leading-relaxed mt-0.5">${formatBitacoraText(e.note || e.location_label, e.actor)}</div>`
+              : '';
+            return `
+              <div class="grid grid-cols-[115px_28px_1fr] sm:grid-cols-[155px_28px_1fr] gap-3 items-stretch">
+                <div class="flex items-start justify-end gap-2 pt-2.5 text-right">
+                  <span class="font-mono text-[11px] text-slate-500 leading-tight mt-0.5">${escapeHtml(e.date)}</span>
+                  <span class="material-symbols-outlined text-[18px] text-slate-500 shrink-0">${iconName}</span>
+                </div>
+                <div class="relative flex flex-col items-center">
+                  ${idx > 0 ? '<div class="w-0.5 h-3 shrink-0" style="background:var(--color-secondary); opacity:0.25;"></div>' : '<div class="h-3 shrink-0"></div>'}
+                  <span class="w-6 h-6 rounded-full flex items-center justify-center text-white shrink-0 shadow-xs z-10" style="background:${nodeBg};">
+                    <span class="material-symbols-outlined text-[14px] font-bold">check</span>
+                  </span>
+                  ${!isLast ? '<div class="w-0.5 flex-1 min-h-[16px]" style="background:var(--color-secondary); opacity:0.25;"></div>' : '<div class="flex-1"></div>'}
+                </div>
+                <div class="py-2 pb-3.5 min-w-0">
+                  <div class="text-xs font-extrabold uppercase tracking-tight leading-snug" style="color:${isLast ? 'var(--color-primary)' : 'var(--color-secondary)'};">${escapeHtml(e.status_display)}</div>
+                  ${detailHtml}
+                </div>
+              </div>
+            `;
+          }).join('')
+        : '<div class="text-xs text-slate-400 italic py-2">Sin movimientos en bitácora.</div>';
 
       document.getElementById('sd-btn-label').href = s.label_pdf_url;
       const sdLabelThermal = document.getElementById('sd-btn-label-thermal');
@@ -643,8 +675,8 @@
           <div id="sd-legs-list" class="space-y-1.5 max-h-48 overflow-y-auto"></div>
         </div>
         <div class="space-y-2">
-          <div class="text-[11px] font-mono uppercase font-bold text-slate-500">Bitácora</div>
-          <div id="sd-events-list" class="space-y-1.5 max-h-48 overflow-y-auto"></div>
+          <div class="text-[11px] font-mono uppercase font-bold text-slate-500">Bitácora y Seguimiento</div>
+          <div id="sd-events-list" class="rounded-2xl border px-3 sm:px-4 py-2" style="background:#FAF9F6; border-color:#E2E0D8;"></div>
         </div>
       </div>
     </div>
