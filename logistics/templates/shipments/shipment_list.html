@@ -198,9 +198,6 @@
             <td class="px-5 py-3.5 text-right whitespace-nowrap">
               <div class="inline-flex items-center gap-1.5">
                 {% if s.status == 'at_destination_branch' %}
-                <button type="button" onclick="openQuickDeliverModal({{ s.pk }})" title="Entregar / Cobrar en Oficina" aria-label="Entregar en Oficina" class="w-9 h-9 rounded-xl inline-flex items-center justify-center text-white shadow-xs hover:opacity-95 transition cursor-pointer" style="background:var(--color-success, #059669);">
-                  <span class="material-symbols-outlined text-xl">how_to_reg</span>
-                </button>
                 <button type="button" onclick="notifyPickupWhatsApp('{{ s.tracking_code|escapejs }}', '{{ s.recipient_name|escapejs }}', '{{ s.recipient_phone|escapejs }}', '{{ s.destination_branch.name|default:''|escapejs }}')" title="Avisar por WhatsApp" aria-label="Avisar por WhatsApp" class="w-9 h-9 rounded-xl inline-flex items-center justify-center border bg-white hover:bg-emerald-50 text-emerald-700 transition cursor-pointer" style="border-color:#D8D5CB;">
                   <span class="material-symbols-outlined text-xl">chat</span>
                 </button>
@@ -216,11 +213,6 @@
                 <button type="button" onclick="openShipmentTrackingModal('{{ s.tracking_code|escapejs }}')" title="Ver Tracking" aria-label="Ver Tracking" class="w-9 h-9 rounded-xl inline-flex items-center justify-center border bg-white hover:bg-slate-100 transition cursor-pointer" style="border-color:#E2E0D8; color:var(--color-primary);">
                   <span class="material-symbols-outlined text-xl">radar</span>
                 </button>
-                {% if request.user|has_functionality:'create_shipment' %}
-                <a href="{% url 'logistics:shipment_create' %}?repeat_pk={{ s.pk }}" title="Repetir envío (mismo remitente, destinatario y destino)" aria-label="Repetir envío" class="w-9 h-9 rounded-xl inline-flex items-center justify-center border bg-white hover:bg-slate-100 text-slate-700 transition" style="border-color:#E2E0D8;">
-                  <span class="material-symbols-outlined text-xl">replay</span>
-                </a>
-                {% endif %}
               </div>
             </td>
           </tr>
