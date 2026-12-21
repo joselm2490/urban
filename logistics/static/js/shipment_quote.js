@@ -596,41 +596,46 @@
     activeRelayIds = plan.relay_branch_ids || [];
     renderOfficeMarkers();
 
-    if (summaryEl) summaryEl.textContent = plan.summary || 'Plan de relevos por Centros de Distribución';
+    if (summaryEl) {
+      summaryEl.textContent = plan.estimated_days_label
+        ? `Tiempo estimado: ${plan.estimated_days_label}`
+        : 'Ruta optimizada por tramos';
+    }
     const legs = plan.legs || [];
     if (badgeEl) {
-      const daysTxt = plan.estimated_days_label ? ` • ${plan.estimated_days_label}` : '';
-      badgeEl.textContent = (legs.length === 1 ? '1 tramo directo' : `${legs.length} tramos • ${activeRelayIds.length} relevo(s)`) + daysTxt;
+      badgeEl.textContent = legs.length === 1 ? '1 tramo' : `${legs.length} tramos`;
     }
     if (!legs.length) {
-      listEl.innerHTML = '<p class="text-xs text-slate-400">Selecciona oficinas distintas de origen y destino para ver la ruta de relevos.</p>';
+      listEl.innerHTML = '<p class="text-xs text-slate-400">Selecciona origen y destino para ver el recorrido.</p>';
       return;
     }
 
-    const levelPill = (lvl, lbl) => {
-      if (lvl === 'principal') return `<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 text-[10px] font-bold">${lbl}</span>`;
-      if (lvl === 'primary') return `<span class="px-1.5 py-0.5 rounded bg-teal-100 text-teal-800 text-[10px] font-bold">${lbl}</span>`;
-      return `<span class="px-1.5 py-0.5 rounded bg-sky-100 text-sky-800 text-[10px] font-semibold">${lbl}</span>`;
-    };
-
-    listEl.innerHTML = legs.map((leg) => `
-      <div class="flex items-start gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200/80">
-        <div class="w-7 h-7 rounded-full flex items-center justify-center text-white text-xs font-extrabold shrink-0" style="background:${leg.leg_number === 1 ? '#141517' : (leg.leg_number === legs.length ? '#FF4D00' : '#26282C')};">
-          ${leg.leg_number}
-        </div>
-        <div class="min-w-0 flex-1">
-          <div class="flex flex-wrap items-center gap-1.5 text-xs font-bold text-slate-900">
-            <span>${leg.from_city}</span> ${levelPill(leg.from_level, leg.from_level_label)}
-            <span class="text-slate-400">→</span>
-            <span>${leg.to_city}</span> ${levelPill(leg.to_level, leg.to_level_label)}
+    listEl.innerHTML = legs.map((leg, idx) => {
+      const isLast = idx === legs.length - 1;
+      const nodeBg = isLast ? 'var(--color-primary)' : 'var(--color-secondary)';
+      const titleStyle = isLast ? 'color:var(--color-primary);' : 'color:var(--color-secondary);';
+      const iconName = isLast ? 'storefront' : 'local_shipping';
+      return `
+        <div class="flex items-stretch gap-3">
+          <div class="w-16 text-right font-mono text-xs text-slate-500 pt-1 shrink-0">
+            ~${leg.distance_km.toFixed(0)} km
           </div>
-          <div class="text-[11px] text-slate-500 mt-0.5 flex flex-wrap items-center justify-between gap-2">
-            <span>${leg.role_label}</span>
-            <span class="font-mono font-bold text-slate-700">~${leg.distance_km.toFixed(0)} km</span>
+          <span class="material-symbols-outlined text-base text-slate-400 pt-1 shrink-0">${iconName}</span>
+          <div class="flex flex-col items-center shrink-0">
+            <div class="w-6 h-6 rounded-full flex items-center justify-center text-white text-[11px] font-extrabold shrink-0" style="background:${nodeBg};">
+              ${leg.leg_number}
+            </div>
+            ${!isLast ? '<div class="w-0.5 flex-1 bg-slate-200 my-1 min-h-[18px]"></div>' : ''}
+          </div>
+          <div class="min-w-0 flex-1 pb-4">
+            <div class="text-xs font-extrabold uppercase tracking-tight" style="${titleStyle}">
+              ${leg.from_city} → ${leg.to_city}
+            </div>
+            <div class="text-xs text-slate-500 mt-0.5">${leg.role_label}</div>
           </div>
         </div>
-      </div>
-    `).join('');
+      `;
+    }).join('');
   }
 
   function scheduleQuote() {
