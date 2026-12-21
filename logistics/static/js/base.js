@@ -373,7 +373,7 @@ window.UrbanMap = {
       return this.makeRideryPin('', this.COLORS.destMagenta, true);
     }
     if (label === 'O' || label === 'Origen') {
-      return this.makeRideryPin('', this.COLORS.originMint, pulse);
+      return this.makeRideryPin('', this.COLORS.originMint, true);
     }
     if (label === 'Tú') {
       return this.makeUserDotEl('');

@@ -218,9 +218,9 @@
 }
 
 @keyframes ridery-pulse-mint {
-  0% { box-shadow: 0 0 0 0 rgba(20, 21, 23, 0.45), 0 4px 14px rgba(20, 21, 23, 0.34); }
-  70% { box-shadow: 0 0 0 14px rgba(20, 21, 23, 0), 0 4px 14px rgba(20, 21, 23, 0.34); }
-  100% { box-shadow: 0 0 0 0 rgba(20, 21, 23, 0), 0 4px 14px rgba(20, 21, 23, 0.34); }
+  0% { box-shadow: 0 0 0 0 rgba(5, 150, 105, 0.55), 0 4px 14px rgba(5, 150, 105, 0.34); }
+  70% { box-shadow: 0 0 0 14px rgba(5, 150, 105, 0), 0 4px 14px rgba(5, 150, 105, 0.34); }
+  100% { box-shadow: 0 0 0 0 rgba(5, 150, 105, 0), 0 4px 14px rgba(5, 150, 105, 0.34); }
 }
 
 .ridery-pulse-magenta {
