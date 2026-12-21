@@ -370,16 +370,16 @@ window.UrbanMap = {
    */
   makePinEl(label, bgColor = null, pulse = false) {
     if (label === 'D' || label === 'Destino') {
-      return this.makeRideryPin('Destino', this.COLORS.destMagenta, true);
+      return this.makeRideryPin('', this.COLORS.destMagenta, true);
     }
     if (label === 'O' || label === 'Origen') {
-      return this.makeRideryPin('Origen', this.COLORS.originMint, pulse);
+      return this.makeRideryPin('', this.COLORS.originMint, pulse);
     }
     if (label === 'Tú') {
-      return this.makeUserDotEl('Tu ubicación');
+      return this.makeUserDotEl('');
     }
     if (label === 'S') {
-      return this.makeRideryPin('Sucursal', this.COLORS.destMagenta, true);
+      return this.makeRideryPin('', this.COLORS.destMagenta, true);
     }
     return this.makeBadgePin(label, bgColor || this.COLORS.originMint, pulse);
   },
