@@ -13,7 +13,7 @@
       </div>
       <h1 class="text-2xl sm:text-3xl font-black tracking-tight text-white">UrbiKargo Track — Rastrea tu envío</h1>
       <p class="text-xs sm:text-sm text-slate-300 max-w-2xl mx-auto">
-        Consulta por Número de Guía, Referencia Comercial o Cédula/RIF del remitente o destinatario sin necesidad de iniciar sesión.
+        Ingresa tu Número de Guía para consultar el estado de tu envío sin necesidad de iniciar sesión.
       </p>
     </div>
   </section>
@@ -22,24 +22,14 @@
   <main class="max-w-3xl mx-auto px-4 sm:px-6 -mt-12 pb-8 space-y-6 relative z-10">
     {% if not_found_code %}
     <div class="px-5 py-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-sm font-medium shadow-sm">
-      No se encontraron envíos para <strong>{{ not_found_code }}</strong>. Verifica el código o intenta con una guía de ejemplo.
+      No se encontraron envíos para <strong>{{ not_found_code }}</strong>. Verifica el número de guía e intenta nuevamente.
     </div>
     {% endif %}
 
     <form method="get" action="{% url 'logistics:public_tracking_search' %}" class="bg-white rounded-3xl border border-slate-200 shadow-xl p-6 sm:p-7 space-y-4">
-      <div class="grid grid-cols-1 sm:grid-cols-12 gap-4">
-        <div class="sm:col-span-5">
-          <label class="block text-[11px] font-extrabold uppercase text-slate-500 mb-1">Tipo de Consulta</label>
-          <select name="search_type" class="!rounded-xl !py-2.5 font-semibold text-slate-800">
-            <option value="tracking_code" {% if search_type == 'tracking_code' %}selected{% endif %}>Número de Guía</option>
-            <option value="reference" {% if search_type == 'reference' %}selected{% endif %}>Referencia Comercial</option>
-            <option value="document" {% if search_type == 'document' %}selected{% endif %}>Cédula / RIF</option>
-          </select>
-        </div>
-        <div class="sm:col-span-7">
-          <label class="block text-[11px] font-extrabold uppercase text-slate-500 mb-1">Dato a Consultar</label>
-          <input type="text" name="code" value="{{ query }}" placeholder="Ej: EXP-00001 o V-18450220" required class="!rounded-xl !py-2.5 font-semibold" />
-        </div>
+      <div>
+        <label for="id_tracking_code" class="block text-[11px] font-extrabold uppercase text-slate-500 mb-1.5">Número de Guía</label>
+        <input id="id_tracking_code" type="text" name="code" value="{{ query }}" placeholder="Ingresa el número de guía" required autocomplete="off" class="!rounded-xl !py-3 font-mono font-semibold text-base" />
       </div>
 
       <button type="submit" class="w-full py-3.5 rounded-xl text-white font-extrabold text-sm uppercase tracking-wider shadow-lg transition hover:opacity-95 flex items-center justify-center gap-2" style="background:var(--color-primary);">

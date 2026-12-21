@@ -66,23 +66,23 @@
           </div>
         </div>
 
-        <!-- Unified Package Metadata Strip -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 py-4 border-b text-xs" style="border-color:#EAE8E0;">
-          <div class="rounded-xl border px-3.5 py-2.5" style="background:#FAF9F6; border-color:#EAE8E0;">
-            <div class="font-mono text-[10px] font-bold uppercase text-slate-400">Destinatario</div>
-            <div class="font-extrabold text-slate-900 uppercase truncate mt-0.5">{{ shipment.recipient_name }}</div>
+        <!-- Unified Package Metadata Strip (Clean Plain Text) -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-3.5 py-4 border-b text-sm" style="border-color:#EAE8E0;">
+          <div>
+            <div class="font-mono text-[10px] font-bold uppercase tracking-wider text-slate-400">Destinatario</div>
+            <div class="font-extrabold text-slate-900 uppercase mt-0.5">{{ shipment.recipient_name }}</div>
           </div>
-          <div class="rounded-xl border px-3.5 py-2.5" style="background:#FAF9F6; border-color:#EAE8E0;">
-            <div class="font-mono text-[10px] font-bold uppercase text-slate-400">Origen</div>
-            <div class="font-bold text-slate-800 truncate mt-0.5">{% if shipment.origin_branch %}{{ shipment.origin_branch.code }} — {{ shipment.origin_branch.name }}{% else %}{{ shipment.origin_address }}{% endif %}</div>
-          </div>
-          <div class="rounded-xl border px-3.5 py-2.5" style="background:#FAF9F6; border-color:#EAE8E0;">
-            <div class="font-mono text-[10px] font-bold uppercase text-slate-400">Agencia Destino</div>
-            <div class="font-bold text-slate-800 truncate mt-0.5">{% if shipment.destination_branch %}{{ shipment.destination_branch.code }} — {{ shipment.destination_branch.name }}{% else %}{{ shipment.destination_address }}{% endif %}</div>
-          </div>
-          <div class="rounded-xl border px-3.5 py-2.5" style="background:#FAF9F6; border-color:#EAE8E0;">
-            <div class="font-mono text-[10px] font-bold uppercase text-slate-400">Peso</div>
+          <div>
+            <div class="font-mono text-[10px] font-bold uppercase tracking-wider text-slate-400">Peso</div>
             <div class="font-mono font-extrabold text-slate-900 mt-0.5">{{ shipment.weight_kg }} kg</div>
+          </div>
+          <div>
+            <div class="font-mono text-[10px] font-bold uppercase tracking-wider text-slate-400">Origen</div>
+            <div class="font-semibold text-slate-800 mt-0.5">{% if shipment.origin_branch %}{{ shipment.origin_branch.code }} — {{ shipment.origin_branch.name }}{% else %}{{ shipment.origin_address }}{% endif %}</div>
+          </div>
+          <div>
+            <div class="font-mono text-[10px] font-bold uppercase tracking-wider text-slate-400">Agencia Destino</div>
+            <div class="font-semibold text-slate-800 mt-0.5">{% if shipment.destination_branch %}{{ shipment.destination_branch.code }} — {{ shipment.destination_branch.name }}{% else %}{{ shipment.destination_address }}{% endif %}</div>
           </div>
         </div>
 

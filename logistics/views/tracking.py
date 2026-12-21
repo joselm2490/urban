@@ -20,57 +20,31 @@ from logistics.utils.decimal_utils import q2
 @ratelimit(key_prefix='public_track_search', limit=30, period=60, methods=('GET', 'POST'))
 def public_tracking_search_view(request):
     """
-    ZOOMTrack-inspired Public Tracking Portal (no login required).
-    Supports searching by Tracking Code (N° de Guía), Commercial Reference, or Sender/Recipient ID (Cédula/RIF),
-    with National active scope and International marked as 'Próximamente'.
+    Public Tracking Portal (no login required).
+    Searches strictly by Tracking Code (N° de Guía).
     """
     query = (request.GET.get('code') or request.GET.get('q') or '').strip()
-    search_type = (request.GET.get('search_type') or 'tracking_code').strip()
-    scope = (request.GET.get('scope') or 'national').strip()
 
     matched_shipments = []
     not_found_query = ''
 
     if query:
-        if search_type == 'tracking_code':
-            exact = Shipment.all_objects.filter(tracking_code__iexact=query).first()
-            if exact:
-                return redirect('logistics:public_tracking_detail', tracking_code=exact.tracking_code)
-            matched_shipments = list(
-                Shipment.all_objects.select_related('tenant').filter(tracking_code__icontains=query)[:10]
-            )
-        elif search_type == 'reference':
-            matched_shipments = list(
-                Shipment.all_objects.select_related('tenant').filter(
-                    Q(external_reference__icontains=query) | Q(tracking_code__icontains=query)
-                )[:10]
-            )
-        elif search_type == 'document':
-            clean_doc = query.replace('-', '').replace(' ', '').upper()
-            matched_shipments = list(
-                Shipment.all_objects.select_related('tenant').filter(
-                    Q(sender_document__icontains=query)
-                    | Q(recipient_document__icontains=query)
-                    | Q(sender_document__icontains=clean_doc)
-                    | Q(recipient_document__icontains=clean_doc)
-                )[:15]
-            )
+        exact = Shipment.all_objects.filter(tracking_code__iexact=query).first()
+        if exact:
+            return redirect('logistics:public_tracking_detail', tracking_code=exact.tracking_code)
+        matched_shipments = list(
+            Shipment.all_objects.select_related('tenant').filter(tracking_code__icontains=query)[:10]
+        )
 
         if len(matched_shipments) == 1:
             return redirect('logistics:public_tracking_detail', tracking_code=matched_shipments[0].tracking_code)
         if not matched_shipments:
             not_found_query = query
 
-    sample_shipments = list(
-        Shipment.all_objects.select_related('tenant').order_by('id')[:6]
-    )
     return render(request, 'tracking/public_search.html', {
         'query': query,
-        'search_type': search_type,
-        'scope': scope,
         'matched_shipments': matched_shipments,
         'not_found_code': not_found_query,
-        'sample_shipments': sample_shipments,
     })
 
 
@@ -87,7 +61,6 @@ def public_tracking_detail_view(request, tracking_code):
     if not shipment:
         return render(request, 'tracking/public_search.html', {
             'not_found_code': tracking_code,
-            'sample_shipments': list(Shipment.all_objects.select_related('tenant').order_by('id')[:6]),
         }, status=404)
 
     initial_payload = serialize_shipment_tracking(shipment)
