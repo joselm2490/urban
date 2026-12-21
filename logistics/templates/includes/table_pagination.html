@@ -15,7 +15,7 @@ Optional context:
     <span>Mostrar</span>
     <select
       aria-label="Registros por página"
-      onchange="(function(sel){ var u = new URL(window.location.href); u.searchParams.set('{{ pp_param }}', sel.value); u.searchParams.set('{{ p_param }}', '1'); {% if anchor %}u.hash = '{{ anchor }}';{% endif %} window.location.href = u.toString(); })(this)"
+      onchange="(function(sel){ var u = new window.URL(window.location.href); u.searchParams.set('{{ pp_param }}', sel.value); u.searchParams.set('{{ p_param }}', '1'); {% if anchor %}u.hash = '{{ anchor }}';{% endif %} window.location.href = u.toString(); })(this)"
       class="!w-16 !py-1 !px-2.5 !rounded-full !bg-white !border !text-xs !font-bold cursor-pointer"
       style="border-color:#D8D5CB; color:var(--color-secondary);">
       <option value="10" {% if current_pp == 10 %}selected{% endif %}>10</option>
@@ -38,7 +38,7 @@ Optional context:
     {% if page_obj.has_previous %}
     <button
       type="button"
-      onclick="(function(){ var u = new URL(window.location.href); u.searchParams.set('{{ p_param }}', '{{ page_obj.previous_page_number }}'); u.searchParams.set('{{ pp_param }}', '{{ current_pp }}'); {% if anchor %}u.hash = '{{ anchor }}';{% endif %} window.location.href = u.toString(); })()"
+      onclick="(function(){ var u = new window.URL(window.location.href); u.searchParams.set('{{ p_param }}', '{{ page_obj.previous_page_number }}'); u.searchParams.set('{{ pp_param }}', '{{ current_pp }}'); {% if anchor %}u.hash = '{{ anchor }}';{% endif %} window.location.href = u.toString(); })()"
       class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border bg-white hover:bg-slate-100 font-semibold transition cursor-pointer"
       style="border-color:#D8D5CB; color:var(--color-secondary);">
       <span class="material-symbols-outlined text-[15px]">chevron_left</span>
@@ -60,7 +60,7 @@ Optional context:
     {% if page_obj.has_next %}
     <button
       type="button"
-      onclick="(function(){ var u = new URL(window.location.href); u.searchParams.set('{{ p_param }}', '{{ page_obj.next_page_number }}'); u.searchParams.set('{{ pp_param }}', '{{ current_pp }}'); {% if anchor %}u.hash = '{{ anchor }}';{% endif %} window.location.href = u.toString(); })()"
+      onclick="(function(){ var u = new window.URL(window.location.href); u.searchParams.set('{{ p_param }}', '{{ page_obj.next_page_number }}'); u.searchParams.set('{{ pp_param }}', '{{ current_pp }}'); {% if anchor %}u.hash = '{{ anchor }}';{% endif %} window.location.href = u.toString(); })()"
       class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border bg-white hover:bg-slate-100 font-bold transition cursor-pointer"
       style="border-color:#D8D5CB; color:var(--color-secondary);">
       <span>Siguiente</span>
