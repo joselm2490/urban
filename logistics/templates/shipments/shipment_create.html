@@ -417,6 +417,17 @@ Tarifas Nacionales por Peso (kg) y Zona • Retiro en Oficina • Prepagado o CO
       }
     }, 30);
   };
+  {% if repeat_dest_branch_id %}
+  window.addEventListener('DOMContentLoaded', () => {
+    setTimeout(() => {
+      const sel = document.getElementById('destination_branch_select');
+      if (sel) {
+        sel.value = '{{ repeat_dest_branch_id }}';
+        sel.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+    }, 150);
+  });
+  {% endif %}
 </script>
 <script>
   window.QUOTE_CONFIG = {

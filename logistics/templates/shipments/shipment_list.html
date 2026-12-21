@@ -220,6 +220,11 @@
                 <button type="button" onclick="openShipmentTrackingModal('{{ s.tracking_code|escapejs }}')" title="Ver Tracking" aria-label="Ver Tracking" class="w-9 h-9 rounded-xl inline-flex items-center justify-center border bg-white hover:bg-slate-100 transition cursor-pointer" style="border-color:#E2E0D8; color:var(--color-primary);">
                   <span class="material-symbols-outlined text-xl">radar</span>
                 </button>
+                {% if request.user|has_functionality:'create_shipment' %}
+                <a href="{% url 'logistics:shipment_create' %}?repeat_pk={{ s.pk }}" title="Repetir envío (mismo remitente, destinatario y destino)" aria-label="Repetir envío" class="w-9 h-9 rounded-xl inline-flex items-center justify-center border bg-white hover:bg-slate-100 text-slate-700 transition" style="border-color:#E2E0D8;">
+                  <span class="material-symbols-outlined text-xl">replay</span>
+                </a>
+                {% endif %}
               </div>
             </td>
           </tr>

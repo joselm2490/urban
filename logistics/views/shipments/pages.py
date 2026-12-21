@@ -542,6 +542,37 @@ def shipment_create_view(request):
             wa_phone = f"58{digits[1:]}" if digits.startswith('0') and len(digits) == 11 else digits
             created_whatsapp_url = f"https://wa.me/{wa_phone}?text={url_quote(wa_text)}"
 
+    repeat_pk = (request.GET.get('repeat_pk') or '').strip()
+    repeat_shipment = None
+    if repeat_pk.isdigit():
+        cand = Shipment.objects.select_related('destination_branch').filter(pk=int(repeat_pk)).first()
+        if cand and _shipment_involves_user_branch(request.user, cand):
+            repeat_shipment = cand
+
+    sender_tp = {
+        'radio_name': 'sender_taxpayer_type',
+        'label_base': 'Remitente',
+        'doc_field': 'sender_document',
+        'name_field': 'sender_name',
+        'phone_field': 'sender_phone',
+        'required': True,
+    }
+    recipient_tp = {
+        'radio_name': 'recipient_taxpayer_type',
+        'label_base': 'Destinatario',
+        'doc_field': 'recipient_document',
+        'name_field': 'recipient_name',
+        'phone_field': 'recipient_phone',
+        'required': True,
+    }
+    if repeat_shipment:
+        sender_tp['doc_value'] = repeat_shipment.sender_document or ''
+        sender_tp['name_value'] = repeat_shipment.sender_name or ''
+        sender_tp['phone_value'] = repeat_shipment.sender_phone or ''
+        recipient_tp['doc_value'] = repeat_shipment.recipient_document or ''
+        recipient_tp['name_value'] = repeat_shipment.recipient_name or ''
+        recipient_tp['phone_value'] = repeat_shipment.recipient_phone or ''
+
     return render(request, 'shipments/shipment_create.html', {
         'branches': branches,
         'branches_json': branches_json,
@@ -552,26 +583,13 @@ def shipment_create_view(request):
         'created_shipment': created_shipment,
         'created_invoice': created_invoice,
         'created_whatsapp_url': created_whatsapp_url,
+        'repeat_dest_branch_id': repeat_shipment.destination_branch_id if repeat_shipment else None,
         'payment_method_choices': Invoice.PAYMENT_METHOD_CHOICES,
         'payment_method_items': payment_method_items,
         'payment_methods_meta_json': payment_methods_meta,
         'banks_json': InvoicePayment.BANK_CHOICES,
-        'sender_tp': {
-            'radio_name': 'sender_taxpayer_type',
-            'label_base': 'Remitente',
-            'doc_field': 'sender_document',
-            'name_field': 'sender_name',
-            'phone_field': 'sender_phone',
-            'required': True,
-        },
-        'recipient_tp': {
-            'radio_name': 'recipient_taxpayer_type',
-            'label_base': 'Destinatario',
-            'doc_field': 'recipient_document',
-            'name_field': 'recipient_name',
-            'phone_field': 'recipient_phone',
-            'required': True,
-        },
+        'sender_tp': sender_tp,
+        'recipient_tp': recipient_tp,
     })
 @login_required
 @tenant_required
