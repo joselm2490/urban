@@ -34,6 +34,7 @@ from .users import (
 )
 from .shipments import (
     shipment_list_view,
+    shipment_export_csv_view,
     shipment_create_view,
     shipment_edit_view,
     shipment_detail_view,
@@ -45,6 +46,7 @@ from .shipments import (
 )
 from .invoices import (
     invoice_list_view,
+    invoice_export_csv_view,
     invoice_detail_view,
     invoice_edit_view,
     invoice_pdf_view,
@@ -56,6 +58,7 @@ from .invoices import (
     api_process_invoice_payment_view,
     api_invoice_detail_json,
     payment_list_view,
+    payment_export_csv_view,
     api_payment_detail_json,
 )
 from .clients import (
@@ -77,6 +80,8 @@ from .routes import (
 )
 from .driver import (
     driver_dashboard_view,
+    driver_pwa_manifest_view,
+    driver_pwa_sw_view,
     driver_report_arrival_view,
     driver_confirm_manifest_view,
     driver_arrive_manifest_view,
@@ -120,7 +125,7 @@ __all__ = [
     'payment_list_view', 'api_payment_detail_json',
     'client_list_view', 'client_create_view', 'client_edit_view', 'api_client_detail_json', 'api_client_save', 'api_client_search', 'api_client_check_document',
     'route_list_view', 'route_create_view', 'route_detail_view', 'api_optimize_route_tsp', 'api_start_route', 'api_cancel_route',
-    'driver_dashboard_view', 'driver_report_arrival_view',
+    'driver_dashboard_view', 'driver_pwa_manifest_view', 'driver_pwa_sw_view', 'driver_report_arrival_view',
     'driver_confirm_manifest_view', 'driver_arrive_manifest_view',
     'api_driver_confirm_delivery', 'api_driver_update_position',
     'public_tracking_search_view', 'public_tracking_detail_view', 'api_tracking_snapshot',

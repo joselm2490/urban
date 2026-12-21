@@ -1,6 +1,10 @@
 {% extends "base.html" %}
 {% load static logistics_tags %}
 {% block title %}App Repartidor{% endblock %}
+{% block extra_css %}
+<link rel="manifest" href="{% url 'logistics:driver_pwa_manifest' %}">
+<meta name="theme-color" content="#FF4D00">
+{% endblock %}
 {% block page_title %}Traslados y Entregas — Modo Conductor{% endblock %}
 {% block page_subtitle %}
 Tramos activos bajo tu custodia • Los traslados entre sucursales requieren firma del Depositario receptor
@@ -8,6 +12,16 @@ Tramos activos bajo tu custodia • Los traslados entre sucursales requieren fir
 
 {% block content %}
 <div class="space-y-6">
+  <!-- PWA Offline & Sync Queue Bar -->
+  <div id="driver-offline-bar" class="hidden rounded-2xl border p-3.5 bg-white shadow-xs flex flex-wrap items-center justify-between gap-3" style="border-color:var(--color-primary);">
+    <div class="flex items-center gap-2.5 text-xs font-semibold text-slate-800">
+      <span class="material-symbols-outlined text-lg" style="color:var(--color-primary);">cloud_off</span>
+      <span id="driver-offline-msg">Sin conexión: las confirmaciones se guardarán localmente y se sincronizarán al volver la señal.</span>
+    </div>
+    <button type="button" id="btn-sync-offline-queue" class="hidden px-3 py-1.5 rounded-xl text-white text-xs font-bold shadow-xs" style="background:var(--color-primary);">
+      Sincronizar ahora
+    </button>
+  </div>
   <!-- Corporate Driver Identity Hero Banner -->
   <div class="rounded-3xl p-5 sm:p-6 text-white shadow-lg flex flex-wrap items-center justify-between gap-4" style="background: linear-gradient(135deg, var(--color-secondary) 0%, #26282C 100%);">
     <div class="space-y-1">

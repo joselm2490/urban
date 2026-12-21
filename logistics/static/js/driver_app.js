@@ -141,32 +141,121 @@
     modal.classList.remove('flex');
   });
 
+  const queueKey = 'urban_driver_offline_queue_v1';
+  const offlineBar = document.getElementById('driver-offline-bar');
+  const offlineMsg = document.getElementById('driver-offline-msg');
+  const syncBtn = document.getElementById('btn-sync-offline-queue');
+
+  const getQueue = () => {
+    try { return JSON.parse(localStorage.getItem(queueKey) || '[]'); } catch (_) { return []; }
+  };
+  const saveQueue = (q) => {
+    try { localStorage.setItem(queueKey, JSON.stringify(q)); } catch (_) {}
+  };
+  const refreshOfflineBar = () => {
+    if (!offlineBar) return;
+    const q = getQueue();
+    if (!navigator.onLine || q.length > 0) {
+      offlineBar.classList.remove('hidden');
+      if (!navigator.onLine) {
+        offlineMsg.textContent = q.length
+          ? `Sin conexión • ${q.length} entrega(s) en cola local esperando señal.`
+          : 'Sin conexión: las confirmaciones se guardarán localmente y se sincronizarán al volver la señal.';
+        if (syncBtn) syncBtn.classList.add('hidden');
+      } else {
+        offlineMsg.textContent = `Conexión restablecida • ${q.length} entrega(s) pendientes por sincronizar.`;
+        if (syncBtn) syncBtn.classList.remove('hidden');
+      }
+    } else {
+      offlineBar.classList.add('hidden');
+    }
+  };
+
+  const flushOfflineQueue = async () => {
+    if (!navigator.onLine) return;
+    const q = getQueue();
+    if (!q.length) return;
+    const remaining = [];
+    let synced = 0;
+    for (const item of q) {
+      try {
+        const fd = new FormData();
+        fd.append('received_by_name', item.received_by_name || '');
+        fd.append('delivery_notes', item.delivery_notes || '');
+        if (item.signature_data) fd.append('signature_data', item.signature_data);
+        const res = await fetch(item.url, {
+          method: 'POST',
+          headers: { 'X-CSRFToken': UrbanUI.getCsrfToken() },
+          body: fd,
+        });
+        const data = await res.json();
+        if (data.success) synced += 1;
+        else remaining.push(item);
+      } catch (_) {
+        remaining.push(item);
+      }
+    }
+    saveQueue(remaining);
+    refreshOfflineBar();
+    if (synced > 0) {
+      showResultModal('Sincronización Completa', `Se sincronizaron ${synced} entrega(s) pendientes.`, true, () => window.location.reload());
+    }
+  };
+
+  window.addEventListener('online', () => { refreshOfflineBar(); flushOfflineQueue(); });
+  window.addEventListener('offline', refreshOfflineBar);
+  syncBtn?.addEventListener('click', flushOfflineQueue);
+  refreshOfflineBar();
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/driver/sw.js', { scope: '/driver/' }).catch(() => {});
+  }
+
   document.getElementById('deliver-confirm-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
+
     const shipmentId = idInput.value;
+    const url = `/api/driver/shipments/${shipmentId}/deliver/`;
+    const sigData = (hasDrawn && canvas) ? canvas.toDataURL('image/png') : '';
     const formData = new FormData();
     formData.append('received_by_name', recInput.value);
     formData.append('delivery_notes', document.getElementById('deliver-notes').value);
-    if (hasDrawn && canvas) {
-      formData.append('signature_data', canvas.toDataURL('image/png'));
+    if (sigData) {
+      formData.append('signature_data', sigData);
     }
     const photoFile = document.getElementById('deliver-photo')?.files?.[0];
     if (photoFile) {
       formData.append('proof_photo', photoFile);
     }
 
-    const res = await fetch(`/api/driver/shipments/${shipmentId}/deliver/`, {
-      method: 'POST',
-      headers: { 'X-CSRFToken': UrbanUI.getCsrfToken() },
-      body: formData,
-    });
-    const data = await res.json();
-    if (data.success) {
+    try {
+      if (!navigator.onLine) throw new Error('offline');
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'X-CSRFToken': UrbanUI.getCsrfToken() },
+        body: formData,
+      });
+      const data = await res.json();
+      if (data.success) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        showResultModal('Entrega Confirmada', data.message, true, () => window.location.reload());
+      } else {
+        showResultModal('Atención', data.error || 'No se pudo confirmar la entrega.', false);
+      }
+    } catch (_) {
+      const q = getQueue();
+      q.push({
+        url,
+        received_by_name: recInput.value,
+        delivery_notes: document.getElementById('deliver-notes').value,
+        signature_data: sigData,
+        queuedAt: new Date().toISOString(),
+      });
+      saveQueue(q);
+      refreshOfflineBar();
       modal.classList.add('hidden');
       modal.classList.remove('flex');
-      showResultModal('Entrega Confirmada', data.message, true, () => window.location.reload());
-    } else {
-      showResultModal('Atención', data.error || 'No se pudo confirmar la entrega.', false);
+      showResultModal('Guardado Offline', 'Sin conexión a internet. La entrega quedó guardada localmente y se enviará automáticamente al recuperar señal.', true);
     }
   });
 })();

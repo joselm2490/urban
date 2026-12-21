@@ -7,6 +7,24 @@
 
 {% block content %}
 <div class="space-y-6">
+  {% if stalled_24h_count or overdue_pickup_72h_count %}
+  <div class="rounded-2xl border p-3.5 bg-white shadow-xs flex flex-wrap items-center justify-between gap-3" style="border-color:rgba(255,77,0,0.35);">
+    <div class="flex items-center gap-3">
+      <div class="w-8 h-8 rounded-xl flex items-center justify-center text-white shrink-0" style="background:var(--color-primary);">
+        <span class="material-symbols-outlined text-base">schedule</span>
+      </div>
+      <div class="text-xs text-slate-700 flex flex-wrap gap-x-4 gap-y-1">
+        {% if stalled_24h_count %}
+        <span><strong style="color:var(--color-primary);">{{ stalled_24h_count }}</strong> paquete(s) en depósito con +24h sin despacho</span>
+        {% endif %}
+        {% if overdue_pickup_72h_count %}
+        <span><strong style="color:var(--color-secondary);">{{ overdue_pickup_72h_count }}</strong> paquete(s) con +72h Por Retirar</span>
+        {% endif %}
+      </div>
+    </div>
+    <a href="?tab=in_office" class="px-3 py-1.5 rounded-lg text-xs font-bold text-white" style="background:var(--color-secondary);">Revisar en Oficina</a>
+  </div>
+  {% endif %}
   <!-- 6 Operational Tabs -->
   <div class="grid grid-cols-2 lg:grid-cols-6 gap-3.5">
     <a

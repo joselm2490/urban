@@ -17,6 +17,7 @@ from logistics.services.tracking_sse import (
 from logistics.utils.decimal_utils import q2
 
 
+@ratelimit(key_prefix='public_track_search', limit=30, period=60, methods=('GET', 'POST'))
 def public_tracking_search_view(request):
     """
     ZOOMTrack-inspired Public Tracking Portal (no login required).
@@ -97,6 +98,7 @@ def public_tracking_detail_view(request, tracking_code):
     })
 
 
+@ratelimit(key_prefix='public_track_snap', limit=60, period=60, methods=('GET',))
 def api_tracking_snapshot(request, tracking_code):
     shipment = get_object_or_404(
         Shipment.all_objects.select_related('tenant', 'assigned_driver', 'assigned_vehicle', 'origin_branch', 'destination_branch').prefetch_related('events', 'legs'),

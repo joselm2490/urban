@@ -17,6 +17,10 @@
         {% endif %}
       </div>
       <div class="flex items-center gap-2">
+        <a href="{% url 'logistics:payment_export_csv' %}{% if request.GET.urlencode %}?{{ request.GET.urlencode }}{% endif %}" title="Exportar Conciliación CSV" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-xs font-bold bg-white hover:bg-[#FAF9F6] transition" style="border-color:#D8D5CB; color:var(--color-secondary);">
+          <span class="material-symbols-outlined text-sm" style="color:var(--color-primary);">download</span>
+          <span class="hidden sm:inline">Exportar CSV</span>
+        </a>
         {% if date_from or date_to or payment_method or bank_filter or operator_filter or status_filter or q %}
         <a href="{% url 'logistics:payment_list' %}" class="text-xs font-bold hover:underline flex items-center gap-1" style="color:var(--color-primary);">
           <span class="material-symbols-outlined text-sm">close</span>Limpiar

@@ -16,6 +16,34 @@
 {% endblock %}
 
 {% block content %}
+{% if stalled_warehouse_count or overdue_pickup_count %}
+<div class="mb-5 rounded-2xl border p-4 bg-white shadow-xs flex flex-wrap items-center justify-between gap-3" style="border-color:rgba(255,77,0,0.35);">
+  <div class="flex items-center gap-3">
+    <div class="w-9 h-9 rounded-xl flex items-center justify-center text-white shrink-0" style="background:var(--color-primary);">
+      <span class="material-symbols-outlined text-lg">warning</span>
+    </div>
+    <div>
+      <div class="text-xs font-extrabold uppercase tracking-wider" style="color:var(--color-primary);">Alertas Operativas SLA</div>
+      <div class="text-xs text-slate-600 mt-0.5 flex flex-wrap gap-x-4 gap-y-1">
+        {% if stalled_warehouse_count %}
+        <span><strong>{{ stalled_warehouse_count }}</strong> paquete(s) con +24h en depósito sin despacho</span>
+        {% endif %}
+        {% if overdue_pickup_count %}
+        <span><strong>{{ overdue_pickup_count }}</strong> paquete(s) con +72h Por Retirar en oficina</span>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  <div class="flex items-center gap-2">
+    {% if stalled_warehouse_count %}
+    <a href="{% url 'logistics:shipment_list' %}?status=created" class="px-3 py-1.5 rounded-lg text-xs font-bold text-white" style="background:var(--color-secondary);">Ver rezagados</a>
+    {% endif %}
+    {% if overdue_pickup_count %}
+    <a href="{% url 'logistics:shipment_list' %}?status=at_destination_branch" class="px-3 py-1.5 rounded-lg text-xs font-bold text-white" style="background:var(--color-primary);">Ver Por Retirar</a>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
 <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-6">
   <div class="card-elevation p-5">
     <div class="text-xs font-semibold text-slate-500 uppercase">Total Envíos</div>

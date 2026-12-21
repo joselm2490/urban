@@ -6,7 +6,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 
-from logistics.decorators import requires_functionality, tenant_required
+from logistics.decorators import ratelimit, requires_functionality, tenant_required
 from logistics.models import Client, Invoice, Shipment
 from .pagination import paginate_queryset
 
@@ -409,6 +409,7 @@ def api_client_save(request):
 @login_required
 @tenant_required
 @requires_functionality('view_shipments,create_shipment,view_invoices')
+@ratelimit(key_prefix='client_search', limit=60, period=60, methods=('GET',))
 def api_client_search(request):
     q = (request.GET.get('q') or '').strip()
     if len(q) < 2:
@@ -447,6 +448,7 @@ def api_client_search(request):
 @login_required
 @tenant_required
 @requires_functionality('view_shipments,create_shipment,view_invoices')
+@ratelimit(key_prefix='client_check_doc', limit=60, period=60, methods=('GET',))
 def api_client_check_document(request):
     """Check exact document uniqueness (prefix + number, e.g. V-20651005 != J-20651005)."""
     raw_doc = (request.GET.get('document') or '').strip().upper()

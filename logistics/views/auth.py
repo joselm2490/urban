@@ -2,6 +2,8 @@ from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import login, views as auth_views
 from django.shortcuts import redirect
+from django.utils.decorators import method_decorator
+from logistics.decorators import ratelimit
 from logistics.forms import CustomAuthenticationForm
 from logistics.models import Branch, Organization, Shipment, User
 
@@ -97,6 +99,7 @@ def _build_demo_branch_slides():
     return slides
 
 
+@method_decorator(ratelimit(key_prefix='login', limit=15, period=60, methods=('POST',)), name='post')
 class CustomLoginView(auth_views.LoginView):
     template_name = 'login.html'
     form_class = CustomAuthenticationForm
@@ -112,6 +115,7 @@ class CustomLoginView(auth_views.LoginView):
         return context
 
 
+@ratelimit(key_prefix='demo_login', limit=20, period=60, methods=('GET', 'POST'))
 def demo_quick_login_view(request, role_key):
     """1-Click Role Login for portfolio demo evaluation."""
     if not getattr(settings, 'DEMO_MODE', True):

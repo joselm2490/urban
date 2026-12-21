@@ -206,6 +206,10 @@
           <span class="material-symbols-outlined text-base">receipt_long</span>
           <span>Factura PDF</span>
         </a>
+        <a id="md-btn-pdf-thermal" href="#" target="_blank" title="Imprimir Ticket Térmico 80mm" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border bg-white hover:bg-slate-100 font-bold text-xs transition" style="border-color:#D8D5CB; color:var(--color-secondary);">
+          <span class="material-symbols-outlined text-base">print</span>
+          <span>Ticket 80mm</span>
+        </a>
       </div>
       <button type="button" onclick="closeInvoiceDetailModal()" class="px-5 py-2 rounded-xl text-white font-bold text-xs shadow-xs hover:opacity-95 transition cursor-pointer" style="background:var(--color-primary);">
         Cerrar
@@ -551,6 +555,8 @@
         };
 
         document.getElementById('md-btn-pdf').href = inv.pdf_url;
+        const thermalBtn = document.getElementById('md-btn-pdf-thermal');
+        if (thermalBtn) thermalBtn.href = `${inv.pdf_url}?format=thermal`;
         const mdLabelBtn = document.getElementById('md-btn-label-pdf');
         if (inv.label_pdf_url) {
           mdLabelBtn.href = inv.label_pdf_url;

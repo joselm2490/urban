@@ -3,6 +3,7 @@ from decimal import Decimal
 from django.db.models import Count, Q
 from django.http import JsonResponse
 from django.shortcuts import render
+from logistics.decorators import ratelimit
 from logistics.models import Branch, Organization, Shipment
 from logistics.services.pricing import quote_shipment, search_offices, validate_declared_value
 from logistics.utils.decimal_utils import q2
@@ -103,6 +104,7 @@ def public_price_calculator_view(request):
     })
 
 
+@ratelimit(key_prefix='public_quote', limit=40, period=60, methods=('POST',))
 def api_public_quote(request):
     """Public JSON endpoint implementing ZOOM volumetric weight, SPE insurance, COD, and OSRM routing."""
     if request.method != 'POST':
@@ -245,6 +247,7 @@ def public_office_locator_view(request):
     })
 
 
+@ratelimit(key_prefix='public_offices', limit=60, period=60, methods=('GET',))
 def api_public_offices(request):
     """AJAX PostGIS search endpoint for the public Office Locator (URBAN network only)."""
     net_orgs = _urban_network_orgs_qs()

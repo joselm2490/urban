@@ -1,7 +1,9 @@
+from datetime import timedelta
 from decimal import Decimal
 from django.contrib.auth.decorators import login_required
 from django.db.models import Sum, Count, Q
 from django.shortcuts import render, redirect
+from django.utils import timezone
 from logistics.models import Organization, Branch, Vehicle, Shipment, DeliveryRoute
 
 
@@ -136,6 +138,16 @@ def dashboard_view(request):
                 'url': f"/track/{s.tracking_code}/",
             })
 
+    now = timezone.now()
+    stalled_warehouse_count = shipments_qs.filter(
+        status__in=['created', 'at_relay_branch'],
+        write_date__lt=now - timedelta(hours=24),
+    ).count()
+    overdue_pickup_count = shipments_qs.filter(
+        status='at_destination_branch',
+        write_date__lt=now - timedelta(hours=72),
+    ).count()
+
     return render(request, 'dashboard_tenant.html', {
         'total_shipments': total_shipments,
         'pending_count': pending_count,
@@ -148,4 +160,6 @@ def dashboard_view(request):
         'active_routes': active_routes,
         'recent_shipments': recent_shipments,
         'map_points': map_points,
+        'stalled_warehouse_count': stalled_warehouse_count,
+        'overdue_pickup_count': overdue_pickup_count,
     })

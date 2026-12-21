@@ -439,3 +439,100 @@ def generate_invoice_pdf(invoice, tracking_url: str) -> bytes:
     c.save()
     buffer.seek(0)
     return buffer.getvalue()
+
+
+def generate_invoice_thermal_80mm_pdf(invoice, tracking_url: str) -> bytes:
+    """Generate an ink-saving 80mm POS thermal ticket PDF for a fiscal invoice."""
+    buffer = io.BytesIO()
+    width, height = 80 * mm, 210 * mm
+    c = canvas.Canvas(buffer, pagesize=(width, height))
+    c.setTitle(f"Ticket {invoice.invoice_number}")
+
+    tenant = invoice.tenant
+    shipment = invoice.shipment
+    branch = invoice.branch or (shipment.origin_branch if shipment else None)
+
+    y = height - 8 * mm
+    c.setFillColor(colors.black)
+    c.setFont("Helvetica-Bold", 10)
+    c.drawCentredString(width / 2.0, y, (tenant.name if tenant else 'UrbiKargo')[:30])
+    y -= 4.2 * mm
+    c.setFont("Helvetica", 7.2)
+    rif = f"RIF: {tenant.rif}" if (tenant and tenant.rif) else "UrbiKargo • Logística"
+    c.drawCentredString(width / 2.0, y, rif)
+    if branch:
+        y -= 3.8 * mm
+        c.drawCentredString(width / 2.0, y, f"{branch.code} • {branch.city}"[:38])
+
+    y -= 3.5 * mm
+    c.setDash(2, 2)
+    c.line(4 * mm, y, width - 4 * mm, y)
+    c.setDash()
+
+    y -= 5 * mm
+    c.setFont("Helvetica-Bold", 9)
+    c.drawCentredString(width / 2.0, y, f"FACTURA: {invoice.invoice_number}")
+    if invoice.control_number:
+        y -= 4 * mm
+        c.setFont("Helvetica", 7.5)
+        c.drawCentredString(width / 2.0, y, f"CTRL: {invoice.control_number}")
+    if invoice.is_cancelled:
+        y -= 4.5 * mm
+        c.setFont("Helvetica-Bold", 9)
+        c.drawCentredString(width / 2.0, y, "*** DOCUMENTO ANULADO ***")
+
+    y -= 5 * mm
+    c.setFont("Helvetica", 7.2)
+    issued = timezone.localtime(invoice.create_date).strftime('%d/%m/%Y %H:%M') if invoice.create_date else '—'
+    c.drawString(4 * mm, y, f"Fecha: {issued}")
+    y -= 3.8 * mm
+    c.drawString(4 * mm, y, f"Cliente: {(invoice.client_name or '—')[:32]}")
+    y -= 3.8 * mm
+    c.drawString(4 * mm, y, f"RIF/CI: {invoice.client_document or '—'}")
+    if shipment:
+        y -= 3.8 * mm
+        c.drawString(4 * mm, y, f"Guía: {shipment.tracking_code} ({shipment.get_payment_modality_display()})")
+
+    y -= 3.5 * mm
+    c.setDash(2, 2)
+    c.line(4 * mm, y, width - 4 * mm, y)
+    c.setDash()
+
+    def _row(label, val, bold=False):
+        nonlocal y
+        y -= 4.2 * mm
+        c.setFont("Helvetica-Bold" if bold else "Helvetica", 8 if bold else 7.4)
+        c.drawString(4 * mm, y, label)
+        c.drawRightString(width - 4 * mm, y, val)
+
+    _row("Base Imponible:", f"Bs. {_fmt_bs(invoice.subtotal_bs)}")
+    _row("IVA (16%):", f"Bs. {_fmt_bs(invoice.tax_amount_bs)}")
+    _row("Franqueo Postal:", f"Bs. {_fmt_bs(invoice.postal_stamp_bs)}")
+    if getattr(invoice, 'igtf_bs', 0) and Decimal(str(invoice.igtf_bs)) > 0:
+        _row("IGTF (3%):", f"Bs. {_fmt_bs(invoice.igtf_bs)}")
+
+    y -= 2.5 * mm
+    c.line(4 * mm, y, width - 4 * mm, y)
+    _row("TOTAL BS.:", f"Bs. {_fmt_bs(invoice.total_bs)}", bold=True)
+    _row("TOTAL USD:", _fmt_usd(invoice.total_usd), bold=True)
+    _row("Tasa BCV:", f"Bs. {invoice.exchange_rate_bs:.2f}")
+    _row("Estatus:", invoice.get_state_display().upper())
+
+    y -= 6 * mm
+    qr = qrcode.QRCode(box_size=3, border=1)
+    qr.add_data(tracking_url)
+    qr.make(fit=True)
+    qr_img = qr.make_image(fill_color="black", back_color="white").convert('RGB')
+    qr_buf = io.BytesIO()
+    qr_img.save(qr_buf, format='PNG')
+    qr_buf.seek(0)
+    qr_size = 24 * mm
+    c.drawImage(ImageReader(qr_buf), (width - qr_size) / 2.0, y - qr_size, width=qr_size, height=qr_size)
+    y -= (qr_size + 4 * mm)
+    c.setFont("Helvetica", 6.5)
+    c.drawCentredString(width / 2.0, y, "Escanea para rastreo en línea")
+
+    c.showPage()
+    c.save()
+    buffer.seek(0)
+    return buffer.getvalue()
