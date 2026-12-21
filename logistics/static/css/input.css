@@ -122,30 +122,59 @@
   box-shadow: 0 0 0 2px rgba(0, 107, 177, 0.25) !important;
 }
 
-/* Exact Donut Pin + Floating Pill (Theme-Reactive Palette) */
+/* Teardrop Map Pin (marcador-de-posicion.png) + Floating Pill (Theme-Reactive Palette) */
 .ridery-donut-pin {
-  width: 28px;
-  height: 28px;
+  position: relative;
+  width: 14px;
+  height: 14px;
   border-radius: 9999px;
-  background: #ffffff;
-  border: 7px solid var(--color-primary, #FF4D00);
-  box-shadow: 0 4px 14px rgba(20, 21, 23, 0.34);
+  background: rgba(20, 21, 23, 0.22);
   cursor: pointer;
   user-select: none;
 }
 
+.urban-pin-teardrop-wrap {
+  position: absolute;
+  bottom: 50%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 34px;
+  height: 42px;
+  filter: drop-shadow(0 4px 10px rgba(20, 21, 23, 0.36));
+  pointer-events: none;
+}
+
+.urban-pin-core {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 14px;
+  height: 14px;
+  border-radius: 9999px;
+  background: #ffffff;
+}
+
+.urban-pin-teardrop {
+  position: absolute;
+  inset: 0;
+  -webkit-mask: url('/static/marcador-de-posicion.png') center / contain no-repeat;
+  mask: url('/static/marcador-de-posicion.png') center / contain no-repeat;
+  background-color: var(--color-primary, #FF4D00);
+}
+
 .ridery-donut-pill {
   position: absolute;
-  bottom: 33px;
+  bottom: calc(50% + 46px);
   left: 50%;
   transform: translateX(-50%);
   background: var(--color-primary, #FF4D00);
   color: #ffffff;
   font-weight: 700;
-  font-size: 12.5px;
+  font-size: 12px;
   line-height: 1;
   letter-spacing: -0.01em;
-  padding: 7px 15px;
+  padding: 6px 14px;
   border-radius: 9999px;
   white-space: nowrap;
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.24);

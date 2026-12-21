@@ -299,20 +299,34 @@ window.UrbanMap = {
    */
   makeRideryPin(pillText, color = null, pulse = false) {
     const resolvedColor = color || this.COLORS.destMagenta;
-    const donut = document.createElement('div');
-    donut.className = 'ridery-donut-pin';
-    donut.style.borderColor = resolvedColor;
+    const pin = document.createElement('div');
+    pin.className = 'ridery-donut-pin';
     if (pulse) {
-      donut.classList.add(resolvedColor === this.COLORS.destMagenta ? 'ridery-pulse-magenta' : 'ridery-pulse-mint');
+      pin.classList.add(resolvedColor === this.COLORS.destMagenta ? 'ridery-pulse-magenta' : 'ridery-pulse-mint');
     }
+
+    const teardropWrap = document.createElement('div');
+    teardropWrap.className = 'urban-pin-teardrop-wrap';
+
+    const whiteCore = document.createElement('div');
+    whiteCore.className = 'urban-pin-core';
+
+    const teardrop = document.createElement('div');
+    teardrop.className = 'urban-pin-teardrop';
+    teardrop.style.backgroundColor = resolvedColor;
+
+    teardropWrap.appendChild(whiteCore);
+    teardropWrap.appendChild(teardrop);
+    pin.appendChild(teardropWrap);
+
     if (pillText) {
       const pill = document.createElement('div');
       pill.className = 'ridery-donut-pill';
       pill.style.background = resolvedColor;
       pill.textContent = pillText;
-      donut.appendChild(pill);
+      pin.appendChild(pill);
     }
-    return donut;
+    return pin;
   },
 
   /**
