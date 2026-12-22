@@ -400,7 +400,6 @@
   <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
   <script src="{% static 'js/client_input.js' %}?v={{ static_build_version }}"></script>
   <script src="{% static 'js/base.js' %}?v={{ static_build_version }}"></script>
-  {% include "includes/global_loader.html" %}
   {% block extra_js %}{% endblock %}
 </body>
 </html>
