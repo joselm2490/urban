@@ -127,8 +127,6 @@ class Command(BaseCommand):
                 core_offices = [
                     ('URB-CCS', 'Agencia Principal Caracas', 'Distrito Capital', 'Caracas', 'Av. Francisco de Miranda, Torre Principal, Caracas', '0212-261-1000', -66.8535, 10.4910, True, 'own', '', '', Decimal('0.00'), Decimal('0.00')),
                     ('URB-MCY', 'Agencia Maracay', 'Aragua', 'Maracay', 'Av. Bolívar Oeste, C.C. Parque Aragua, Maracay', '0243-242-5500', -67.5958, 10.2469, False, 'own', '', '', Decimal('0.00'), Decimal('0.00')),
-                    ('URB-BQTO', 'Agencia Barquisimeto', 'Lara', 'Barquisimeto', 'Av. Lara, C.C. Churún Merú, Barquisimeto', '0251-254-3300', -69.2950, 10.0678, False, 'franchise', 'Gustavo Peraza', 'V-14920384', Decimal('18.00'), Decimal('150.00')),
-                    ('URB-CLZ', 'Agencia Calabozo', 'Guárico', 'Calabozo', 'Av. Octavio Viana, Centro de Calabozo, Guárico', '0246-871-2200', -67.4293, 8.9242, False, 'franchise', 'Rómulo Guerrero', 'V-12740819', Decimal('18.00'), Decimal('120.00')),
                     ('URB-APU', 'Agencia Apure', 'Apure', 'San Fernando de Apure', 'Av. Carabobo, Centro de San Fernando de Apure, Apure', '0247-341-1800', -67.4724, 7.8878, False, 'own', '', '', Decimal('0.00'), Decimal('0.00')),
                 ]
                 for code, name, st, city, addr, phone, lng, lat, is_hub, btype, owner, odoc, comm, fee in core_offices:

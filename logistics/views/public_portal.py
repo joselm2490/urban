@@ -5,12 +5,14 @@ from django.http import JsonResponse
 from django.shortcuts import render
 from logistics.decorators import ratelimit
 from logistics.models import Branch, Organization, Shipment
+from logistics.services.data_hygiene import ensure_data_hygiene_once
 from logistics.services.pricing import quote_shipment, search_offices, validate_declared_value
 from logistics.utils.decimal_utils import q2
 
 
 def _urban_network_orgs_qs():
     """Return URBAN's primary logistics network organizations (excluding external SaaS rental tenants)."""
+    ensure_data_hygiene_once()
     qs = Organization.objects.filter(active=True, organization_type='urban_network')
     if qs.exists():
         return qs

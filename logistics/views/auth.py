@@ -6,6 +6,7 @@ from django.utils.decorators import method_decorator
 from logistics.decorators import ratelimit
 from logistics.forms import CustomAuthenticationForm
 from logistics.models import Branch, Organization, Shipment, User
+from logistics.services.data_hygiene import ensure_data_hygiene_once
 
 
 DEMO_ROLE_USERS = {
@@ -106,6 +107,7 @@ class CustomLoginView(auth_views.LoginView):
     redirect_authenticated_user = True
 
     def get_context_data(self, **kwargs):
+        ensure_data_hygiene_once()
         context = super().get_context_data(**kwargs)
         demo_shipment = Shipment.all_objects.filter(status__in=['in_transit', 'at_relay_branch', 'out_for_delivery']).order_by('id').first()
         if not demo_shipment:

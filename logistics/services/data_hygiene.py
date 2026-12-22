@@ -1,22 +1,152 @@
 from django.db import transaction
-from django.db.models import F
+from django.db.models import F, Q
 
-from logistics.models import Branch, Client, Invoice, Organization, Shipment, ShipmentLeg, User
+from logistics.models import (
+    Branch,
+    Client,
+    DeliveryRoute,
+    DispatchManifest,
+    Invoice,
+    InvoiceAuditLog,
+    InvoicePayment,
+    Organization,
+    RouteStop,
+    Shipment,
+    ShipmentEvent,
+    ShipmentLeg,
+    ShipmentPiece,
+    User,
+    Vehicle,
+)
 from logistics.utils.phone_utils import normalize_ve_phone
 
 _HYGIENE_RAN = False
+
+DEPRECATED_BRANCH_CODES = ('URB-BQTO', 'URB-CLZ')
+
+
+def purge_deprecated_branches(codes=DEPRECATED_BRANCH_CODES):
+    """
+    Idempotently remove deprecated branches (e.g. Barquisimeto URB-BQTO, Calabozo URB-CLZ)
+    and all shipments, pieces, legs, events, invoices, payments, manifests, routes, vehicles,
+    and branch staff tied to them so no broken references remain.
+    """
+    stats = {
+        'branches_deleted': 0,
+        'shipments_deleted': 0,
+        'invoices_deleted': 0,
+        'manifests_deleted': 0,
+        'routes_deleted': 0,
+        'vehicles_deleted': 0,
+        'users_deleted': 0,
+    }
+    target_branches = list(
+        Branch.all_objects.filter(code__in=codes).only('id', 'tenant_id', 'code')
+    )
+    if not target_branches:
+        return stats
+
+    target_ids = [b.id for b in target_branches]
+
+    with transaction.atomic():
+        # Map each affected tenant to a surviving fallback hub/branch
+        tenant_fallback = {}
+        for tid in {b.tenant_id for b in target_branches}:
+            tenant_fallback[tid] = (
+                Branch.all_objects.filter(tenant_id=tid, active=True)
+                .exclude(id__in=target_ids)
+                .order_by('-is_hub', 'id')
+                .first()
+            )
+
+        # 1. Reassign any child branches whose parent_hub is being removed
+        for child in Branch.all_objects.filter(parent_hub_id__in=target_ids).exclude(id__in=target_ids):
+            child.parent_hub = tenant_fallback.get(child.tenant_id)
+            child.save(update_fields=['parent_hub'])
+
+        # 2. Identify all shipments tied to the target branches
+        affected_shipment_ids = list(
+            Shipment.all_objects.filter(
+                Q(origin_branch_id__in=target_ids)
+                | Q(destination_branch_id__in=target_ids)
+                | Q(current_branch_id__in=target_ids)
+                | Q(target_branch_id__in=target_ids)
+            ).values_list('id', flat=True)
+        )
+
+        # 3. Identify and delete all invoices (+ payments & audit logs, which use PROTECT)
+        affected_invoice_ids = set(
+            Invoice.all_objects.filter(
+                Q(branch_id__in=target_ids) | Q(shipment_id__in=affected_shipment_ids)
+            ).values_list('id', flat=True)
+        )
+        if affected_invoice_ids:
+            # Also include any credit/debit notes referencing those invoices
+            extra_inv_ids = set(
+                Invoice.all_objects.filter(affected_invoice_id__in=affected_invoice_ids).values_list('id', flat=True)
+            )
+            affected_invoice_ids |= extra_inv_ids
+            InvoicePayment.all_objects.filter(invoice_id__in=affected_invoice_ids).delete()
+            InvoiceAuditLog.all_objects.filter(invoice_id__in=affected_invoice_ids).delete()
+            Invoice.all_objects.filter(affected_invoice_id__in=affected_invoice_ids).update(affected_invoice=None)
+            stats['invoices_deleted'], _ = Invoice.all_objects.filter(id__in=affected_invoice_ids).delete()
+
+        # 4. Delete route stops, shipment legs (PROTECT on Branch), events, pieces, and shipments
+        RouteStop.all_objects.filter(
+            Q(shipment_id__in=affected_shipment_ids) | Q(target_branch_id__in=target_ids)
+        ).delete()
+        ShipmentLeg.all_objects.filter(
+            Q(shipment_id__in=affected_shipment_ids)
+            | Q(from_branch_id__in=target_ids)
+            | Q(to_branch_id__in=target_ids)
+        ).delete()
+        if affected_shipment_ids:
+            ShipmentEvent.all_objects.filter(shipment_id__in=affected_shipment_ids).delete()
+        ShipmentPiece.all_objects.filter(
+            Q(shipment_id__in=affected_shipment_ids) | Q(current_branch_id__in=target_ids)
+        ).delete()
+        if affected_shipment_ids:
+            stats['shipments_deleted'], _ = Shipment.all_objects.filter(id__in=affected_shipment_ids).delete()
+
+        # 5. Delete manifests (PROTECT on Branch) and delivery routes originating at target branches
+        stats['manifests_deleted'], _ = DispatchManifest.all_objects.filter(
+            Q(from_branch_id__in=target_ids) | Q(to_branch_id__in=target_ids)
+        ).delete()
+        stats['routes_deleted'], _ = DeliveryRoute.all_objects.filter(
+            origin_branch_id__in=target_ids
+        ).delete()
+
+        # 6. Reassign or remove clients scoped to target branches
+        for client in Client.all_objects.filter(branch_id__in=target_ids):
+            client.branch = tenant_fallback.get(client.tenant_id)
+            client.save(update_fields=['branch'])
+
+        # 7. Delete branch vehicles and non-superuser staff
+        stats['vehicles_deleted'], _ = Vehicle.all_objects.filter(home_branch_id__in=target_ids).delete()
+        for su in User.objects.filter(branch_id__in=target_ids, is_superuser=True):
+            su.branch = tenant_fallback.get(su.tenant_id)
+            su.save(update_fields=['branch'])
+        stats['users_deleted'], _ = User.objects.filter(branch_id__in=target_ids, is_superuser=False).delete()
+
+        # 8. Finally delete the target branches
+        stats['branches_deleted'], _ = Branch.all_objects.filter(id__in=target_ids).delete()
+
+    return stats
 
 
 def repair_routes_and_phones():
     """
     Idempotently repair:
+    0. Remove deprecated branches (URB-BQTO, URB-CLZ) and all their dependent records.
     1. Any Shipment whose origin_branch == destination_branch (reassigns a distinct active branch
        for the same tenant, updates destination coords/address, and fixes degenerate legs).
     2. Any ShipmentLeg whose from_branch == to_branch.
     3. All Venezuelan phone numbers across Clients, Shipments, Invoices, Branches, Users, and Organizations
        into canonical 'XXXX-XXXXXXX' format.
     """
+    purge_stats = purge_deprecated_branches()
     stats = {
+        **purge_stats,
         'shipments_route_fixed': 0,
         'legs_fixed': 0,
         'clients_phones_fixed': 0,
