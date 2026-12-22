@@ -28,14 +28,11 @@ def public_home_view(request):
         net_orgs.annotate(active_branches_count=Count('branchs', filter=Q(branchs__active=True)))
         .order_by('id')
     )
-    total_branches = Branch.all_objects.filter(active=True, tenant__in=net_orgs).count()
-    states_count = (
-        Branch.all_objects.filter(active=True, tenant__in=net_orgs)
-        .exclude(state='')
-        .values('state')
-        .distinct()
-        .count()
-    )
+    active_branches_qs = Branch.all_objects.filter(active=True, tenant__in=net_orgs).order_by('city', 'name')
+    home_branches = list(active_branches_qs)
+    total_branches = len(home_branches)
+    states = sorted({b.state.strip() for b in home_branches if (b.state or '').strip()})
+    states_count = len(states)
 
     sample_shipments = list(
         Shipment.all_objects.select_related('tenant')
@@ -56,6 +53,8 @@ def public_home_view(request):
 
     return render(request, 'public/home.html', {
         'orgs': orgs,
+        'home_branches': home_branches,
+        'states': states,
         'total_branches': total_branches,
         'states_count': states_count,
         'sample_shipments': sample_shipments,
