@@ -1,0 +1,18 @@
+# Local development & Docker files (not needed on Vercel)
+.git
+.env
+.env.*
+Dockerfile
+docker-compose.yml
+README.md
+
+# Local backups & ephemeral media
+backups/
+media/
+
+# Local Node/Python caches & tests
+node_modules/
+**/__pycache__/
+*.py[cod]
+.pytest_cache/
+logistics/tests/
