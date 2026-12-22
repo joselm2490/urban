@@ -1041,32 +1041,50 @@
         <input type="checkbox" id="qd-third-party-cb" onchange="toggleQuickDeliverThirdParty()" class="mt-0.5 rounded cursor-pointer accent-[#FF4D00]">
         <span class="text-xs leading-snug" style="color:var(--color-secondary);">
           <strong>Retiro por tercero autorizado</strong>
-          <span class="block text-[11px] text-slate-500 mt-0.5">Requiere autorización firmada y fotocopia de la cédula del titular.</span>
+          <span class="block text-[11px] text-slate-500 mt-0.5">Debe estar registrado como cliente y presentar autorización firmada + fotocopia de cédula del titular.</span>
         </span>
       </label>
 
-      <div>
-        <label id="qd-rec-name-label" class="block text-[11px] font-mono font-bold uppercase text-slate-500 mb-1">Quien Retira (Titular) *</label>
-        <input id="qd-rec-name" type="text" required readonly class="w-full rounded-xl border px-3 py-2 bg-slate-100 text-slate-600 cursor-not-allowed" style="border-color:#D8D5CB;">
-      </div>
-
-      <div id="qd-titular-doc-wrap">
-        <label class="block text-[11px] font-mono font-bold uppercase text-slate-500 mb-1">Cédula / RIF del Titular</label>
-        <input id="qd-rec-doc" type="text" readonly class="w-full rounded-xl border px-3 py-2 bg-slate-100 text-slate-600 font-mono cursor-not-allowed" style="border-color:#D8D5CB;">
-      </div>
-
-      <!-- Campos exclusivos para Tercero Autorizado -->
-      <div id="qd-third-party-fields" class="hidden p-3.5 rounded-2xl border space-y-3" style="background:#FFF5F0; border-color:rgba(255,77,0,0.35);">
+      <!-- Campos del Titular (ocultos cuando retira un tercero) -->
+      <div id="qd-titular-wrap" class="space-y-3">
         <div>
-          <label class="block text-[11px] font-mono font-bold uppercase mb-1" style="color:var(--color-secondary);">Cédula del Tercero Autorizado *</label>
-          <div class="flex gap-2">
-            <select id="qd-auth-prefix" class="w-20 rounded-xl border px-2.5 py-2 bg-white font-mono font-bold text-xs" style="border-color:#D8D5CB;">
-              <option value="V">V-</option>
-              <option value="E">E-</option>
-            </select>
-            <input id="qd-auth-doc" type="text" inputmode="numeric" minlength="6" maxlength="9" pattern="[0-9]{6,9}" oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,9)" placeholder="Ej: 18456789" class="flex-1 rounded-xl border px-3 py-2 bg-white font-mono text-xs" style="border-color:#D8D5CB;">
-          </div>
+          <label id="qd-rec-name-label" class="block text-[11px] font-mono font-bold uppercase text-slate-500 mb-1">Quien Retira (Titular) *</label>
+          <input id="qd-rec-name" type="text" required readonly class="w-full rounded-xl border px-3 py-2 bg-slate-100 text-slate-600 cursor-not-allowed" style="border-color:#D8D5CB;">
         </div>
+
+        <div id="qd-titular-doc-wrap">
+          <label class="block text-[11px] font-mono font-bold uppercase text-slate-500 mb-1">Cédula / RIF del Titular</label>
+          <input id="qd-rec-doc" type="text" readonly class="w-full rounded-xl border px-3 py-2 bg-slate-100 text-slate-600 font-mono cursor-not-allowed" style="border-color:#D8D5CB;">
+        </div>
+      </div>
+
+      <!-- Campos exclusivos para Tercero Autorizado (búsqueda / registro de cliente + foto) -->
+      <div id="qd-third-party-fields" class="hidden p-3.5 rounded-2xl border space-y-3" style="background:#FFF5F0; border-color:rgba(255,77,0,0.35);">
+        <div class="relative">
+          <label class="block text-[11px] font-mono font-bold uppercase mb-1" style="color:var(--color-secondary);">Buscar Tercero Autorizado Registrado *</label>
+          <div class="relative">
+            <span class="material-symbols-outlined text-base text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none">search</span>
+            <input id="qd-tp-search" type="text" autocomplete="off" placeholder="Buscar por cédula, nombre o teléfono..."
+              oninput="searchQuickDeliverThirdParty(this.value)"
+              class="w-full pl-9 pr-3 py-2 rounded-xl border bg-white text-xs" style="border-color:#D8D5CB;">
+          </div>
+          <div id="qd-tp-results" class="hidden absolute left-0 right-0 mt-1.5 z-30 bg-white rounded-2xl border shadow-xl overflow-hidden" style="border-color:#E2E0D8;"></div>
+        </div>
+
+        <!-- Cliente Tercero Seleccionado -->
+        <div id="qd-tp-selected" class="hidden p-3 rounded-xl bg-white border flex items-center justify-between gap-2" style="border-color:#E2E0D8;">
+          <div class="min-w-0">
+            <div id="qd-tp-selected-name" class="text-xs font-bold truncate" style="color:var(--color-secondary);"></div>
+            <div id="qd-tp-selected-meta" class="text-[11px] font-mono text-slate-500 truncate mt-0.5"></div>
+          </div>
+          <button type="button" onclick="clearQuickDeliverThirdParty()" class="px-2.5 py-1 rounded-lg border text-[11px] font-bold bg-[#FAF9F6] hover:bg-slate-100 cursor-pointer shrink-0" style="border-color:#D8D5CB; color:var(--color-secondary);">
+            Cambiar
+          </button>
+        </div>
+
+        <input type="hidden" id="qd-auth-prefix" value="V">
+        <input type="hidden" id="qd-auth-doc" value="">
+
         <div>
           <label class="block text-[11px] font-mono font-bold uppercase mb-1" style="color:var(--color-secondary);">Foto de Autorización + Fotocopia C.I. *</label>
           <input id="qd-auth-photo" type="file" accept="image/*" capture="environment" class="w-full text-xs text-slate-600 file:mr-2.5 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:text-white file:cursor-pointer file:bg-[#141517] hover:file:opacity-90">
@@ -1087,11 +1105,66 @@
     </div>
   </form>
 </div>
+
+<!-- Modal Rápido: Registrar Tercero Autorizado como Cliente -->
+<div id="qd-client-modal" class="hidden fixed inset-0 items-center justify-center bg-slate-900/70 backdrop-blur-sm p-4" style="z-index: 10010;" onclick="if(event.target===this) closeQdClientModal()">
+  <form id="qd-client-form" class="bg-white rounded-3xl w-full shadow-2xl border overflow-hidden mx-auto" style="max-width: 28rem; border-color:#E2E0D8;">
+    <div class="px-5 py-4 flex items-center gap-3" style="background:var(--color-secondary);">
+      <div class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0" style="background:rgba(255,77,0,0.16); color:var(--color-primary);">
+        <span class="material-symbols-outlined text-xl">person_add</span>
+      </div>
+      <div>
+        <h3 class="font-display font-bold text-base text-white leading-tight">Registrar Cliente</h3>
+        <p class="text-[11px] text-slate-400 mt-0.5">Registro de tercero autorizado en el directorio</p>
+      </div>
+    </div>
+    <div class="p-5 space-y-3.5 text-xs">
+      <div>
+        <label class="block text-[11px] font-mono font-bold uppercase text-slate-500 mb-1">Cédula de Identidad *</label>
+        <div class="flex gap-2">
+          <select id="qdc-prefix" class="w-20 rounded-xl border px-2.5 py-2 bg-[#FAF9F6] font-mono font-bold" style="border-color:#D8D5CB;">
+            <option value="V">V-</option>
+            <option value="E">E-</option>
+          </select>
+          <input id="qdc-doc" type="text" required inputmode="numeric" minlength="6" maxlength="9" pattern="[0-9]{6,9}" oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,9)" placeholder="Ej: 18456789" class="flex-1 rounded-xl border px-3 py-2 bg-[#FAF9F6] font-mono" style="border-color:#D8D5CB;">
+        </div>
+      </div>
+      <div>
+        <label class="block text-[11px] font-mono font-bold uppercase text-slate-500 mb-1">Nombre Completo *</label>
+        <input id="qdc-name" type="text" required placeholder="Ej: Carlos Mendoza" class="w-full rounded-xl border px-3 py-2 bg-[#FAF9F6]" style="border-color:#D8D5CB;">
+      </div>
+      <div>
+        <label class="block text-[11px] font-mono font-bold uppercase text-slate-500 mb-1">Teléfono Móvil *</label>
+        <div class="flex gap-2">
+          <select id="qdc-phone-prefix" class="w-24 rounded-xl border px-2.5 py-2 bg-[#FAF9F6] font-mono font-bold" style="border-color:#D8D5CB;">
+            <option value="0414">0414</option>
+            <option value="0424">0424</option>
+            <option value="0412">0412</option>
+            <option value="0416">0416</option>
+            <option value="0426">0426</option>
+          </select>
+          <input id="qdc-phone-num" type="text" required inputmode="numeric" minlength="7" maxlength="7" pattern="[0-9]{7}" oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,7)" placeholder="1234567" class="flex-1 rounded-xl border px-3 py-2 bg-[#FAF9F6] font-mono" style="border-color:#D8D5CB;">
+        </div>
+      </div>
+      <div>
+        <label class="block text-[11px] font-mono font-bold uppercase text-slate-500 mb-1">Correo Electrónico (Opcional)</label>
+        <input id="qdc-email" type="email" placeholder="cliente@correo.com" class="w-full rounded-xl border px-3 py-2 bg-[#FAF9F6]" style="border-color:#D8D5CB;">
+      </div>
+      <div id="qdc-error" class="hidden text-xs font-bold text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2"></div>
+      <div class="pt-2 flex items-center justify-end gap-2">
+        <button type="button" onclick="closeQdClientModal()" class="px-4 py-2.5 rounded-xl border font-bold text-xs bg-white hover:bg-slate-50 cursor-pointer" style="border-color:#D8D5CB; color:var(--color-secondary);">Cancelar</button>
+        <button type="submit" id="qdc-submit-btn" class="px-5 py-2.5 rounded-xl text-white font-bold text-xs shadow-xs hover:opacity-95 cursor-pointer" style="background:var(--color-primary);">Guardar Cliente</button>
+      </div>
+    </div>
+  </form>
+</div>
 <script>
   let qdActiveId = null;
   let qdHasCod = false;
   let qdTitularName = '';
   let qdTitularDoc = '';
+  let qdThirdPartyClient = null;
+  let qdSearchTimer = null;
 
   function notifyPickupWhatsApp(code, name, phone, branchName) {
     const digits = (phone || '').replace(/\D/g, '');
@@ -1100,45 +1173,158 @@
     window.open(`https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
   }
 
+  function selectQuickDeliverThirdPartyClient(c) {
+    qdThirdPartyClient = c;
+    const prefix = (c.doc_prefix === 'E') ? 'E' : 'V';
+    const digits = String(c.doc_number || c.document || '').replace(/\D/g, '');
+    document.getElementById('qd-rec-name').value = c.name || '';
+    document.getElementById('qd-auth-prefix').value = prefix;
+    document.getElementById('qd-auth-doc').value = digits;
+    document.getElementById('qd-tp-selected-name').textContent = c.name || '';
+    document.getElementById('qd-tp-selected-meta').textContent = `${c.document || ''}${c.phone ? ' • ' + c.phone : ''}`;
+    document.getElementById('qd-tp-selected').classList.remove('hidden');
+    document.getElementById('qd-tp-results').classList.add('hidden');
+    document.getElementById('qd-tp-search').value = '';
+    document.getElementById('qd-error').classList.add('hidden');
+  }
+
+  function clearQuickDeliverThirdParty() {
+    qdThirdPartyClient = null;
+    document.getElementById('qd-rec-name').value = '';
+    document.getElementById('qd-auth-doc').value = '';
+    document.getElementById('qd-tp-selected').classList.add('hidden');
+    document.getElementById('qd-tp-search').focus();
+  }
+
+  function searchQuickDeliverThirdParty(rawVal) {
+    const q = (rawVal || '').trim();
+    const box = document.getElementById('qd-tp-results');
+    clearTimeout(qdSearchTimer);
+    if (q.length < 2) {
+      box.classList.add('hidden');
+      box.innerHTML = '';
+      return;
+    }
+    qdSearchTimer = setTimeout(async () => {
+      try {
+        const res = await fetch(`/api/clients/search/?q=${encodeURIComponent(q)}`);
+        const data = await res.json();
+        const items = (data && data.results) || [];
+        box.innerHTML = '';
+        if (!items.length) {
+          box.innerHTML = `
+            <div class="p-4 text-center space-y-2.5">
+              <p class="text-xs text-slate-500">No se encontraron resultados. ¿Desea registrar un nuevo cliente?</p>
+              <button type="button" onclick="openQdClientModal()" class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl text-white text-xs font-bold shadow-xs hover:opacity-95 cursor-pointer" style="background:var(--color-primary);">
+                <span class="material-symbols-outlined text-base">person_add</span>
+                <span>Registrar Cliente</span>
+              </button>
+            </div>
+          `;
+          box.classList.remove('hidden');
+          return;
+        }
+        const list = document.createElement('div');
+        list.className = 'divide-y divide-slate-100 max-h-48 overflow-y-auto';
+        items.forEach((c) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'w-full px-3.5 py-2.5 text-left hover:bg-[#FAF9F6] transition cursor-pointer flex items-center justify-between gap-2';
+          btn.innerHTML = `
+            <div class="min-w-0">
+              <div class="text-xs font-bold truncate" style="color:var(--color-secondary);">${c.name}</div>
+              <div class="text-[11px] font-mono text-slate-500">${c.document}${c.phone ? ' • ' + c.phone : ''}</div>
+            </div>
+            <span class="material-symbols-outlined text-base shrink-0" style="color:var(--color-primary);">check_circle</span>
+          `;
+          btn.addEventListener('click', () => selectQuickDeliverThirdPartyClient(c));
+          list.appendChild(btn);
+        });
+        box.appendChild(list);
+        box.classList.remove('hidden');
+      } catch (_) {}
+    }, 220);
+  }
+
+  function openQdClientModal() {
+    const q = (document.getElementById('qd-tp-search')?.value || '').trim();
+    const digits = q.replace(/\D/g, '');
+    document.getElementById('qdc-error').classList.add('hidden');
+    document.getElementById('qdc-prefix').value = q.toUpperCase().startsWith('E') ? 'E' : 'V';
+    document.getElementById('qdc-doc').value = (digits.length >= 6 && digits.length <= 9) ? digits : '';
+    document.getElementById('qdc-name').value = (!digits && q.length >= 2) ? q : '';
+    document.getElementById('qdc-phone-num').value = '';
+    document.getElementById('qdc-email').value = '';
+    const cm = document.getElementById('qd-client-modal');
+    cm.classList.remove('hidden');
+    cm.classList.add('flex');
+  }
+
+  function closeQdClientModal() {
+    const cm = document.getElementById('qd-client-modal');
+    if (cm) { cm.classList.add('hidden'); cm.classList.remove('flex'); }
+  }
+
+  document.getElementById('qd-client-form')?.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const err = document.getElementById('qdc-error');
+    const btn = document.getElementById('qdc-submit-btn');
+    err.classList.add('hidden');
+    btn.disabled = true;
+    try {
+      const fd = new FormData();
+      fd.append('client_type', 'natural');
+      fd.append('doc_prefix', document.getElementById('qdc-prefix').value);
+      fd.append('doc_number', document.getElementById('qdc-doc').value.trim());
+      fd.append('name', document.getElementById('qdc-name').value.trim());
+      fd.append('phone', `${document.getElementById('qdc-phone-prefix').value}-${document.getElementById('qdc-phone-num').value.trim()}`);
+      fd.append('email', document.getElementById('qdc-email').value.trim());
+      fd.append('is_active', '1');
+      const res = await fetch('/api/clients/save/', {
+        method: 'POST',
+        headers: { 'X-CSRFToken': UrbanUI.getCsrfToken() },
+        body: fd,
+      });
+      const data = await res.json();
+      if (data.success && data.client) {
+        closeQdClientModal();
+        selectQuickDeliverThirdPartyClient(data.client);
+      } else {
+        err.textContent = data.error || 'No se pudo registrar el cliente.';
+        err.classList.remove('hidden');
+      }
+    } catch (_) {
+      err.textContent = 'Error de conexión al registrar cliente.';
+      err.classList.remove('hidden');
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
   function toggleQuickDeliverThirdParty() {
     const cb = document.getElementById('qd-third-party-cb');
     const isThird = Boolean(cb && cb.checked);
-    const nameInp = document.getElementById('qd-rec-name');
-    const nameLbl = document.getElementById('qd-rec-name-label');
-    const titularDocWrap = document.getElementById('qd-titular-doc-wrap');
+    const titularWrap = document.getElementById('qd-titular-wrap');
     const thirdBox = document.getElementById('qd-third-party-fields');
-    const authDoc = document.getElementById('qd-auth-doc');
+    const nameInp = document.getElementById('qd-rec-name');
     const authPhoto = document.getElementById('qd-auth-photo');
 
     if (isThird) {
+      titularWrap.classList.add('hidden');
       thirdBox.classList.remove('hidden');
-      titularDocWrap.classList.add('hidden');
-      nameLbl.textContent = 'Nombre del Tercero Autorizado *';
-      nameInp.readOnly = false;
-      nameInp.value = '';
-      nameInp.placeholder = 'Nombre completo de quien retira';
-      nameInp.classList.remove('bg-slate-100', 'text-slate-600', 'cursor-not-allowed');
-      nameInp.classList.add('bg-[#FAF9F6]', 'text-slate-900');
-      authDoc.required = true;
+      nameInp.required = false;
       authPhoto.required = true;
+      clearQuickDeliverThirdParty();
     } else {
+      titularWrap.classList.remove('hidden');
       thirdBox.classList.add('hidden');
-      titularDocWrap.classList.remove('hidden');
-      nameLbl.textContent = 'Quien Retira (Titular) *';
+      nameInp.required = true;
       nameInp.readOnly = Boolean(qdTitularName);
       nameInp.value = qdTitularName;
-      nameInp.placeholder = '';
-      if (qdTitularName) {
-        nameInp.classList.add('bg-slate-100', 'text-slate-600', 'cursor-not-allowed');
-        nameInp.classList.remove('bg-[#FAF9F6]', 'text-slate-900');
-      } else {
-        nameInp.classList.remove('bg-slate-100', 'text-slate-600', 'cursor-not-allowed');
-        nameInp.classList.add('bg-[#FAF9F6]', 'text-slate-900');
-      }
-      authDoc.required = false;
       authPhoto.required = false;
-      authDoc.value = '';
       authPhoto.value = '';
+      qdThirdPartyClient = null;
+      document.getElementById('qd-tp-results').classList.add('hidden');
     }
   }
 
@@ -1197,10 +1383,17 @@
     const err = document.getElementById('qd-error');
     const btn = document.getElementById('qd-submit-btn');
     err.classList.add('hidden');
+
+    const isThird = Boolean(document.getElementById('qd-third-party-cb')?.checked);
+    if (isThird && !qdThirdPartyClient) {
+      err.textContent = 'Debes buscar y seleccionar al tercero autorizado registrado (o registrarlo como cliente).';
+      err.classList.remove('hidden');
+      return;
+    }
+
     btn.disabled = true;
     try {
       const fd = new FormData();
-      const isThird = Boolean(document.getElementById('qd-third-party-cb')?.checked);
       fd.append('third_party_pickup', isThird ? '1' : '0');
       fd.append('received_by_name', document.getElementById('qd-rec-name').value.trim());
       fd.append('received_by_document', document.getElementById('qd-rec-doc').value.trim());

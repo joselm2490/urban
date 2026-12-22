@@ -11,7 +11,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from logistics.decorators import requires_functionality, tenant_required
-from logistics.models import Branch, Invoice, InvoicePayment, Shipment, ShipmentEvent, ShipmentPiece, TariffRule, User, Vehicle
+from logistics.models import Branch, Client, Invoice, InvoicePayment, Shipment, ShipmentEvent, ShipmentPiece, TariffRule, User, Vehicle
 from logistics.services.invoicing import create_invoice_for_shipment, process_invoice_payments, sync_invoice_from_shipment
 from logistics.services.pdf_label import generate_shipping_label_pdf
 from logistics.services.pricing import plan_multi_leg_hub_route, quote_shipment, validate_declared_value
@@ -333,6 +333,11 @@ def api_deliver_shipment_counter(request, pk):
         if doc_prefix not in ('V', 'E') or not (6 <= len(doc_digits) <= 9):
             return JsonResponse({'success': False, 'error': 'La cédula del tercero autorizado debe ser V o E con entre 6 y 9 dígitos numéricos.'}, status=400)
         auth_doc = f"{doc_prefix}-{doc_digits}"
+        if not Client.all_objects.filter(tenant=shipment.tenant, document__iexact=auth_doc).exists():
+            return JsonResponse({
+                'success': False,
+                'error': f'El tercero autorizado ({auth_doc}) no está registrado como cliente. Regístralo primero usando "Registrar Cliente".',
+            }, status=400)
         auth_photo = request.FILES.get('authorization_photo')
         if not auth_photo:
             return JsonResponse({
