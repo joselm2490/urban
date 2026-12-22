@@ -124,11 +124,16 @@
 
       {% if demo_mode and demo_branch_slides %}
       <div class="rounded-2xl p-4 sm:p-5 border space-y-3.5" style="background:rgba(255,255,255,0.03); border-color:#26292E;">
-        <div class="flex items-center justify-between gap-2">
-          <span class="font-mono text-[10px] font-bold uppercase tracking-wider" style="color:var(--color-primary);">
-            Accesos rápidos de prueba
-          </span>
-          <span id="demo-branch-badge" class="px-2 py-0.5 rounded-md text-[9px] font-mono font-bold uppercase tracking-wider shrink-0"></span>
+        <div class="space-y-1">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-mono text-[10px] font-bold uppercase tracking-wider" style="color:var(--color-primary);">
+              Entorno de pruebas
+            </span>
+            <span id="demo-branch-badge" class="px-2 py-0.5 rounded-md text-[9px] font-mono font-bold uppercase tracking-wider shrink-0"></span>
+          </div>
+          <p class="text-[11px] text-slate-400 leading-snug">
+            Todas estas credenciales son solo para pruebas. Elige una sucursal y un rol para autocompletar.
+          </p>
         </div>
 
         <!-- Custom Styled Branch Dropdown -->
