@@ -5,18 +5,18 @@
 
 {% block content %}
   <!-- 1. Hero Corporativo B2B (Foto arquitectónica de centro de distribución y flota) -->
-  <section id="rastreo" class="relative text-white overflow-hidden" style="background-color: var(--color-secondary);">
+  <section id="rastreo" class="relative text-white overflow-hidden lg:min-h-[430px] flex items-center" style="background-color: var(--color-secondary);">
     <div
-      class="hidden lg:block absolute inset-0 bg-cover bg-right bg-no-repeat"
-      style="background-image: url('{% static 'img/hub-flota.webp' %}?v={{ static_build_version }}');"
+      class="hidden lg:block absolute inset-0 bg-cover bg-no-repeat"
+      style="background-image: url('{% static 'img/hub-flota.webp' %}?v={{ static_build_version }}'); background-position: right 65%;"
     ></div>
     <div
       class="hidden lg:block absolute inset-0"
-      style="background: linear-gradient(90deg, var(--color-secondary) 0%, rgba(20, 21, 23, 0.94) 46%, rgba(20, 21, 23, 0.35) 100%);"
+      style="background: linear-gradient(90deg, var(--color-secondary) 0%, rgba(20, 21, 23, 0.96) 36%, rgba(20, 21, 23, 0.45) 56%, rgba(20, 21, 23, 0.08) 100%);"
     ></div>
 
-    <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 lg:py-24">
-      <div class="max-w-xl space-y-4 sm:space-y-5">
+    <div class="relative w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 lg:py-20">
+      <div class="max-w-lg space-y-4 sm:space-y-5">
         <h1 class="font-display text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight leading-[1.08] text-white">
           Envíos nacionales en toda Venezuela
         </h1>
