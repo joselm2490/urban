@@ -1086,9 +1086,20 @@
         <input type="hidden" id="qd-auth-prefix" value="V">
         <input type="hidden" id="qd-auth-doc" value="">
 
-        <div id="qd-auth-photo-wrap" class="hidden">
+        <div id="qd-auth-photo-wrap" class="hidden space-y-2.5">
           <label class="block text-[11px] font-mono font-bold uppercase mb-1" style="color:var(--color-secondary);">Foto de Autorización + Fotocopia C.I. *</label>
-          <input id="qd-auth-photo" type="file" accept="image/*" capture="environment" class="w-full text-xs text-slate-600 file:mr-2.5 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:text-white file:cursor-pointer file:bg-[#FF4D00] hover:file:opacity-90">
+          <input id="qd-auth-photo" type="file" accept="image/*" capture="environment" onchange="previewQuickDeliverAuthPhoto(this)" class="w-full text-xs text-slate-600 file:mr-2.5 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:text-white file:cursor-pointer file:bg-[#FF4D00] hover:file:opacity-90">
+          <div id="qd-auth-preview-wrap" class="hidden relative p-2 rounded-xl bg-white border flex items-center gap-3" style="border-color:#E2E0D8;">
+            <img id="qd-auth-preview-img" src="" alt="Vista previa de autorización" class="w-16 h-16 rounded-lg object-cover border shrink-0 bg-[#FAF9F6]" style="border-color:#E2E0D8;">
+            <div class="min-w-0 flex-1">
+              <div id="qd-auth-preview-name" class="text-xs font-bold truncate" style="color:var(--color-secondary);"></div>
+              <div id="qd-auth-preview-size" class="text-[11px] font-mono text-slate-500 mt-0.5"></div>
+            </div>
+            <button type="button" onclick="clearQuickDeliverAuthPhoto()" title="Quitar documento" aria-label="Quitar documento"
+              class="w-7 h-7 rounded-lg border bg-[#FAF9F6] hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 text-slate-500 flex items-center justify-center transition cursor-pointer shrink-0" style="border-color:#D8D5CB;">
+              <span class="material-symbols-outlined text-base">close</span>
+            </button>
+          </div>
         </div>
       </div>
 
@@ -1166,6 +1177,36 @@
   let qdTitularDoc = '';
   let qdThirdPartyClient = null;
   let qdSearchTimer = null;
+  let qdAuthPreviewUrl = null;
+
+  function previewQuickDeliverAuthPhoto(input) {
+    const file = input && input.files && input.files[0];
+    const wrap = document.getElementById('qd-auth-preview-wrap');
+    const img = document.getElementById('qd-auth-preview-img');
+    const nameEl = document.getElementById('qd-auth-preview-name');
+    const sizeEl = document.getElementById('qd-auth-preview-size');
+    if (qdAuthPreviewUrl) {
+      URL.revokeObjectURL(qdAuthPreviewUrl);
+      qdAuthPreviewUrl = null;
+    }
+    if (!file) {
+      if (wrap) wrap.classList.add('hidden');
+      if (img) img.src = '';
+      return;
+    }
+    qdAuthPreviewUrl = URL.createObjectURL(file);
+    if (img) img.src = qdAuthPreviewUrl;
+    if (nameEl) nameEl.textContent = file.name || 'Documento adjunto';
+    const kb = file.size / 1024;
+    if (sizeEl) sizeEl.textContent = kb >= 1024 ? `${(kb / 1024).toFixed(2)} MB` : `${Math.max(1, Math.round(kb))} KB`;
+    if (wrap) wrap.classList.remove('hidden');
+  }
+
+  function clearQuickDeliverAuthPhoto() {
+    const input = document.getElementById('qd-auth-photo');
+    if (input) input.value = '';
+    previewQuickDeliverAuthPhoto(null);
+  }
 
   function notifyPickupWhatsApp(code, name, phone, branchName) {
     const digits = (phone || '').replace(/\D/g, '');
@@ -1199,7 +1240,7 @@
     document.getElementById('qd-auth-photo-wrap').classList.add('hidden');
     const authPhoto = document.getElementById('qd-auth-photo');
     authPhoto.required = false;
-    authPhoto.value = '';
+    clearQuickDeliverAuthPhoto();
     document.getElementById('qd-tp-search').focus();
   }
 
@@ -1327,7 +1368,7 @@
       document.getElementById('qd-rec-name').value = qdTitularName;
       document.getElementById('qd-rec-doc').value = qdTitularDoc;
       authPhoto.required = false;
-      authPhoto.value = '';
+      clearQuickDeliverAuthPhoto();
       qdThirdPartyClient = null;
       document.getElementById('qd-tp-results').classList.add('hidden');
     }
