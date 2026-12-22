@@ -4,240 +4,272 @@
 {% block title %}Envíos Nacionales — Rastreo, Tarifas y Oficinas{% endblock %}
 
 {% block content %}
-  <!-- 1. Hero Banner Compacto -->
+  <!-- 1. Corporate Hero Section -->
   <section id="rastreo" class="relative text-white overflow-hidden" style="background-color: var(--color-secondary);">
     <div
-      class="absolute inset-0 bg-cover bg-right bg-no-repeat"
+      class="absolute inset-0 bg-cover bg-center lg:bg-right bg-no-repeat"
       style="background-image: url('{% static 'img/mapa-fondo.webp' %}?v={{ static_build_version }}');"
     ></div>
     <div
       class="absolute inset-0"
-      style="background: linear-gradient(90deg, var(--color-secondary) 0%, rgba(20, 21, 23, 0.90) 40%, rgba(20, 21, 23, 0.25) 75%, rgba(20, 21, 23, 0.12) 100%);"
+      style="background: linear-gradient(90deg, var(--color-secondary) 0%, rgba(20, 21, 23, 0.92) 42%, rgba(20, 21, 23, 0.35) 75%, rgba(20, 21, 23, 0.15) 100%);"
     ></div>
 
-    <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-28 sm:pt-12 lg:pt-16 lg:pb-36">
-      <div class="max-w-2xl space-y-5">
-        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] font-bold tracking-wide uppercase border" style="background: rgba(5, 150, 105, 0.18); border-color: rgba(5, 150, 105, 0.4); color: #6EE7B7;">
+    <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-20 sm:pt-16 sm:pb-28 lg:pt-20 lg:pb-32">
+      <div class="max-w-2xl space-y-6">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] font-mono font-bold tracking-wider uppercase border" style="background: rgba(255, 255, 255, 0.06); border-color: rgba(255, 255, 255, 0.14); color: #E2E0D8;">
           <span class="w-1.5 h-1.5 rounded-full animate-pulse" style="background: var(--color-success);"></span>
-          Red Logística Nacional Operativa
+          Logística Nacional • Venezuela
         </div>
 
-        <h1 class="font-display text-3xl sm:text-5xl font-extrabold tracking-tight leading-[1.08] text-white">
-          Envíos nacionales rápidos, prepagados y COD
+        <h1 class="font-display text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight leading-[1.08] text-white">
+          Infraestructura logística para envíos nacionales en Venezuela.
         </h1>
 
         <p class="text-slate-300 text-sm sm:text-base max-w-xl leading-relaxed">
-          La plataforma que conecta a Venezuela. Cotiza tarifas a tasa BCV, ubica agencias y rastrea tu encomienda al instante.
+          Envíos prepagados y cobro en destino (COD) con tarifas transparentes a tasa oficial BCV, custodia verificada y seguimiento en tiempo real.
         </p>
 
-        <!-- Barra Rápida de Rastreo (Solo Número de Guía) -->
+        <!-- Responsive Single-Focus Tracking Bar (Número de Guía) -->
         <form method="get" action="{% url 'logistics:public_tracking_search' %}" class="max-w-xl pt-1">
-          <div class="flex items-stretch bg-white rounded-xl overflow-hidden shadow-2xl border border-white/15">
+          <div class="flex flex-col sm:flex-row bg-white rounded-xl overflow-hidden shadow-2xl border border-white/15">
             <div class="relative flex-1">
               <span class="material-symbols-outlined text-lg text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none">search</span>
               <input
                 id="home-track-input"
                 type="text"
                 name="code"
-                placeholder="Ingresa tu número de guía para rastrear..."
+                placeholder="Ingresa tu número de guía..."
                 autocomplete="off"
-                class="w-full h-12 !pl-11 pr-4 !border-0 !rounded-none text-sm font-mono font-semibold text-slate-900 placeholder:text-slate-400 focus:outline-none"
+                class="w-full h-12 sm:h-13 !pl-11 pr-4 !border-0 !rounded-none text-sm font-mono font-semibold text-slate-900 placeholder:text-slate-400 focus:outline-none"
                 required
               />
             </div>
             <button
               type="submit"
-              class="px-5 sm:px-6 text-white font-bold text-sm transition hover:opacity-95 flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
+              class="h-12 sm:h-auto px-6 text-white font-bold text-sm transition hover:opacity-95 flex items-center justify-center gap-2 cursor-pointer shrink-0"
               style="background: var(--color-primary);"
             >
-              <span>Rastrear</span>
+              <span>Rastrear Guía</span>
               <span class="material-symbols-outlined text-base">arrow_forward</span>
             </button>
           </div>
         </form>
-
-        <div class="pt-1 flex flex-wrap gap-3">
-          <a href="{% url 'logistics:public_price_calculator' %}" class="inline-flex items-center gap-2 text-white font-bold text-xs sm:text-sm px-5 py-2.5 rounded-lg shadow transition hover:opacity-95" style="background: var(--color-primary);">
-            <span>Ir al Cotizador</span>
-            <span>→</span>
-          </a>
-          <a href="{% url 'logistics:public_office_locator' %}" class="inline-flex items-center gap-2 bg-white/10 hover:bg-white/20 text-white font-semibold text-xs sm:text-sm px-5 py-2.5 rounded-lg border border-white/15 transition">
-            <span>Ver Oficinas ({{ total_branches }})</span>
-          </a>
-        </div>
       </div>
     </div>
   </section>
 
-  <!-- 2. Grid Principal de 4 Tarjetas (Superpuesto al Hero) -->
-  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-20 lg:-mt-24 relative z-10 pb-16 space-y-12">
-    <section class="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
-      <!-- Tarjeta 1: Rastreo -->
-      <a href="{% url 'logistics:public_tracking_search' %}" class="bg-white rounded-xl p-5 border shadow-sm hover:shadow-md transition flex flex-col justify-between group" style="border-color: #E2E0D8;">
+  <!-- Main Corporate Content -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-10 sm:-mt-16 lg:-mt-20 relative z-10 pb-16 sm:pb-20 space-y-12 sm:space-y-16">
+    <!-- 2. Four Core Service Pillars (Uniform Corporate Architecture) -->
+    <section aria-label="Servicios principales" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+      <a href="{% url 'logistics:public_tracking_search' %}" class="bg-white rounded-2xl p-6 border shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all flex flex-col justify-between group" style="border-color: #E2E0D8;">
         <div>
-          <div class="flex items-center justify-between gap-2 mb-3">
-            <h2 class="font-display text-base sm:text-lg font-bold" style="color: var(--color-secondary);">Rastreo en Vivo</h2>
-            <span class="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0" style="background: rgba(5, 150, 105, 0.12); color: var(--color-success);">
-              ● Activo
+          <div class="flex items-center justify-between mb-5">
+            <div class="w-10 h-10 rounded-xl flex items-center justify-center border" style="background: var(--color-background); border-color: #EAE8E0; color: var(--color-primary);">
+              <span class="material-symbols-outlined text-xl">radar</span>
+            </div>
+            <span class="inline-flex items-center gap-1 font-mono text-[10px] font-bold uppercase px-2 py-0.5 rounded-full" style="background: rgba(5, 150, 105, 0.1); color: var(--color-success);">
+              ● En vivo
             </span>
           </div>
-          <div class="h-32 rounded-lg border flex items-center justify-center mb-4" style="background: var(--color-background); border-color: #EAE8E0;">
-            <span class="material-symbols-outlined text-5xl" style="color: var(--color-primary);">radar</span>
-          </div>
-          <p class="text-xs text-slate-600 leading-relaxed">
-            Ingresa tu número de guía para ver cada movimiento y el estado actual de tu encomienda en tiempo real.
+          <h2 class="font-display text-base font-bold" style="color: var(--color-secondary);">Rastreo de Guías</h2>
+          <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">
+            Consulta cada movimiento y estatus de tu encomienda en tiempo real con tu número de guía.
           </p>
         </div>
-        <span class="mt-4 inline-flex items-center gap-1 text-xs font-bold group-hover:gap-2 transition-all" style="color: var(--color-primary);">
-          Ir a Rastreo <span>→</span>
-        </span>
-      </a>
-
-      <!-- Tarjeta 2: Cotizador -->
-      <a href="{% url 'logistics:public_price_calculator' %}" class="bg-white rounded-xl p-5 border shadow-sm hover:shadow-md transition flex flex-col justify-between group" style="border-color: #E2E0D8;">
-        <div>
-          <h2 class="font-display text-base sm:text-lg font-bold mb-3" style="color: var(--color-secondary);">Cotizador Instantáneo</h2>
-          <div class="h-32 rounded-lg border flex items-center justify-center gap-3 mb-4" style="background: var(--color-background); border-color: #EAE8E0;">
-            <span class="px-2.5 py-1 rounded bg-white border font-mono text-xs font-bold" style="border-color: #E2E0D8; color: var(--color-secondary);">USD</span>
-            <span class="font-bold text-base" style="color: var(--color-primary);">⇄</span>
-            <span class="px-2.5 py-1 rounded bg-white border font-mono text-xs font-bold" style="border-color: #E2E0D8; color: var(--color-secondary);">Bs. BCV</span>
-          </div>
-          <p class="text-xs text-slate-600 leading-relaxed">
-            Calcula el costo exacto según peso y destino con tarifas actualizadas a tasa oficial BCV.
-          </p>
+        <div class="mt-5 pt-3.5 border-t flex items-center justify-between text-xs font-bold" style="border-color: #F0EFEA; color: var(--color-primary);">
+          <span>Consultar guía</span>
+          <span class="material-symbols-outlined text-base group-hover:translate-x-1 transition">arrow_forward</span>
         </div>
-        <span class="mt-4 inline-flex items-center gap-1 text-xs font-bold group-hover:gap-2 transition-all" style="color: var(--color-primary);">
-          Ir al Cotizador <span>→</span>
-        </span>
       </a>
 
-      <!-- Tarjeta 3: Oficinas -->
-      <a href="{% url 'logistics:public_office_locator' %}" class="bg-white rounded-xl p-5 border shadow-sm hover:shadow-md transition flex flex-col justify-between group" style="border-color: #E2E0D8;">
+      <a href="{% url 'logistics:public_price_calculator' %}" class="bg-white rounded-2xl p-6 border shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all flex flex-col justify-between group" style="border-color: #E2E0D8;">
         <div>
-          <h2 class="font-display text-base sm:text-lg font-bold mb-3" style="color: var(--color-secondary);">Red de Oficinas</h2>
-          <div class="relative h-32 rounded-lg border overflow-hidden mb-4 flex items-end justify-start p-2.5" style="background: var(--color-background); border-color: #EAE8E0;">
-            <img
-              src="{% static 'img/mapa-cobertura.webp' %}?v={{ static_build_version }}"
-              alt="Mapa de cobertura nacional UrbiKargo"
-              loading="lazy"
-              class="absolute inset-0 w-full h-full object-cover"
-            />
-            <span class="relative z-10 px-2.5 py-1 rounded-md bg-white/95 border font-mono text-[11px] font-bold shadow-xs" style="border-color: #E2E0D8; color: var(--color-secondary);">
-              {{ total_branches }} agencias • {{ states_count }} estados
+          <div class="flex items-center justify-between mb-5">
+            <div class="w-10 h-10 rounded-xl flex items-center justify-center border" style="background: var(--color-background); border-color: #EAE8E0; color: var(--color-primary);">
+              <span class="material-symbols-outlined text-xl">calculate</span>
+            </div>
+            <span class="font-mono text-[10px] font-bold uppercase px-2 py-0.5 rounded-full border text-slate-600" style="background: var(--color-background); border-color: #E2E0D8;">
+              USD / Bs.
             </span>
           </div>
-          <p class="text-xs text-slate-600 leading-relaxed">
-            Encuentra agencias activas, direcciones y modalidades COD o retiro en taquilla.
+          <h2 class="font-display text-base font-bold" style="color: var(--color-secondary);">Cotizador de Tarifas</h2>
+          <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">
+            Calcula flete, protección SPE e impuestos por peso y destino a tasa oficial BCV.
           </p>
         </div>
-        <span class="mt-4 inline-flex items-center gap-1 text-xs font-bold group-hover:gap-2 transition-all" style="color: var(--color-primary);">
-          Ver Oficinas <span>→</span>
-        </span>
+        <div class="mt-5 pt-3.5 border-t flex items-center justify-between text-xs font-bold" style="border-color: #F0EFEA; color: var(--color-primary);">
+          <span>Calcular tarifa</span>
+          <span class="material-symbols-outlined text-base group-hover:translate-x-1 transition">arrow_forward</span>
+        </div>
       </a>
 
-      <!-- Tarjeta 4: Taquilla Digital -->
-      <a href="{% if user.is_authenticated %}{% url 'logistics:shipment_create' %}{% else %}{% url 'login' %}{% endif %}" class="bg-white rounded-xl p-5 border shadow-sm hover:shadow-md transition flex flex-col justify-between group" style="border-color: #E2E0D8;">
+      <a href="{% url 'logistics:public_office_locator' %}" class="bg-white rounded-2xl p-6 border shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all flex flex-col justify-between group" style="border-color: #E2E0D8;">
         <div>
-          <h2 class="font-display text-base sm:text-lg font-bold mb-3" style="color: var(--color-secondary);">Taquilla Digital</h2>
-          <div class="h-32 rounded-lg border flex items-center justify-center mb-4" style="background: var(--color-background); border-color: #EAE8E0;">
-            <span class="material-symbols-outlined text-5xl" style="color: var(--color-secondary);">qr_code_2</span>
+          <div class="flex items-center justify-between mb-5">
+            <div class="w-10 h-10 rounded-xl flex items-center justify-center border" style="background: var(--color-background); border-color: #EAE8E0; color: var(--color-primary);">
+              <span class="material-symbols-outlined text-xl">location_on</span>
+            </div>
+            <span class="font-mono text-[10px] font-bold uppercase px-2 py-0.5 rounded-full border text-slate-600" style="background: var(--color-background); border-color: #E2E0D8;">
+              {{ total_branches }} sedes
+            </span>
           </div>
-          <p class="text-xs text-slate-600 leading-relaxed">
-            Emite guías nacionales con etiqueta PDF, código QR y factura fiscal lista para imprimir.
+          <h2 class="font-display text-base font-bold" style="color: var(--color-secondary);">Red de Oficinas</h2>
+          <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">
+            Ubica nuestras agencias y centros de acopio en {{ states_count }} estados con retiro en taquilla y COD.
           </p>
         </div>
-        <span class="mt-4 inline-flex items-center gap-1 text-xs font-bold group-hover:gap-2 transition-all" style="color: var(--color-primary);">
-          Ingresar <span>→</span>
-        </span>
+        <div class="mt-5 pt-3.5 border-t flex items-center justify-between text-xs font-bold" style="border-color: #F0EFEA; color: var(--color-primary);">
+          <span>Ver directorio</span>
+          <span class="material-symbols-outlined text-base group-hover:translate-x-1 transition">arrow_forward</span>
+        </div>
+      </a>
+
+      <a href="{% if user.is_authenticated %}{% url 'logistics:shipment_create' %}{% else %}{% url 'login' %}{% endif %}" class="bg-white rounded-2xl p-6 border shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all flex flex-col justify-between group" style="border-color: #E2E0D8;">
+        <div>
+          <div class="flex items-center justify-between mb-5">
+            <div class="w-10 h-10 rounded-xl flex items-center justify-center border" style="background: var(--color-background); border-color: #EAE8E0; color: var(--color-secondary);">
+              <span class="material-symbols-outlined text-xl">qr_code_2</span>
+            </div>
+            <span class="font-mono text-[10px] font-bold uppercase px-2 py-0.5 rounded-full border text-slate-600" style="background: var(--color-background); border-color: #E2E0D8;">
+              Portal
+            </span>
+          </div>
+          <h2 class="font-display text-base font-bold" style="color: var(--color-secondary);">Taquilla Digital</h2>
+          <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">
+            Emisión de guías con código QR, factura fiscal automatizada y gestión operativa en línea.
+          </p>
+        </div>
+        <div class="mt-5 pt-3.5 border-t flex items-center justify-between text-xs font-bold" style="border-color: #F0EFEA; color: var(--color-primary);">
+          <span>Ingresar al portal</span>
+          <span class="material-symbols-outlined text-base group-hover:translate-x-1 transition">arrow_forward</span>
+        </div>
       </a>
     </section>
 
-    <!-- 3. Tira de Accesos Rápidos -->
-    <section>
-      <h2 class="font-display text-lg font-extrabold mb-4" style="color: var(--color-secondary);">Accesos Rápidos</h2>
-      <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <a href="{% url 'logistics:public_price_calculator' %}" class="bg-white rounded-xl p-4 border shadow-xs hover:shadow-sm transition flex items-center gap-3.5" style="border-color: #E2E0D8;">
-          <div class="w-10 h-10 rounded-lg font-mono flex items-center justify-center font-bold text-xs shrink-0" style="background: var(--color-background); color: var(--color-primary);">COD</div>
-          <div>
-            <h3 class="text-sm font-bold" style="color: var(--color-secondary);">Envíos COD</h3>
-            <p class="text-[11px] text-slate-500">Cobro en destino nacional</p>
-          </div>
-        </a>
-        <a href="{% url 'logistics:public_office_locator' %}" class="bg-white rounded-xl p-4 border shadow-xs hover:shadow-sm transition flex items-center gap-3.5" style="border-color: #E2E0D8;">
-          <div class="w-10 h-10 rounded-lg font-mono flex items-center justify-center font-bold text-xs shrink-0" style="background: var(--color-background); color: var(--color-secondary);">HUB</div>
-          <div>
-            <h3 class="text-sm font-bold" style="color: var(--color-secondary);">Retiro en Oficina</h3>
-            <p class="text-[11px] text-slate-500">Taquillas autorizadas</p>
-          </div>
-        </a>
-        <a href="{% url 'logistics:public_price_calculator' %}" class="bg-white rounded-xl p-4 border shadow-xs hover:shadow-sm transition flex items-center gap-3.5" style="border-color: #E2E0D8;">
-          <div class="w-10 h-10 rounded-lg font-mono flex items-center justify-center font-bold text-xs shrink-0" style="background: var(--color-background); color: var(--color-success);">BCV</div>
-          <div>
-            <h3 class="text-sm font-bold" style="color: var(--color-secondary);">Tasa BCV</h3>
-            <p class="text-[11px] text-slate-500">Tasa oficial del día</p>
-          </div>
-        </a>
-        <a href="{% url 'logistics:public_price_calculator' %}" class="bg-white rounded-xl p-4 border shadow-xs hover:shadow-sm transition flex items-center gap-3.5" style="border-color: #E2E0D8;">
-          <div class="w-10 h-10 rounded-lg font-mono flex items-center justify-center font-bold text-xs shrink-0" style="background: var(--color-background); color: var(--color-primary);">SPE</div>
-          <div>
-            <h3 class="text-sm font-bold" style="color: var(--color-secondary);">Seguro SPE</h3>
-            <p class="text-[11px] text-slate-500">Protección de carga declarada</p>
-          </div>
-        </a>
+    <!-- 3. Corporate Operational Metrics Bar -->
+    <section class="bg-white rounded-2xl border shadow-xs overflow-hidden" style="border-color: #E2E0D8;">
+      <div class="grid grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-200/80">
+        <div class="p-5 sm:p-6">
+          <div class="font-mono text-[10px] font-bold uppercase tracking-wider text-slate-400">Red Activa</div>
+          <div class="font-display text-2xl sm:text-3xl font-extrabold mt-1" style="color: var(--color-secondary);">{{ total_branches }} Oficinas</div>
+          <p class="text-xs text-slate-500 mt-0.5">Agencias y centros de acopio</p>
+        </div>
+        <div class="p-5 sm:p-6">
+          <div class="font-mono text-[10px] font-bold uppercase tracking-wider text-slate-400">Cobertura</div>
+          <div class="font-display text-2xl sm:text-3xl font-extrabold mt-1" style="color: var(--color-secondary);">{{ states_count }} Estados</div>
+          <p class="text-xs text-slate-500 mt-0.5">Corredores nacionales activos</p>
+        </div>
+        <div class="p-5 sm:p-6">
+          <div class="font-mono text-[10px] font-bold uppercase tracking-wider text-slate-400">Modalidades</div>
+          <div class="font-display text-2xl sm:text-3xl font-extrabold mt-1" style="color: var(--color-primary);">Prepagado &amp; COD</div>
+          <p class="text-xs text-slate-500 mt-0.5">Tarifas a tasa oficial BCV</p>
+        </div>
+        <div class="p-5 sm:p-6">
+          <div class="font-mono text-[10px] font-bold uppercase tracking-wider text-slate-400">Respaldo</div>
+          <div class="font-display text-2xl sm:text-3xl font-extrabold mt-1" style="color: var(--color-success);">Seguro SPE</div>
+          <p class="text-xs text-slate-500 mt-0.5">Custodia verificada pieza a pieza</p>
+        </div>
       </div>
     </section>
 
-    <!-- 4. 2 Bloques Corporativos con Fotografía Real -->
-    <section class="grid md:grid-cols-2 gap-6">
-      <div class="bg-white rounded-2xl overflow-hidden border shadow-xs flex flex-col" style="border-color: #E2E0D8;">
-        <img
-          src="{% static 'img/operador.webp' %}?v={{ static_build_version }}"
-          alt="Operador logístico de UrbiKargo escaneando paquete"
-          loading="lazy"
-          class="w-full h-60 object-cover object-top"
-        />
-        <div class="p-6 flex-1 flex flex-col justify-between">
+    <!-- 4. Corporate Editorial Photography Blocks -->
+    <section class="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <article class="bg-white rounded-2xl overflow-hidden border shadow-xs flex flex-col" style="border-color: #E2E0D8;">
+        <div class="aspect-[16/10] w-full overflow-hidden bg-slate-100">
+          <img
+            src="{% static 'img/operador.webp' %}?v={{ static_build_version }}"
+            alt="Operador logístico de UrbiKargo escaneando paquete"
+            loading="lazy"
+            class="w-full h-full object-cover object-top"
+          />
+        </div>
+        <div class="p-6 sm:p-7 flex-1 flex flex-col justify-between space-y-4">
           <div>
-            <h3 class="font-display text-lg font-extrabold" style="color: var(--color-secondary);">Estándar Operativo y Custodia</h3>
-            <p class="text-xs sm:text-sm text-slate-600 mt-1.5 leading-relaxed">
-              Procesos verificados de pesaje, etiquetado QR pieza por pieza y control de custodia en cada tramo de la ruta.
+            <span class="font-mono text-[10px] font-bold uppercase tracking-widest" style="color: var(--color-primary);">Control y Custodia</span>
+            <h3 class="font-display text-xl font-extrabold mt-1" style="color: var(--color-secondary);">Estándar Operativo Certificado</h3>
+            <p class="text-sm text-slate-600 mt-2 leading-relaxed">
+              Cada paquete es pesado, etiquetado con código QR y escaneado individualmente en recepción, tránsito y entrega para garantizar trazabilidad sin brechas.
             </p>
           </div>
-          <a href="{% url 'logistics:public_tracking_search' %}" class="mt-4 inline-flex items-center gap-1 text-xs font-bold hover:gap-2 transition-all" style="color: var(--color-primary);">
-            Consultar rastreo <span>→</span>
+          <a href="{% url 'logistics:public_tracking_search' %}" class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide hover:gap-2.5 transition-all" style="color: var(--color-primary);">
+            <span>Consultar seguimiento</span>
+            <span class="material-symbols-outlined text-base">arrow_forward</span>
           </a>
         </div>
+      </article>
+
+      <article class="bg-white rounded-2xl overflow-hidden border shadow-xs flex flex-col" style="border-color: #E2E0D8;">
+        <div class="aspect-[16/10] w-full overflow-hidden bg-slate-100">
+          <img
+            src="{% static 'img/hub-flota.webp' %}?v={{ static_build_version }}"
+            alt="Centro de distribución y flota UrbiKargo"
+            loading="lazy"
+            class="w-full h-full object-cover"
+          />
+        </div>
+        <div class="p-6 sm:p-7 flex-1 flex flex-col justify-between space-y-4">
+          <div>
+            <span class="font-mono text-[10px] font-bold uppercase tracking-widest" style="color: var(--color-primary);">Infraestructura</span>
+            <h3 class="font-display text-xl font-extrabold mt-1" style="color: var(--color-secondary);">Flota Dedicada y Centros de Acopio</h3>
+            <p class="text-sm text-slate-600 mt-2 leading-relaxed">
+              Operación interconectada entre sucursales principales, distribuidores regionales y taquillas de retiro para despachos confiables en todo el país.
+            </p>
+          </div>
+          <a href="{% url 'logistics:public_office_locator' %}" class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide hover:gap-2.5 transition-all" style="color: var(--color-primary);">
+            <span>Explorar oficinas</span>
+            <span class="material-symbols-outlined text-base">arrow_forward</span>
+          </a>
+        </div>
+      </article>
+    </section>
+
+    <!-- 5. National Coverage Map Showcase -->
+    <section class="bg-white rounded-2xl border shadow-xs overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-center" style="border-color: #E2E0D8;">
+      <div class="lg:col-span-5 p-6 sm:p-8 lg:p-10 space-y-5">
+        <div>
+          <span class="font-mono text-[10px] font-bold uppercase tracking-widest" style="color: var(--color-success);">Presencia Nacional</span>
+          <h2 class="font-display text-2xl sm:text-3xl font-extrabold tracking-tight mt-1.5" style="color: var(--color-secondary);">
+            Encuentra tu agencia UrbiKargo más cercana
+          </h2>
+          <p class="text-sm text-slate-600 mt-2.5 leading-relaxed">
+            Consulta direcciones exactas, estados cubiertos y disponibilidad de servicio Prepagado y Cobro en Destino (COD) en toda nuestra red.
+          </p>
+        </div>
+
+        <form method="get" action="{% url 'logistics:public_office_locator' %}" class="space-y-2.5">
+          <div class="flex flex-col sm:flex-row gap-2">
+            <select
+              name="state"
+              class="flex-1 px-3.5 py-2.5 rounded-xl border text-sm font-medium text-slate-700 focus:outline-none cursor-pointer"
+              style="background: var(--color-background); border-color: #E2E0D8;"
+            >
+              <option value="">Todos los estados ({{ states_count }})</option>
+              {% for st in states %}
+              <option value="{{ st }}">{{ st }}</option>
+              {% endfor %}
+            </select>
+            <button
+              type="submit"
+              class="px-5 py-2.5 rounded-xl text-white text-xs font-bold transition hover:opacity-95 cursor-pointer shrink-0 flex items-center justify-center gap-1.5"
+              style="background: var(--color-secondary);"
+            >
+              <span class="material-symbols-outlined text-base" style="color: var(--color-primary);">location_on</span>
+              <span>Ver Oficinas</span>
+            </button>
+          </div>
+        </form>
       </div>
 
-      <div class="bg-white rounded-2xl overflow-hidden border shadow-xs flex flex-col" style="border-color: #E2E0D8;">
+      <div class="lg:col-span-7 border-t lg:border-t-0 lg:border-l" style="background: var(--color-background); border-color: #EAE8E0;">
         <img
-          src="{% static 'img/hub-flota.webp' %}?v={{ static_build_version }}"
-          alt="Centro de distribución y flota UrbiKargo"
+          src="{% static 'img/mapa-cobertura.webp' %}?v={{ static_build_version }}"
+          alt="Mapa de cobertura nacional de oficinas UrbiKargo"
           loading="lazy"
-          class="w-full h-60 object-cover"
+          class="w-full h-64 sm:h-80 lg:h-96 object-cover"
         />
-        <div class="p-6 flex-1 flex flex-col justify-between">
-          <div>
-            <h3 class="font-display text-lg font-extrabold" style="color: var(--color-secondary);">Infraestructura y Cobertura Nacional</h3>
-            <p class="text-xs sm:text-sm text-slate-600 mt-1.5 leading-relaxed">
-              Centros de acopio interconectados y flota dedicada conectando {{ total_branches }} oficinas en {{ states_count }} estados de Venezuela.
-            </p>
-          </div>
-          <a href="{% url 'logistics:public_office_locator' %}" class="mt-4 inline-flex items-center gap-1 text-xs font-bold hover:gap-2 transition-all" style="color: var(--color-primary);">
-            Ver oficinas y horarios <span>→</span>
-          </a>
-        </div>
       </div>
     </section>
   </main>
-
-  <!-- Botón Volver Arriba -->
-  <button
-    type="button"
-    onclick="window.scrollTo({ top: 0, behavior: 'smooth' })"
-    class="w-full text-slate-200 hover:text-white text-xs font-semibold py-3.5 transition border-t cursor-pointer"
-    style="background: #1E2024; border-color: rgba(255,255,255,0.08);"
-  >
-    ↑ Volver arriba
-  </button>
 {% endblock %}
