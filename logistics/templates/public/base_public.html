@@ -37,11 +37,12 @@
   <header class="sticky top-0 z-40 text-white border-b" style="background:var(--color-secondary); border-color:#26282C;">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
       <a href="{% url 'logistics:public_home' %}" class="flex items-center gap-3 group shrink-0">
-        <div class="w-10 h-10 rounded-lg flex items-center justify-center border shadow-sm transition-colors" style="background:#1A1B1E; border-color:#26282C;">
-          <svg viewBox="0 0 40 32" class="w-7 h-6">
-            <path d="M18.5 4H24.8L21.5 18.5L29.5 27H22.8L16 19.2Z" fill="#FFFFFF"/>
-            <path d="M4.5 4H12.2L10 17.5C9.5 20.5 11.2 22 14 20.8L30.8 4H37.8L18.6 24.5C15 28.2 6.8 27.6 5.8 20.4L7.8 9.2L4.5 4Z" fill="var(--color-primary)"/>
-          </svg>
+        <div class="w-10 h-10 rounded-lg overflow-hidden flex items-center justify-center border shadow-sm" style="background:#16191D; border-color:#26282C;">
+          <img
+            src="{% static 'logominimalista.gif' %}?v={{ static_build_version }}"
+            alt="UrbiKargo"
+            class="w-full h-full object-cover scale-150"
+          />
         </div>
         <div>
           <div class="flex items-center gap-2">
@@ -123,18 +124,14 @@
   <footer id="ayuda" style="background:var(--color-secondary); border-color:#26282C;" class="text-slate-200 mt-auto border-t">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 text-xs">
       <div class="space-y-3">
-        <div class="flex items-center gap-2.5">
-          <div class="w-9 h-9 rounded-lg flex items-center justify-center border" style="background:#1A1B1E; border-color:#26282C;">
-            <svg viewBox="0 0 40 32" class="w-6 h-5">
-              <path d="M18.5 4H24.8L21.5 18.5L29.5 27H22.8L16 19.2Z" fill="#FFFFFF"/>
-              <path d="M4.5 4H12.2L10 17.5C9.5 20.5 11.2 22 14 20.8L30.8 4H37.8L18.6 24.5C15 28.2 6.8 27.6 5.8 20.4L7.8 9.2L4.5 4Z" fill="var(--color-primary)"/>
-            </svg>
-          </div>
-          <div>
-            <span class="font-display text-lg font-bold text-white tracking-tight block leading-none">Urbi<span style="color:var(--color-primary);">Kargo</span></span>
-            <span class="font-mono text-[9px] tracking-widest text-slate-400 uppercase">Logística Urbana</span>
-          </div>
-        </div>
+        <a href="{% url 'logistics:public_home' %}" class="inline-block rounded-xl overflow-hidden border border-white/10 shadow-sm" style="background:#1F1F22;">
+          <img
+            src="{% static 'logogrande.gif' %}?v={{ static_build_version }}"
+            alt="UrbiKargo Logística Urbana"
+            loading="lazy"
+            class="h-16 w-auto object-cover"
+          />
+        </a>
         <p class="text-slate-400 leading-relaxed">
           Infraestructura logística nacional, oficinas y telemetría en tiempo real en toda Venezuela.
         </p>
@@ -196,6 +193,7 @@
       success: "{{ system_palette.success_color|default:'#059669' }}"
     };
   </script>
+  {% include "includes/global_loader.html" %}
   {% block extra_js %}{% endblock %}
 </body>
 </html>

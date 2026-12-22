@@ -1,0 +1,68 @@
+{% load static %}
+<!-- Global System Loading Overlay (UrbiKargo Animated Brand) -->
+<div
+  id="urban-global-loader"
+  aria-hidden="true"
+  style="position:fixed; inset:0; z-index:99999; display:flex; align-items:center; justify-content:center; background:rgba(20, 21, 23, 0.90); backdrop-filter:blur(4px); opacity:0; pointer-events:none; transition:opacity 180ms ease;"
+>
+  <div style="display:flex; flex-direction:column; align-items:center; gap:12px; padding:16px;">
+    <img
+      src="{% static 'logogrande.gif' %}?v={{ static_build_version }}"
+      alt="Cargando UrbiKargo..."
+      class="w-60 sm:w-72 h-auto rounded-2xl shadow-2xl border border-white/10"
+      style="background:#1F1F22;"
+    />
+  </div>
+</div>
+<script>
+  (function () {
+    const overlay = document.getElementById('urban-global-loader');
+    if (!overlay) return;
+    let safetyTimer = null;
+
+    function showLoader() {
+      overlay.style.opacity = '1';
+      overlay.style.pointerEvents = 'auto';
+      overlay.setAttribute('aria-hidden', 'false');
+      clearTimeout(safetyTimer);
+      safetyTimer = setTimeout(hideLoader, 10000);
+    }
+
+    function hideLoader() {
+      clearTimeout(safetyTimer);
+      overlay.style.opacity = '0';
+      overlay.style.pointerEvents = 'none';
+      overlay.setAttribute('aria-hidden', 'true');
+    }
+
+    window.UrbanLoader = { show: showLoader, hide: hideLoader };
+
+    window.addEventListener('pageshow', hideLoader);
+    window.addEventListener('load', hideLoader);
+
+    document.addEventListener('click', (ev) => {
+      if (ev.defaultPrevented || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey || ev.button !== 0) return;
+      const a = ev.target && ev.target.closest ? ev.target.closest('a[href]') : null;
+      if (!a) return;
+      if (a.hasAttribute('download') || a.getAttribute('target') === '_blank') return;
+      const rawHref = (a.getAttribute('href') || '').trim();
+      if (!rawHref || rawHref.startsWith('#') || rawHref.startsWith('javascript:') || rawHref.startsWith('mailto:') || rawHref.startsWith('tel:')) return;
+      if (/\/(export\/csv|pdf|label\.pdf)\b/i.test(rawHref)) return;
+      try {
+        const dest = new window.URL(rawHref, window.location.href);
+        if (dest.origin !== window.location.origin) return;
+        if (dest.pathname === window.location.pathname && dest.search === window.location.search && dest.hash) return;
+      } catch (_) {
+        return;
+      }
+      showLoader();
+    });
+
+    document.addEventListener('submit', (ev) => {
+      if (ev.defaultPrevented) return;
+      const form = ev.target;
+      if (!form || form.getAttribute('target') === '_blank') return;
+      showLoader();
+    });
+  })();
+</script>

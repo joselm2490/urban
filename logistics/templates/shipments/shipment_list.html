@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load logistics_tags functionality_tags %}
+{% load static logistics_tags functionality_tags %}
 {% block title %}Guías y Envíos{% endblock %}
 {% block page_title %}Gestión de Envíos y Guías{% endblock %}
 {% block page_subtitle %}Registro, etiquetas QR y seguimiento.{% endblock %}
@@ -643,7 +643,7 @@
     </div>
 
     <div id="view-shipment-loading" class="p-12 flex-col items-center justify-center hidden">
-      <div class="w-9 h-9 rounded-full border-[3px] border-slate-200 animate-spin mb-2.5" style="border-top-color:var(--color-primary);"></div>
+      <img src="{% static 'logogrande.gif' %}?v={{ static_build_version }}" alt="Cargando..." class="w-44 h-auto rounded-2xl shadow-md border mb-2.5" style="background:#1F1F22; border-color:#26282C;" />
       <p class="text-xs text-slate-500">Cargando detalle de la guía...</p>
     </div>
 
@@ -871,7 +871,7 @@
     </div>
 
     <div id="tk-loading" class="p-12 flex-col items-center justify-center hidden">
-      <div class="w-9 h-9 rounded-full border-[3px] border-slate-200 animate-spin mb-2.5" style="border-top-color:var(--color-primary);"></div>
+      <img src="{% static 'logogrande.gif' %}?v={{ static_build_version }}" alt="Cargando..." class="w-44 h-auto rounded-2xl shadow-md border mb-2.5" style="background:#1F1F22; border-color:#26282C;" />
       <p class="text-xs text-slate-500">Cargando seguimiento del envío...</p>
     </div>
 

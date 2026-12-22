@@ -46,11 +46,12 @@
     <aside id="app-sidebar" class="fixed inset-y-0 left-0 z-50 w-64 -translate-x-full lg:translate-x-0 lg:sticky lg:top-0 lg:h-screen text-slate-100 flex-shrink-0 flex flex-col border-r transition-transform duration-200" style="background:var(--color-secondary); border-color:#26282C;">
       <div class="px-5 py-4 border-b flex items-center justify-between" style="border-color:#26282C;">
         <a href="{% url 'logistics:dashboard' %}" class="flex items-center gap-3">
-          <div class="w-9 h-9 rounded-lg flex items-center justify-center border shadow" style="background:#1A1B1E; border-color:#26282C;">
-            <svg viewBox="0 0 40 32" class="w-6 h-5">
-              <path d="M18.5 4H24.8L21.5 18.5L29.5 27H22.8L16 19.2Z" fill="#FFFFFF"/>
-              <path d="M4.5 4H12.2L10 17.5C9.5 20.5 11.2 22 14 20.8L30.8 4H37.8L18.6 24.5C15 28.2 6.8 27.6 5.8 20.4L7.8 9.2L4.5 4Z" fill="var(--color-primary)"/>
-            </svg>
+          <div class="w-9 h-9 rounded-lg overflow-hidden flex items-center justify-center border shadow" style="background:#16191D; border-color:#26282C;">
+            <img
+              src="{% static 'logominimalista.gif' %}?v={{ static_build_version }}"
+              alt="UrbiKargo"
+              class="w-full h-full object-cover scale-150"
+            />
           </div>
           <div class="leading-tight">
             <div class="font-display font-bold text-sm tracking-tight text-white">Urbi<span style="color:var(--color-primary);">Kargo</span></div>
@@ -268,11 +269,12 @@
             <span id="sidebar-toggle-icon" class="material-symbols-outlined text-xl">menu_open</span>
           </button>
           {% else %}
-          <a href="{% url 'logistics:driver_dashboard' %}" class="w-10 h-10 rounded-xl flex items-center justify-center border shadow-xs shrink-0" style="background:var(--color-secondary); border-color:#26282C;" title="UrbiKargo Conductor">
-            <svg viewBox="0 0 40 32" class="w-6 h-5">
-              <path d="M18.5 4H24.8L21.5 18.5L29.5 27H22.8L16 19.2Z" fill="#FFFFFF"/>
-              <path d="M4.5 4H12.2L10 17.5C9.5 20.5 11.2 22 14 20.8L30.8 4H37.8L18.6 24.5C15 28.2 6.8 27.6 5.8 20.4L7.8 9.2L4.5 4Z" fill="var(--color-primary)"/>
-            </svg>
+          <a href="{% url 'logistics:driver_dashboard' %}" class="w-10 h-10 rounded-xl overflow-hidden flex items-center justify-center border shadow-xs shrink-0" style="background:#16191D; border-color:#26282C;" title="UrbiKargo Conductor">
+            <img
+              src="{% static 'logominimalista.gif' %}?v={{ static_build_version }}"
+              alt="UrbiKargo"
+              class="w-full h-full object-cover scale-150"
+            />
           </a>
           {% endif %}
           <div class="min-w-0">
@@ -398,6 +400,7 @@
   <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
   <script src="{% static 'js/client_input.js' %}?v={{ static_build_version }}"></script>
   <script src="{% static 'js/base.js' %}?v={{ static_build_version }}"></script>
+  {% include "includes/global_loader.html" %}
   {% block extra_js %}{% endblock %}
 </body>
 </html>
