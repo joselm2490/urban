@@ -30,37 +30,14 @@
           Operaciones de carga, encomiendas prepagadas y COD liquidadas a tasa oficial BCV, con trazabilidad certificada de extremo a extremo.
         </p>
 
-        <!-- Widget de Rastreo Rectilíneo (Solo Número de Guía) -->
-        <div class="bg-white p-5 border max-w-xl shadow-2xl" style="border-color: #E2E0D8; color: var(--color-secondary);">
-          <div class="flex items-center justify-between border-b pb-3 mb-4" style="border-color: #E2E0D8;">
-            <span class="text-xs font-bold uppercase tracking-wider border-b-2 pb-3 -mb-[13px]" style="color: var(--color-secondary); border-color: var(--color-primary);">
-              Nro. de Guía
-            </span>
-            <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold" style="color: var(--color-success);">
-              <span class="w-1.5 h-1.5 rounded-full animate-pulse" style="background: var(--color-success);"></span>
-              Rastreo en vivo activo
-            </span>
-          </div>
-
-          <form method="get" action="{% url 'logistics:public_tracking_search' %}" class="flex flex-col sm:flex-row gap-2.5">
-            <input
-              id="home-track-input"
-              type="text"
-              name="code"
-              placeholder="Ingrese número de guía de su encomienda..."
-              autocomplete="off"
-              class="flex-1 px-3.5 py-2.5 !rounded-none border text-sm font-mono font-medium text-slate-900 focus:outline-none"
-              style="background: var(--color-background); border-color: #E2E0D8;"
-              required
-            />
-            <button
-              type="submit"
-              class="text-white text-sm font-bold px-6 py-2.5 transition hover:opacity-95 shrink-0 cursor-pointer"
-              style="background: var(--color-primary);"
-            >
-              Rastrear Guía
-            </button>
-          </form>
+        <div class="pt-2 flex flex-wrap gap-3">
+          <a href="{% url 'logistics:public_tracking_search' %}" class="inline-flex items-center gap-2 text-white text-sm font-bold px-6 py-3 transition hover:opacity-95" style="background: var(--color-primary);">
+            <span>Rastrear Envío</span>
+            <span>→</span>
+          </a>
+          <a href="{% url 'logistics:public_price_calculator' %}" class="inline-flex items-center gap-2 bg-white/10 hover:bg-white/20 text-white text-sm font-semibold px-6 py-3 border border-white/20 transition">
+            <span>Cotizar Tarifa</span>
+          </a>
         </div>
       </div>
     </div>
