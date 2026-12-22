@@ -124,12 +124,13 @@
   <footer id="ayuda" style="background:var(--color-secondary); border-color:#26282C;" class="text-slate-200 mt-auto border-t">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 text-xs">
       <div class="space-y-3">
-        <a href="{% url 'logistics:public_home' %}" class="inline-block rounded-xl overflow-hidden border border-white/10 shadow-sm" style="background:#1F1F22;">
+        <a href="{% url 'logistics:public_home' %}" class="inline-block w-48 h-14 overflow-hidden -ml-3">
           <img
             src="{% static 'logogrande.gif' %}?v={{ static_build_version }}"
             alt="UrbiKargo Logística Urbana"
             loading="lazy"
-            class="h-16 w-auto object-cover"
+            class="w-full h-full object-cover object-center block"
+            style="mix-blend-mode: lighten; -webkit-mask-image: radial-gradient(ellipse 72% 65% at 50% 50%, #000 48%, transparent 96%); mask-image: radial-gradient(ellipse 72% 65% at 50% 50%, #000 48%, transparent 96%);"
           />
         </a>
         <p class="text-slate-400 leading-relaxed">
