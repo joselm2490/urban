@@ -3,6 +3,10 @@
 
 {% block title %}Envíos Nacionales — Rastreo, Tarifas y Oficinas{% endblock %}
 
+{% block extra_head %}
+  <link rel="preload" as="image" href="{% static 'img/hub-flota.webp' %}?v={{ static_build_version }}" fetchpriority="high" />
+{% endblock %}
+
 {% block content %}
   <!-- 1. Hero Editorial (Flota y Centro de Distribución) -->
   <section id="inicio" class="relative text-white overflow-hidden lg:min-h-[430px] flex flex-col lg:flex-row lg:items-center" style="background-color: var(--color-secondary);">
@@ -22,7 +26,7 @@
           style="-webkit-mask-image: linear-gradient(to right, transparent 0%, #000 16%, #000 84%, transparent 100%); mask-image: linear-gradient(to right, transparent 0%, #000 16%, #000 84%, transparent 100%);"
         >
           <img
-            src="{% static 'asdda-no-bg.png' %}?v={{ static_build_version }}"
+            src="{% static 'img/logo-animado.webp' %}?v={{ static_build_version }}"
             alt="UrbiKargo Logística Urbana"
             class="w-full h-full object-cover object-center block"
           />
