@@ -1,18 +1,15 @@
 {% load static %}
-<!-- Global System Loading Overlay (UrbiKargo Animated Brand) -->
+<!-- Global System Loading Overlay (Seamless Cinema Splash matching logogrande.gif #1F1F22) -->
 <div
   id="urban-global-loader"
   aria-hidden="true"
-  style="position:fixed; inset:0; z-index:99999; display:flex; align-items:center; justify-content:center; background:rgba(20, 21, 23, 0.90); backdrop-filter:blur(4px); opacity:0; pointer-events:none; transition:opacity 180ms ease;"
+  style="position:fixed; inset:0; z-index:99999; display:flex; align-items:center; justify-content:center; background:#1F1F22; opacity:0; pointer-events:none; transition:opacity 180ms ease;"
 >
-  <div style="display:flex; flex-direction:column; align-items:center; gap:12px; padding:16px;">
-    <img
-      src="{% static 'logogrande.gif' %}?v={{ static_build_version }}"
-      alt="Cargando UrbiKargo..."
-      class="w-60 sm:w-72 h-auto rounded-2xl shadow-2xl border border-white/10"
-      style="background:#1F1F22;"
-    />
-  </div>
+  <img
+    src="{% static 'logogrande.gif' %}?v={{ static_build_version }}"
+    alt="Cargando UrbiKargo..."
+    style="width:min(82vw, 460px); height:auto; display:block; border:none; box-shadow:none; -webkit-mask-image:radial-gradient(ellipse 75% 75% at 50% 50%, #000 68%, transparent 100%); mask-image:radial-gradient(ellipse 75% 75% at 50% 50%, #000 68%, transparent 100%);"
+  />
 </div>
 <script>
   (function () {
