@@ -11,12 +11,16 @@
       style="background-image: url('{% static 'img/hub-flota.webp' %}?v={{ static_build_version }}');"
     ></div>
     <div
-      class="absolute inset-0"
+      class="absolute inset-0 lg:hidden"
+      style="background: linear-gradient(180deg, rgba(20, 21, 23, 0.86) 0%, rgba(20, 21, 23, 0.78) 65%, rgba(20, 21, 23, 0.90) 100%);"
+    ></div>
+    <div
+      class="hidden lg:block absolute inset-0"
       style="background: linear-gradient(90deg, var(--color-secondary) 0%, rgba(20, 21, 23, 0.92) 45%, rgba(20, 21, 23, 0.35) 100%);"
     ></div>
 
-    <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20 lg:py-24">
-      <div class="max-w-2xl space-y-6">
+    <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 lg:py-24">
+      <div class="max-w-2xl space-y-5 sm:space-y-6">
         <div class="inline-flex items-center gap-2 text-[11px] font-mono font-bold tracking-[0.15em] uppercase" style="color: #34D399;">
           <span class="w-1.5 h-1.5 rounded-full animate-pulse" style="background: var(--color-success);"></span>
           Red Logística Nacional Operativa
@@ -26,16 +30,16 @@
           Infraestructura logística para envíos nacionales en Venezuela
         </h1>
 
-        <p class="text-slate-300 text-sm sm:text-base leading-relaxed max-w-xl">
+        <p class="text-slate-200 sm:text-slate-300 text-sm sm:text-base leading-relaxed max-w-xl">
           Operaciones de carga, encomiendas prepagadas y COD liquidadas a tasa oficial BCV, con trazabilidad certificada de extremo a extremo.
         </p>
 
-        <div class="pt-2 flex flex-wrap gap-3">
-          <a href="{% url 'logistics:public_tracking_search' %}" class="inline-flex items-center gap-2 text-white text-sm font-bold px-6 py-3 rounded-xl shadow transition hover:opacity-95" style="background: var(--color-primary);">
+        <div class="pt-2 grid grid-cols-2 sm:flex sm:flex-wrap gap-2.5 sm:gap-3">
+          <a href="{% url 'logistics:public_tracking_search' %}" class="inline-flex items-center justify-center gap-1.5 text-white text-xs sm:text-sm font-bold px-4 sm:px-6 py-3 rounded-xl shadow transition hover:opacity-95" style="background: var(--color-primary);">
             <span>Rastrear Envío</span>
             <span>→</span>
           </a>
-          <a href="{% url 'logistics:public_price_calculator' %}" class="inline-flex items-center gap-2 bg-white/10 hover:bg-white/20 text-white text-sm font-semibold px-6 py-3 rounded-xl border border-white/20 transition">
+          <a href="{% url 'logistics:public_price_calculator' %}" class="inline-flex items-center justify-center gap-1.5 bg-white/10 hover:bg-white/20 text-white text-xs sm:text-sm font-semibold px-4 sm:px-6 py-3 rounded-xl border border-white/25 transition">
             <span>Cotizar Tarifa</span>
           </a>
         </div>
@@ -45,22 +49,22 @@
 
   <!-- 2. Cinta de Métricas Ejecutivas -->
   <section class="bg-white border-b" style="border-color: #E2E0D8;">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 lg:divide-x divide-slate-200/80">
-      <div class="py-6 sm:py-7 px-4 text-center">
-        <p class="font-display text-lg sm:text-xl font-extrabold" style="color: var(--color-secondary);">{{ total_branches }} Oficinas Activas</p>
-        <p class="text-xs text-slate-500 mt-1">Sucursales estratégicas</p>
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-2 lg:grid-cols-4">
+      <div class="py-5 sm:py-7 px-3 sm:px-4 text-center border-b border-r lg:border-b-0" style="border-color: #EAE8E0;">
+        <p class="font-display text-base sm:text-xl font-extrabold" style="color: var(--color-secondary);">{{ total_branches }} Oficinas</p>
+        <p class="text-[11px] sm:text-xs text-slate-500 mt-1">Sucursales estratégicas</p>
       </div>
-      <div class="py-6 sm:py-7 px-4 text-center">
-        <p class="font-display text-lg sm:text-xl font-extrabold" style="color: var(--color-secondary);">{{ states_count }} Estados Cubiertos</p>
-        <p class="text-xs text-slate-500 mt-1">Corredores nacionales activos</p>
+      <div class="py-5 sm:py-7 px-3 sm:px-4 text-center border-b lg:border-b-0 lg:border-r" style="border-color: #EAE8E0;">
+        <p class="font-display text-base sm:text-xl font-extrabold" style="color: var(--color-secondary);">{{ states_count }} Estados</p>
+        <p class="text-[11px] sm:text-xs text-slate-500 mt-1">Corredores activos</p>
       </div>
-      <div class="py-6 sm:py-7 px-4 text-center">
-        <p class="font-display text-lg sm:text-xl font-extrabold" style="color: var(--color-secondary);">Prepagado &amp; COD</p>
-        <p class="text-xs text-slate-500 mt-1">Cobro en destino nacional</p>
+      <div class="py-5 sm:py-7 px-3 sm:px-4 text-center border-r" style="border-color: #EAE8E0;">
+        <p class="font-display text-base sm:text-xl font-extrabold" style="color: var(--color-secondary);">Prepagado &amp; COD</p>
+        <p class="text-[11px] sm:text-xs text-slate-500 mt-1">Cobro en destino</p>
       </div>
-      <div class="py-6 sm:py-7 px-4 text-center">
-        <p class="font-display text-lg sm:text-xl font-extrabold" style="color: var(--color-secondary);">Seguro SPE</p>
-        <p class="text-xs text-slate-500 mt-1">Protección de carga declarada</p>
+      <div class="py-5 sm:py-7 px-3 sm:px-4 text-center">
+        <p class="font-display text-base sm:text-xl font-extrabold" style="color: var(--color-secondary);">Seguro SPE</p>
+        <p class="text-[11px] sm:text-xs text-slate-500 mt-1">Carga protegida</p>
       </div>
     </div>
   </section>
@@ -194,7 +198,7 @@
       </ul>
 
       <div class="pt-2">
-        <a href="{% url 'logistics:public_office_locator' %}" class="inline-flex items-center gap-2 text-white text-sm font-semibold px-6 py-3 rounded-xl shadow-xs transition hover:opacity-90" style="background: var(--color-secondary);">
+        <a href="{% url 'logistics:public_office_locator' %}" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 text-white text-sm font-semibold px-6 py-3 rounded-xl shadow-xs transition hover:opacity-90" style="background: var(--color-secondary);">
           <span>Ver Directorio de Oficinas</span>
           <span>→</span>
         </a>

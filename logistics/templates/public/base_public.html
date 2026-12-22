@@ -97,18 +97,18 @@
 
     <!-- Mobile Compact Sub-Nav -->
     {% with cur=request.resolver_match.url_name %}
-    <div class="lg:hidden border-t px-4 py-2 flex items-center gap-2 overflow-x-auto text-[11px] font-bold" style="background:#1A1B1E; border-color:#26282C;">
-      <a href="{% url 'logistics:public_home' %}" class="whitespace-nowrap px-3 py-1 rounded-xl flex items-center gap-1 {% if cur == 'public_home' %}shadow-xs{% else %}text-slate-300{% endif %}" {% if cur == 'public_home' %}style="background:#FFFFFF; color:var(--color-secondary);"{% endif %}>
-        <span class="material-symbols-outlined text-xs" style="color:var(--color-primary);">grid_view</span>Inicio
+    <div class="lg:hidden border-t px-3 py-2 grid grid-cols-4 gap-1.5 text-[11px] font-bold" style="background:#1A1B1E; border-color:#26282C;">
+      <a href="{% url 'logistics:public_home' %}" class="py-1.5 px-2 rounded-xl flex items-center justify-center gap-1 whitespace-nowrap {% if cur == 'public_home' %}shadow-xs{% else %}text-slate-300{% endif %}" {% if cur == 'public_home' %}style="background:#FFFFFF; color:var(--color-secondary);"{% endif %}>
+        <span class="material-symbols-outlined text-sm" style="color:var(--color-primary);">grid_view</span><span>Inicio</span>
       </a>
-      <a href="{% url 'logistics:public_tracking_search' %}" class="whitespace-nowrap px-3 py-1 rounded-xl flex items-center gap-1 {% if cur == 'public_tracking_search' or cur == 'public_tracking_detail' %}shadow-xs{% else %}text-slate-300{% endif %}" {% if cur == 'public_tracking_search' or cur == 'public_tracking_detail' %}style="background:#FFFFFF; color:var(--color-secondary);"{% endif %}>
-        <span class="material-symbols-outlined text-xs" style="color:var(--color-primary);">radar</span>Rastreo
+      <a href="{% url 'logistics:public_tracking_search' %}" class="py-1.5 px-2 rounded-xl flex items-center justify-center gap-1 whitespace-nowrap {% if cur == 'public_tracking_search' or cur == 'public_tracking_detail' %}shadow-xs{% else %}text-slate-300{% endif %}" {% if cur == 'public_tracking_search' or cur == 'public_tracking_detail' %}style="background:#FFFFFF; color:var(--color-secondary);"{% endif %}>
+        <span class="material-symbols-outlined text-sm" style="color:var(--color-primary);">radar</span><span>Rastreo</span>
       </a>
-      <a href="{% url 'logistics:public_price_calculator' %}" class="whitespace-nowrap px-3 py-1 rounded-xl flex items-center gap-1 {% if cur == 'public_price_calculator' %}shadow-xs{% else %}text-slate-300{% endif %}" {% if cur == 'public_price_calculator' %}style="background:#FFFFFF; color:var(--color-secondary);"{% endif %}>
-        <span class="material-symbols-outlined text-xs" style="color:var(--color-primary);">calculate</span>Cotizador
+      <a href="{% url 'logistics:public_price_calculator' %}" class="py-1.5 px-2 rounded-xl flex items-center justify-center gap-1 whitespace-nowrap {% if cur == 'public_price_calculator' %}shadow-xs{% else %}text-slate-300{% endif %}" {% if cur == 'public_price_calculator' %}style="background:#FFFFFF; color:var(--color-secondary);"{% endif %}>
+        <span class="material-symbols-outlined text-sm" style="color:var(--color-primary);">calculate</span><span>Cotizador</span>
       </a>
-      <a href="{% url 'logistics:public_office_locator' %}" class="whitespace-nowrap px-3 py-1 rounded-xl flex items-center gap-1 {% if cur == 'public_office_locator' %}shadow-xs{% else %}text-slate-300{% endif %}" {% if cur == 'public_office_locator' %}style="background:#FFFFFF; color:var(--color-secondary);"{% endif %}>
-        <span class="material-symbols-outlined text-xs" style="color:var(--color-primary);">location_on</span>Oficinas
+      <a href="{% url 'logistics:public_office_locator' %}" class="py-1.5 px-2 rounded-xl flex items-center justify-center gap-1 whitespace-nowrap {% if cur == 'public_office_locator' %}shadow-xs{% else %}text-slate-300{% endif %}" {% if cur == 'public_office_locator' %}style="background:#FFFFFF; color:var(--color-secondary);"{% endif %}>
+        <span class="material-symbols-outlined text-sm" style="color:var(--color-primary);">location_on</span><span>Oficinas</span>
       </a>
     </div>
     {% endwith %}
