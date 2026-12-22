@@ -74,7 +74,7 @@
       <p class="text-sm text-slate-500 mt-2">Accesos directos a nuestras plataformas operativas</p>
     </div>
 
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
       <div class="bg-white rounded-2xl border shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all p-6 flex flex-col justify-between" style="border-color: #E2E0D8;">
         <div>
           <h3 class="font-display text-base font-bold" style="color: var(--color-secondary);">Rastreo de Guías</h3>
@@ -115,21 +115,6 @@
         <div class="border-t mt-6 pt-4" style="border-color: #EAE8E0;">
           <a href="{% url 'logistics:public_office_locator' %}" class="inline-flex items-center gap-1.5 text-xs font-bold hover:opacity-80 transition" style="color: var(--color-primary);">
             <span>Ver Oficinas</span>
-            <span>→</span>
-          </a>
-        </div>
-      </div>
-
-      <div class="bg-white rounded-2xl border shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all p-6 flex flex-col justify-between" style="border-color: #E2E0D8;">
-        <div>
-          <h3 class="font-display text-base font-bold" style="color: var(--color-secondary);">Taquilla Digital</h3>
-          <p class="text-xs text-slate-600 leading-relaxed mt-3">
-            Gestione despachos corporativos, emita guías de envío y genere etiquetas con código QR en línea.
-          </p>
-        </div>
-        <div class="border-t mt-6 pt-4" style="border-color: #EAE8E0;">
-          <a href="{% if user.is_authenticated %}{% url 'logistics:shipment_create' %}{% else %}{% url 'login' %}{% endif %}" class="inline-flex items-center gap-1.5 text-xs font-bold hover:opacity-80 transition" style="color: var(--color-primary);">
-            <span>Portal Operativo</span>
             <span>→</span>
           </a>
         </div>
@@ -182,13 +167,6 @@
               <p class="text-xs sm:text-sm text-slate-600 mt-0.5">Validación de identidad, recepción conforme en taquilla y liquidación COD.</p>
             </div>
           </div>
-        </div>
-
-        <div class="pt-1">
-          <a href="{% url 'logistics:public_tracking_search' %}" class="inline-flex items-center gap-1.5 text-xs font-bold hover:opacity-80 transition" style="color: var(--color-primary);">
-            <span>Conocer más sobre nuestra operativa</span>
-            <span>→</span>
-          </a>
         </div>
       </div>
     </div>
