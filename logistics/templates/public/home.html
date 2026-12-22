@@ -17,12 +17,14 @@
 
     <div class="relative w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-6 sm:pt-14 sm:pb-8 lg:py-16">
       <div class="max-w-md space-y-4">
-        <div class="w-72 sm:w-96 lg:w-[430px] h-24 sm:h-28 lg:h-32 overflow-hidden -ml-6 sm:-ml-8">
+        <div
+          class="w-72 sm:w-96 lg:w-[440px] h-28 sm:h-32 lg:h-36 overflow-hidden -ml-6 sm:-ml-8"
+          style="mix-blend-mode: lighten; -webkit-mask-image: radial-gradient(closest-side at 50% 50%, #000 52%, transparent 100%); mask-image: radial-gradient(closest-side at 50% 50%, #000 52%, transparent 100%);"
+        >
           <img
             src="{% static 'logogrande.gif' %}?v={{ static_build_version }}"
             alt="UrbiKargo Logística Urbana"
             class="w-full h-full object-cover object-center block"
-            style="mix-blend-mode: lighten; -webkit-mask-image: radial-gradient(ellipse 70% 62% at 50% 50%, #000 55%, transparent 92%); mask-image: radial-gradient(ellipse 70% 62% at 50% 50%, #000 55%, transparent 92%);"
           />
         </div>
         <h1 class="font-display text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight leading-[1.08] text-white">
