@@ -5,7 +5,7 @@
 
 {% block content %}
   <!-- 1. Hero Corporativo B2B (Foto arquitectónica de centro de distribución y flota) -->
-  <section id="rastreo" class="relative text-white overflow-hidden lg:min-h-[430px] flex items-center" style="background-color: var(--color-secondary);">
+  <section id="rastreo" class="relative text-white overflow-hidden lg:min-h-[430px] flex flex-col lg:flex-row lg:items-center" style="background-color: var(--color-secondary);">
     <div
       class="hidden lg:block absolute inset-0 bg-cover bg-no-repeat"
       style="background-image: url('{% static 'img/hub-flota.webp' %}?v={{ static_build_version }}'); background-position: right 65%;"
@@ -15,8 +15,8 @@
       style="background: linear-gradient(90deg, var(--color-secondary) 0%, rgba(20, 21, 23, 0.96) 36%, rgba(20, 21, 23, 0.45) 56%, rgba(20, 21, 23, 0.08) 100%);"
     ></div>
 
-    <div class="relative w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 lg:py-20">
-      <div class="max-w-lg space-y-4 sm:space-y-5">
+    <div class="relative w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-6 sm:pt-14 sm:pb-8 lg:py-20">
+      <div class="max-w-lg space-y-3.5 sm:space-y-4">
         <h1 class="font-display text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight leading-[1.08] text-white">
           Envíos nacionales en toda Venezuela
         </h1>
@@ -24,16 +24,18 @@
         <p class="text-slate-300 text-sm sm:text-base leading-relaxed">
           Prepagados y COD con tarifas a tasa BCV y rastreo en tiempo real.
         </p>
+      </div>
+    </div>
 
-        <div class="pt-2 grid grid-cols-2 sm:flex sm:flex-wrap gap-2.5 sm:gap-3">
-          <a href="{% url 'logistics:public_tracking_search' %}" class="inline-flex items-center justify-center gap-1.5 text-white text-xs sm:text-sm font-bold px-4 sm:px-6 py-3 rounded-xl shadow transition hover:opacity-95" style="background: var(--color-primary);">
-            <span>Rastrear Envío</span>
-            <span>→</span>
-          </a>
-          <a href="{% url 'logistics:public_price_calculator' %}" class="inline-flex items-center justify-center gap-1.5 bg-white/10 hover:bg-white/20 text-white text-xs sm:text-sm font-semibold px-4 sm:px-6 py-3 rounded-xl border border-white/25 transition">
-            <span>Cotizar Tarifa</span>
-          </a>
-        </div>
+    <!-- Vista móvil de la flota (nítida y sin texto encima) -->
+    <div class="lg:hidden relative w-full px-4 pb-8">
+      <div class="overflow-hidden rounded-2xl border border-white/10 shadow-xl">
+        <img
+          src="{% static 'img/hub-flota.webp' %}?v={{ static_build_version }}"
+          alt="Centro de distribución y flota UrbiKargo"
+          class="w-full h-52 sm:h-64 object-cover"
+          style="object-position: 78% 68%;"
+        />
       </div>
     </div>
   </section>
