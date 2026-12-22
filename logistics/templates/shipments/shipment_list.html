@@ -989,17 +989,26 @@
   }
 </script>
 
-<!-- Modal Unificado: Cobro COD + Entrega en Oficina -->
+<!-- Modal Unificado: Cobro COD + Entrega en Oficina (con Autorización de Tercero) -->
 <div id="quick-deliver-modal" class="hidden fixed inset-0 items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4" style="z-index: 9999;" onclick="if(event.target===this) closeQuickDeliverModal()">
-  <form id="qd-form" class="bg-white rounded-3xl w-full shadow-2xl border overflow-hidden mx-auto" style="max-width: 30rem; border-color:#E2E0D8;">
-    <div class="px-5 py-4 border-b flex items-center gap-2.5" style="background:#FAF9F6; border-color:#EAE8E0;">
-      <span class="material-symbols-outlined text-xl" style="color:var(--color-success, #059669);">how_to_reg</span>
-      <div>
-        <h3 class="font-display font-bold text-base" style="color:var(--color-secondary);">Entregar Paquete <span id="qd-code" class="font-mono" style="color:var(--color-primary);"></span></h3>
-        <p id="qd-subtitle" class="text-[11px] text-slate-500">Confirmación de retiro en oficina</p>
+  <form id="qd-form" enctype="multipart/form-data" class="bg-white rounded-3xl w-full shadow-2xl border overflow-hidden mx-auto max-h-[92vh] flex flex-col" style="max-width: 32rem; border-color:#E2E0D8;">
+    <div class="px-5 py-4 flex items-center gap-3 shrink-0" style="background:var(--color-secondary);">
+      <div class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0" style="background:rgba(255,77,0,0.16); color:var(--color-primary);">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 10V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l2-1.14"/>
+          <path d="m7.5 4.27 9 5.15"/>
+          <polyline points="3.29 7 12 12 20.71 7"/>
+          <line x1="12" y1="22" x2="12" y2="12"/>
+          <path d="m16 18 2 2 4-4"/>
+        </svg>
+      </div>
+      <div class="min-w-0">
+        <h3 class="font-display font-bold text-base text-white leading-tight">Entregar Paquete <span id="qd-code" class="font-mono" style="color:var(--color-primary);"></span></h3>
+        <p id="qd-subtitle" class="text-[11px] text-slate-400 mt-0.5">Confirmación de retiro en oficina</p>
       </div>
     </div>
-    <div class="p-5 space-y-3.5 text-xs sm:text-sm">
+
+    <div class="p-5 space-y-3.5 text-xs sm:text-sm overflow-y-auto">
       <div id="qd-cod-box" class="hidden p-3.5 rounded-2xl border space-y-3" style="background:#FFF5F0; border-color:rgba(255,77,0,0.35);">
         <div class="flex items-center justify-between">
           <span class="text-[11px] font-extrabold uppercase" style="color:var(--color-primary);">Cobro Pendiente (COD)</span>
@@ -1027,22 +1036,53 @@
         </div>
       </div>
 
+      <!-- Toggle Retiro por Tercero Autorizado -->
+      <label class="flex items-start gap-2.5 p-3 rounded-2xl border cursor-pointer transition" style="background:#FAF9F6; border-color:#E2E0D8;">
+        <input type="checkbox" id="qd-third-party-cb" onchange="toggleQuickDeliverThirdParty()" class="mt-0.5 rounded cursor-pointer accent-[#FF4D00]">
+        <span class="text-xs leading-snug" style="color:var(--color-secondary);">
+          <strong>Retiro por tercero autorizado</strong>
+          <span class="block text-[11px] text-slate-500 mt-0.5">Requiere autorización firmada y fotocopia de la cédula del titular.</span>
+        </span>
+      </label>
+
       <div>
-        <label class="block text-[11px] font-mono font-bold uppercase text-slate-500 mb-1">Quien Retira (Nombre Completo) *</label>
-        <input id="qd-rec-name" type="text" required class="w-full rounded-xl border px-3 py-2 bg-[#FAF9F6]" style="border-color:#D8D5CB;">
+        <label id="qd-rec-name-label" class="block text-[11px] font-mono font-bold uppercase text-slate-500 mb-1">Quien Retira (Titular) *</label>
+        <input id="qd-rec-name" type="text" required readonly class="w-full rounded-xl border px-3 py-2 bg-slate-100 text-slate-600 cursor-not-allowed" style="border-color:#D8D5CB;">
       </div>
-      <div>
-        <label class="block text-[11px] font-mono font-bold uppercase text-slate-500 mb-1">Cédula / RIF de Quien Retira</label>
-        <input id="qd-rec-doc" type="text" class="w-full rounded-xl border px-3 py-2 bg-[#FAF9F6] font-mono" style="border-color:#D8D5CB;">
+
+      <div id="qd-titular-doc-wrap">
+        <label class="block text-[11px] font-mono font-bold uppercase text-slate-500 mb-1">Cédula / RIF del Titular</label>
+        <input id="qd-rec-doc" type="text" readonly class="w-full rounded-xl border px-3 py-2 bg-slate-100 text-slate-600 font-mono cursor-not-allowed" style="border-color:#D8D5CB;">
       </div>
+
+      <!-- Campos exclusivos para Tercero Autorizado -->
+      <div id="qd-third-party-fields" class="hidden p-3.5 rounded-2xl border space-y-3" style="background:#FFF5F0; border-color:rgba(255,77,0,0.35);">
+        <div>
+          <label class="block text-[11px] font-mono font-bold uppercase mb-1" style="color:var(--color-secondary);">Cédula del Tercero Autorizado *</label>
+          <div class="flex gap-2">
+            <select id="qd-auth-prefix" class="w-20 rounded-xl border px-2.5 py-2 bg-white font-mono font-bold text-xs" style="border-color:#D8D5CB;">
+              <option value="V">V-</option>
+              <option value="E">E-</option>
+            </select>
+            <input id="qd-auth-doc" type="text" inputmode="numeric" minlength="6" maxlength="9" pattern="[0-9]{6,9}" oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,9)" placeholder="Ej: 18456789" class="flex-1 rounded-xl border px-3 py-2 bg-white font-mono text-xs" style="border-color:#D8D5CB;">
+          </div>
+        </div>
+        <div>
+          <label class="block text-[11px] font-mono font-bold uppercase mb-1" style="color:var(--color-secondary);">Foto de Autorización + Fotocopia C.I. *</label>
+          <input id="qd-auth-photo" type="file" accept="image/*" capture="environment" class="w-full text-xs text-slate-600 file:mr-2.5 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:text-white file:cursor-pointer file:bg-[#141517] hover:file:opacity-90">
+        </div>
+      </div>
+
       <div>
         <label class="block text-[11px] font-mono font-bold uppercase text-slate-500 mb-1">Nota de Entrega (Opcional)</label>
-        <input id="qd-notes" type="text" placeholder="Ej: Retirado conforme por titular" class="w-full rounded-xl border px-3 py-2 bg-[#FAF9F6]" style="border-color:#D8D5CB;">
+        <input id="qd-notes" type="text" placeholder="Ej: Retirado conforme en taquilla" class="w-full rounded-xl border px-3 py-2 bg-[#FAF9F6]" style="border-color:#D8D5CB;">
       </div>
-      <div id="qd-error" class="hidden text-xs font-bold text-rose-600"></div>
+
+      <div id="qd-error" class="hidden text-xs font-bold text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2"></div>
+
       <div class="pt-2 flex items-center justify-end gap-2">
-        <button type="button" onclick="closeQuickDeliverModal()" class="px-4 py-2 rounded-xl border font-bold text-xs bg-white hover:bg-slate-50 cursor-pointer" style="border-color:#D8D5CB; color:var(--color-secondary);">Cancelar</button>
-        <button type="submit" id="qd-submit-btn" class="px-5 py-2 rounded-xl text-white font-bold text-xs shadow-xs hover:opacity-95 cursor-pointer" style="background:var(--color-success, #059669);">Confirmar Entrega</button>
+        <button type="button" onclick="closeQuickDeliverModal()" class="px-4 py-2.5 rounded-xl border font-bold text-xs bg-white hover:bg-slate-50 cursor-pointer" style="border-color:#D8D5CB; color:var(--color-secondary);">Cancelar</button>
+        <button type="submit" id="qd-submit-btn" class="px-5 py-2.5 rounded-xl text-white font-bold text-xs shadow-xs hover:opacity-95 cursor-pointer" style="background:var(--color-primary);">Confirmar Entrega</button>
       </div>
     </div>
   </form>
@@ -1050,16 +1090,63 @@
 <script>
   let qdActiveId = null;
   let qdHasCod = false;
+  let qdTitularName = '';
+  let qdTitularDoc = '';
+
   function notifyPickupWhatsApp(code, name, phone, branchName) {
     const digits = (phone || '').replace(/\D/g, '');
     const waPhone = (digits.startsWith('0') && digits.length === 11) ? `58${digits.slice(1)}` : digits;
     const msg = `Hola ${name || ''}, tu paquete UrbiKargo (${code}) ya está disponible para retiro en ${branchName || 'nuestra oficina'}.`;
     window.open(`https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
   }
+
+  function toggleQuickDeliverThirdParty() {
+    const cb = document.getElementById('qd-third-party-cb');
+    const isThird = Boolean(cb && cb.checked);
+    const nameInp = document.getElementById('qd-rec-name');
+    const nameLbl = document.getElementById('qd-rec-name-label');
+    const titularDocWrap = document.getElementById('qd-titular-doc-wrap');
+    const thirdBox = document.getElementById('qd-third-party-fields');
+    const authDoc = document.getElementById('qd-auth-doc');
+    const authPhoto = document.getElementById('qd-auth-photo');
+
+    if (isThird) {
+      thirdBox.classList.remove('hidden');
+      titularDocWrap.classList.add('hidden');
+      nameLbl.textContent = 'Nombre del Tercero Autorizado *';
+      nameInp.readOnly = false;
+      nameInp.value = '';
+      nameInp.placeholder = 'Nombre completo de quien retira';
+      nameInp.classList.remove('bg-slate-100', 'text-slate-600', 'cursor-not-allowed');
+      nameInp.classList.add('bg-[#FAF9F6]', 'text-slate-900');
+      authDoc.required = true;
+      authPhoto.required = true;
+    } else {
+      thirdBox.classList.add('hidden');
+      titularDocWrap.classList.remove('hidden');
+      nameLbl.textContent = 'Quien Retira (Titular) *';
+      nameInp.readOnly = Boolean(qdTitularName);
+      nameInp.value = qdTitularName;
+      nameInp.placeholder = '';
+      if (qdTitularName) {
+        nameInp.classList.add('bg-slate-100', 'text-slate-600', 'cursor-not-allowed');
+        nameInp.classList.remove('bg-[#FAF9F6]', 'text-slate-900');
+      } else {
+        nameInp.classList.remove('bg-slate-100', 'text-slate-600', 'cursor-not-allowed');
+        nameInp.classList.add('bg-[#FAF9F6]', 'text-slate-900');
+      }
+      authDoc.required = false;
+      authPhoto.required = false;
+      authDoc.value = '';
+      authPhoto.value = '';
+    }
+  }
+
   function closeQuickDeliverModal() {
     const m = document.getElementById('quick-deliver-modal');
     if (m) { m.classList.add('hidden'); m.classList.remove('flex'); }
   }
+
   async function openQuickDeliverModal(shipmentId) {
     qdActiveId = shipmentId;
     const m = document.getElementById('quick-deliver-modal');
@@ -1070,10 +1157,22 @@
       const data = await res.json();
       if (!data.success) return;
       const s = data.shipment;
+      qdTitularName = s.recipient_name || '';
+      qdTitularDoc = s.recipient_document || '';
+
       document.getElementById('qd-code').textContent = s.tracking_code;
-      document.getElementById('qd-rec-name').value = s.recipient_name || '';
-      document.getElementById('qd-rec-doc').value = s.recipient_document || '';
+      const docInp = document.getElementById('qd-rec-doc');
+      docInp.value = qdTitularDoc;
+      docInp.readOnly = Boolean(qdTitularDoc);
+      docInp.classList.toggle('bg-slate-100', Boolean(qdTitularDoc));
+      docInp.classList.toggle('cursor-not-allowed', Boolean(qdTitularDoc));
+      docInp.classList.toggle('bg-[#FAF9F6]', !qdTitularDoc);
+
       document.getElementById('qd-notes').value = '';
+      const cb = document.getElementById('qd-third-party-cb');
+      if (cb) cb.checked = false;
+      toggleQuickDeliverThirdParty();
+
       const inv = s.invoice;
       qdHasCod = Boolean(inv && inv.remaining_bs > 0);
       const codBox = document.getElementById('qd-cod-box');
@@ -1082,16 +1181,16 @@
         document.getElementById('qd-cod-amount').textContent = UrbanUI.formatBs(inv.remaining_bs);
         codBox.classList.remove('hidden');
         submitBtn.textContent = 'Cobrar y Entregar';
-        submitBtn.style.background = 'var(--color-primary)';
       } else {
         codBox.classList.add('hidden');
         submitBtn.textContent = 'Confirmar Entrega';
-        submitBtn.style.background = 'var(--color-success, #059669)';
       }
+      submitBtn.style.background = 'var(--color-primary)';
       m.classList.remove('hidden');
       m.classList.add('flex');
     } catch (_) {}
   }
+
   document.getElementById('qd-form')?.addEventListener('submit', async (ev) => {
     ev.preventDefault();
     if (!qdActiveId) return;
@@ -1101,9 +1200,17 @@
     btn.disabled = true;
     try {
       const fd = new FormData();
+      const isThird = Boolean(document.getElementById('qd-third-party-cb')?.checked);
+      fd.append('third_party_pickup', isThird ? '1' : '0');
       fd.append('received_by_name', document.getElementById('qd-rec-name').value.trim());
       fd.append('received_by_document', document.getElementById('qd-rec-doc').value.trim());
       fd.append('delivery_notes', document.getElementById('qd-notes').value.trim());
+      if (isThird) {
+        fd.append('authorized_person_doc_prefix', document.getElementById('qd-auth-prefix').value);
+        fd.append('authorized_person_doc_number', document.getElementById('qd-auth-doc').value.trim());
+        const photoFile = document.getElementById('qd-auth-photo').files?.[0];
+        if (photoFile) fd.append('authorization_photo', photoFile);
+      }
       if (qdHasCod) {
         fd.append('payment_method', document.getElementById('qd-pm').value);
         fd.append('bank_name', document.getElementById('qd-bank').value.trim());

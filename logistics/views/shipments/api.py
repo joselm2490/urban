@@ -318,10 +318,29 @@ def api_deliver_shipment_counter(request, pk):
     if shipment.status not in ('at_destination_branch', 'out_for_delivery'):
         return JsonResponse({'success': False, 'error': f'El envío {shipment.tracking_code} no está disponible para retiro (estado: {shipment.get_status_display()}).'}, status=400)
 
-    received_by = (request.POST.get('received_by_name') or shipment.recipient_name or '').strip()
-    received_doc = (request.POST.get('received_by_document') or shipment.recipient_document or '').strip()
+    third_party_pickup = request.POST.get('third_party_pickup') == '1'
+    received_by = (request.POST.get('received_by_name') or ('' if third_party_pickup else (shipment.recipient_name or ''))).strip()
+    received_doc = (request.POST.get('received_by_document') or ('' if third_party_pickup else (shipment.recipient_document or ''))).strip()
     notes = (request.POST.get('delivery_notes') or '').strip()
-    if not received_by:
+
+    auth_doc = ''
+    auth_photo = None
+    if third_party_pickup:
+        if not received_by:
+            return JsonResponse({'success': False, 'error': 'Debes ingresar el nombre completo del tercero autorizado que retira.'}, status=400)
+        doc_prefix = (request.POST.get('authorized_person_doc_prefix') or 'V').strip().upper()
+        doc_digits = ''.join(ch for ch in (request.POST.get('authorized_person_doc_number') or '') if ch.isdigit())
+        if doc_prefix not in ('V', 'E') or not (6 <= len(doc_digits) <= 9):
+            return JsonResponse({'success': False, 'error': 'La cédula del tercero autorizado debe ser V o E con entre 6 y 9 dígitos numéricos.'}, status=400)
+        auth_doc = f"{doc_prefix}-{doc_digits}"
+        auth_photo = request.FILES.get('authorization_photo')
+        if not auth_photo:
+            return JsonResponse({
+                'success': False,
+                'error': 'Para retiro por tercero autorizado es obligatorio adjuntar la foto de la autorización junto con la fotocopia de la cédula del titular.',
+            }, status=400)
+        received_doc = auth_doc
+    elif not received_by:
         return JsonResponse({'success': False, 'error': 'Debes indicar el nombre de quien retira el paquete.'}, status=400)
 
     active_inv = shipment.invoices.exclude(state='cancel').order_by('-id').first()
@@ -348,12 +367,26 @@ def api_deliver_shipment_counter(request, pk):
                 )
 
             now = timezone.now()
+            dest_b = shipment.destination_branch or shipment.current_branch
+            branch_label = dest_b.name if dest_b else 'oficina'
             shipment.status = 'delivered'
             shipment.delivered_at = now
-            shipment.received_by_name = f"{received_by} ({received_doc})" if received_doc else received_by
+            shipment.third_party_pickup = third_party_pickup
+            if third_party_pickup:
+                shipment.authorized_person_document = auth_doc
+                shipment.authorization_photo = auth_photo
+                shipment.received_by_name = f"{received_by} (Tercero autorizado C.I. {auth_doc})"
+                ev_title = f"Entregado en {branch_label} (Tercero Autorizado)"
+                ev_desc = (
+                    f"Retirado por tercero autorizado {received_by} (C.I.: {auth_doc}) "
+                    f"con autorización y fotocopia de C.I. del titular {shipment.recipient_name}. {notes}"
+                ).strip()
+            else:
+                shipment.received_by_name = f"{received_by} ({received_doc})" if received_doc else received_by
+                ev_title = f"Entregado en {branch_label} al titular"
+                ev_desc = f"Retirado por titular {received_by} ({received_doc or 'S/D'}). {notes}".strip()
             shipment.delivery_notes = notes
             shipment.write_by = request.user
-            ev_title = f"Entregado en oficina a {received_by}"
             shipment.history_log = append_history_log(shipment.history_log, ev_title, request.user)
             shipment.save()
 
@@ -362,13 +395,12 @@ def api_deliver_shipment_counter(request, pk):
                 last_inspected_by=request.user,
                 last_inspected_at=now,
             )
-            dest_b = shipment.destination_branch or shipment.current_branch
             ShipmentEvent.all_objects.create(
                 tenant=shipment.tenant,
                 shipment=shipment,
                 status='delivered',
                 title=ev_title,
-                description=f"Retirado por {received_by} ({received_doc or 'S/D'}). {notes}".strip(),
+                description=ev_desc,
                 location=dest_b.location if dest_b else shipment.destination_location,
                 location_label=f"{dest_b.name} ({dest_b.city})" if dest_b else 'Oficina Destino',
                 create_by=request.user,
