@@ -69,60 +69,147 @@
 
       <!-- Right Column: Network Telemetry Visual -->
       <div class="lg:col-span-6 hidden lg:block">
-        <div class="relative rounded-2xl border border-white/10 p-7 shadow-2xl" style="background: #1F2125;">
-          <div class="flex items-center justify-between mb-5">
-            <span class="font-mono text-[11px] font-semibold uppercase tracking-widest text-slate-400">Rutas Activas • Centro / Occidente / Llanos</span>
-            <span class="text-[11px] font-bold px-2.5 py-1 rounded-full" style="background: rgba(5, 150, 105, 0.18); color: #34D399;">● OPERATIVO</span>
+        <style>
+          @keyframes ukDashFlow {
+            from { stroke-dashoffset: 24; }
+            to { stroke-dashoffset: 0; }
+          }
+          @keyframes ukPulseRing {
+            0% { r: 8; opacity: 0.55; }
+            100% { r: 22; opacity: 0; }
+          }
+          .uk-route-flow {
+            stroke-dasharray: 6 6;
+            animation: ukDashFlow 1.8s linear infinite;
+          }
+          .uk-pulse-ring {
+            animation: ukPulseRing 2.4s cubic-bezier(0.2, 0.8, 0.2, 1) infinite;
+          }
+        </style>
+        <div class="relative rounded-2xl border border-white/10 p-6 shadow-2xl overflow-hidden" style="background: #1B1D21;">
+          <!-- Header -->
+          <div class="flex items-center justify-between mb-4">
+            <div class="flex items-center gap-2">
+              <span class="material-symbols-outlined text-base" style="color: var(--color-primary);">hub</span>
+              <span class="font-mono text-[11px] font-bold uppercase tracking-widest text-slate-300">Red Nacional • Centro / Occidente / Llanos</span>
+            </div>
+            <span class="inline-flex items-center gap-1.5 text-[11px] font-mono font-bold px-2.5 py-1 rounded-full border" style="background: rgba(5, 150, 105, 0.14); border-color: rgba(5, 150, 105, 0.35); color: #34D399;">
+              <span class="w-1.5 h-1.5 rounded-full animate-pulse" style="background: #34D399;"></span>
+              OPERATIVO
+            </span>
           </div>
 
-          <!-- Stylized Route SVG Graphic -->
-          <svg viewBox="0 0 500 265" class="w-full h-auto">
-            <!-- Connection Lines -->
-            <path d="M 70 140 Q 170 65 250 105 T 430 135" fill="none" stroke="var(--color-primary)" stroke-width="2.5" stroke-dasharray="6 4" opacity="0.9"/>
-            <path d="M 250 105 Q 230 185 170 215" fill="none" stroke="var(--color-primary)" stroke-width="2" opacity="0.55"/>
-            <path d="M 250 105 Q 315 65 365 88" fill="none" stroke="var(--color-success)" stroke-width="2.2" opacity="0.8"/>
-            <!-- Nodes -->
-            <g>
-              <circle cx="70" cy="140" r="6" fill="var(--color-primary)"/>
-              <text x="40" y="166" fill="#F6F5F0" font-size="11" font-weight="600">Barquisimeto</text>
-            </g>
-            <g>
-              <circle cx="170" cy="215" r="5" fill="#F6F5F0"/>
-              <text x="132" y="238" fill="#A3A3A3" font-size="10">San Fernando</text>
-            </g>
-            <g>
-              <circle cx="205" cy="158" r="5" fill="var(--color-primary)"/>
-              <text x="165" y="177" fill="#D4D4D4" font-size="10">Calabozo</text>
-            </g>
-            <g>
-              <circle cx="250" cy="105" r="8" fill="var(--color-primary)"/>
-              <circle cx="250" cy="105" r="15" fill="var(--color-primary)" opacity="0.25"/>
-              <text x="228" y="135" fill="#FFFFFF" font-size="12" font-weight="700">Maracay</text>
-            </g>
-            <g>
-              <circle cx="365" cy="88" r="7" fill="var(--color-success)"/>
-              <circle cx="365" cy="88" r="14" fill="var(--color-success)" opacity="0.22"/>
-              <text x="345" y="72" fill="#F6F5F0" font-size="11" font-weight="700">Caracas</text>
-            </g>
-            <g>
-              <circle cx="430" cy="135" r="6" fill="var(--color-primary)"/>
-              <text x="398" y="160" fill="#F6F5F0" font-size="11" font-weight="600">La Guaira</text>
-            </g>
-          </svg>
+          <!-- Inner Map Canvas -->
+          <div class="relative rounded-xl border border-white/10 overflow-hidden" style="background: radial-gradient(circle at 60% 35%, rgba(255,77,0,0.08), transparent 55%), #141517;">
+            <svg viewBox="0 0 520 270" class="w-full h-auto block">
+              <defs>
+                <pattern id="uk-grid" width="26" height="26" patternUnits="userSpaceOnUse">
+                  <path d="M 26 0 L 0 0 0 26" fill="none" stroke="#FFFFFF" stroke-opacity="0.04" stroke-width="1"/>
+                </pattern>
+                <linearGradient id="uk-trunk" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#FF4D00"/>
+                  <stop offset="65%" stop-color="#FF4D00"/>
+                  <stop offset="100%" stop-color="#059669"/>
+                </linearGradient>
+              </defs>
+
+              <!-- Subtle Telemetry Grid -->
+              <rect width="520" height="270" fill="url(#uk-grid)"/>
+
+              <!-- Base Corridor Glows -->
+              <path d="M 85 112 L 265 98 L 415 84 L 400 44" fill="none" stroke="#FF4D00" stroke-width="5" stroke-opacity="0.12" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M 265 98 L 282 146 L 274 192 L 262 234" fill="none" stroke="#FF4D00" stroke-width="4" stroke-opacity="0.10" stroke-linecap="round" stroke-linejoin="round"/>
+
+              <!-- Active Animated Routes (Exact Hub-and-Spoke Topology) -->
+              <!-- Trunk: Barquisimeto -> Maracay -> Caracas -->
+              <path d="M 85 112 Q 175 88 265 98" fill="none" stroke="var(--color-primary)" stroke-width="2.4" class="uk-route-flow"/>
+              <path d="M 265 98 Q 340 78 415 84" fill="none" stroke="url(#uk-trunk)" stroke-width="2.6" class="uk-route-flow"/>
+              <!-- Coast Spoke: Caracas -> La Guaira -->
+              <path d="M 415 84 L 400 44" fill="none" stroke="var(--color-success)" stroke-width="2" stroke-dasharray="4 4" opacity="0.85"/>
+              <!-- Aragua Coast Spoke: Maracay -> Ocumare -->
+              <path d="M 265 98 L 222 52" fill="none" stroke="var(--color-primary)" stroke-width="1.8" stroke-dasharray="4 4" opacity="0.75"/>
+              <!-- Llanos Corridor: Maracay -> Villa de Cura -> Calabozo -> San Fernando -->
+              <path d="M 265 98 L 282 146 L 274 192 L 262 234" fill="none" stroke="var(--color-primary)" stroke-width="2" class="uk-route-flow" opacity="0.85"/>
+
+              <!-- Node: Barquisimeto (West) -->
+              <g>
+                <circle cx="85" cy="112" r="5.5" fill="var(--color-primary)" stroke="#141517" stroke-width="2"/>
+                <text x="85" y="133" text-anchor="middle" fill="#E2E0D8" font-size="11" font-weight="600">Barquisimeto</text>
+                <text x="85" y="145" text-anchor="middle" fill="#737373" font-size="9" font-family="monospace">URB-BQTO</text>
+              </g>
+
+              <!-- Node: Ocumare de la Costa -->
+              <g>
+                <circle cx="222" cy="52" r="4.5" fill="#F6F5F0" stroke="var(--color-primary)" stroke-width="2"/>
+                <text x="210" y="38" text-anchor="end" fill="#A3A3A3" font-size="10" font-weight="500">Ocumare</text>
+              </g>
+
+              <!-- Node: Maracay (Central Hub / Acopio) -->
+              <g>
+                <circle cx="265" cy="98" r="14" fill="var(--color-primary)" opacity="0.18"/>
+                <circle cx="265" cy="98" r="8" fill="none" stroke="var(--color-primary)" stroke-width="1.5" class="uk-pulse-ring"/>
+                <circle cx="265" cy="98" r="7" fill="var(--color-primary)" stroke="#FFFFFF" stroke-width="2"/>
+                <rect x="192" y="109" width="64" height="19" rx="5" fill="#141517" fill-opacity="0.88" stroke="rgba(255,77,0,0.45)" stroke-width="1"/>
+                <text x="224" y="122" text-anchor="middle" fill="#FFFFFF" font-size="10.5" font-weight="700">Maracay</text>
+              </g>
+
+              <!-- Node: Villa de Cura (on Llanos corridor) -->
+              <g>
+                <circle cx="282" cy="146" r="4.5" fill="#F6F5F0" stroke="var(--color-primary)" stroke-width="2"/>
+                <text x="295" y="150" text-anchor="start" fill="#A3A3A3" font-size="10" font-weight="500">Villa de Cura</text>
+              </g>
+
+              <!-- Node: Calabozo (on Llanos corridor) -->
+              <g>
+                <circle cx="274" cy="192" r="4.5" fill="#F6F5F0" stroke="var(--color-primary)" stroke-width="2"/>
+                <text x="287" y="196" text-anchor="start" fill="#D4D4D4" font-size="10.5" font-weight="600">Calabozo</text>
+              </g>
+
+              <!-- Node: San Fernando de Apure (South terminus) -->
+              <g>
+                <circle cx="262" cy="234" r="5" fill="var(--color-primary)" stroke="#141517" stroke-width="2"/>
+                <text x="275" y="238" text-anchor="start" fill="#E2E0D8" font-size="10.5" font-weight="600">San Fernando</text>
+                <text x="275" y="250" text-anchor="start" fill="#737373" font-size="8.5" font-family="monospace">URB-APU</text>
+              </g>
+
+              <!-- Node: La Guaira (North of Caracas) -->
+              <g>
+                <circle cx="400" cy="44" r="4.5" fill="#F6F5F0" stroke="var(--color-success)" stroke-width="2"/>
+                <text x="412" y="48" text-anchor="start" fill="#D4D4D4" font-size="10.5" font-weight="600">La Guaira</text>
+              </g>
+
+              <!-- Node: Caracas (Principal) -->
+              <g>
+                <circle cx="415" cy="84" r="14" fill="var(--color-success)" opacity="0.22"/>
+                <circle cx="415" cy="84" r="8" fill="none" stroke="var(--color-success)" stroke-width="1.5" class="uk-pulse-ring"/>
+                <circle cx="415" cy="84" r="7" fill="var(--color-success)" stroke="#FFFFFF" stroke-width="2"/>
+                <rect x="428" y="74" width="66" height="20" rx="5" fill="#141517" fill-opacity="0.88" stroke="rgba(5,150,105,0.5)" stroke-width="1"/>
+                <text x="461" y="88" text-anchor="middle" fill="#FFFFFF" font-size="10.5" font-weight="700">Caracas</text>
+              </g>
+
+              <!-- Legend Footer inside SVG -->
+              <g transform="translate(16, 248)">
+                <circle cx="5" cy="0" r="4" fill="var(--color-success)"/>
+                <text x="14" y="3.5" fill="#A3A3A3" font-size="9.5">Principal</text>
+                <circle cx="72" cy="0" r="4" fill="var(--color-primary)"/>
+                <text x="81" y="3.5" fill="#A3A3A3" font-size="9.5">Acopio / Sucursal</text>
+              </g>
+            </svg>
+          </div>
 
           <!-- Mini Stats -->
-          <div class="grid grid-cols-3 gap-4 pt-5 border-t border-white/10 mt-3">
-            <div>
-              <p class="font-display text-2xl font-extrabold text-white">{{ total_branches }}</p>
-              <p class="text-xs text-slate-400">Oficinas Activas</p>
+          <div class="grid grid-cols-3 gap-3 pt-4 mt-4">
+            <div class="rounded-xl border border-white/10 px-4 py-3" style="background: #141517;">
+              <p class="font-display text-2xl font-extrabold text-white leading-none">{{ total_branches }}</p>
+              <p class="text-[11px] text-slate-400 mt-1">Oficinas Activas</p>
             </div>
-            <div>
-              <p class="font-display text-2xl font-extrabold text-white">{{ states_count }}</p>
-              <p class="text-xs text-slate-400">Estados Cubiertos</p>
+            <div class="rounded-xl border border-white/10 px-4 py-3" style="background: #141517;">
+              <p class="font-display text-2xl font-extrabold text-white leading-none">{{ states_count }}</p>
+              <p class="text-[11px] text-slate-400 mt-1">Estados Cubiertos</p>
             </div>
-            <div>
-              <p class="font-display text-2xl font-extrabold" style="color: #34D399;">SPE</p>
-              <p class="text-xs text-slate-400">Seguro de Carga</p>
+            <div class="rounded-xl border border-white/10 px-4 py-3" style="background: #141517;">
+              <p class="font-display text-2xl font-extrabold leading-none" style="color: #34D399;">SPE</p>
+              <p class="text-[11px] text-slate-400 mt-1">Seguro de Carga</p>
             </div>
           </div>
         </div>
