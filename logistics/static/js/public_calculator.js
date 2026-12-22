@@ -75,6 +75,12 @@
 
       el.addEventListener('click', (ev) => {
         ev.stopPropagation();
+        if (!originBranchSel.value) {
+          originBranchSel.value = String(b.id);
+          UrbanMap.showMapToast(map.getContainer(), `Origen: ${b.city} — ${b.name}`);
+          syncSelection({ fitBounds: false });
+          return;
+        }
         if (String(b.id) === String(originBranchSel.value)) {
           UrbanMap.showMapToast(map.getContainer(), 'Elige una oficina de destino distinta al origen');
           return;
@@ -99,47 +105,46 @@
     const destBranch = getBranchById(destBranchSel.value);
     const originPill = document.getElementById('pub-origin-pill');
     const destPill = document.getElementById('pub-dest-pill');
-    if (originPill && originBranch) originPill.textContent = `Origen: ${originBranch.city}`;
-    if (destPill && destBranch) destPill.textContent = `Destino: ${destBranch.city}`;
-    if (destAddressDisplay && destBranch) {
-      destAddressDisplay.textContent = formatBranchAddress(destBranch);
+    if (originPill) originPill.textContent = originBranch ? `Origen: ${originBranch.city}` : 'Origen';
+    if (destPill) destPill.textContent = destBranch ? `Destino: ${destBranch.city}` : 'Destino';
+    if (destAddressDisplay) {
+      destAddressDisplay.textContent = destBranch ? formatBranchAddress(destBranch) : '—';
     }
     renderOfficeMarkers();
-    calculateQuote({ fitBounds: opts.fitBounds !== false });
+    if (opts.autoQuote !== false && originBranch && destBranch) {
+      calculateQuote({ fitBounds: opts.fitBounds !== false, explicit: false });
+    }
   }
 
   function populateBranches() {
     const tid = parseInt(tenantSel.value, 10);
     currentTenantBranches = allBranches.filter((b) => b.tenant_id === tid);
-    originBranchSel.innerHTML = currentTenantBranches
+    const branchOptions = currentTenantBranches
       .map((b) => `<option value="${b.id}">${b.city} — ${b.name}</option>`)
       .join('');
-    destBranchSel.innerHTML = currentTenantBranches
-      .map((b) => `<option value="${b.id}">${b.city} — ${b.name}</option>`)
-      .join('');
+    originBranchSel.innerHTML = `<option value="">Seleccione oficina de origen...</option>${branchOptions}`;
+    destBranchSel.innerHTML = `<option value="">Seleccione oficina de destino...</option>${branchOptions}`;
 
     if (cfg.preselectedOriginBranch && currentTenantBranches.some((b) => String(b.id) === String(cfg.preselectedOriginBranch))) {
       originBranchSel.value = cfg.preselectedOriginBranch;
     }
-    if (currentTenantBranches.length >= 2) {
-      const otherIdx = currentTenantBranches.findIndex((b) => String(b.id) !== String(originBranchSel.value));
-      if (otherIdx >= 0) destBranchSel.selectedIndex = otherIdx;
-    }
-    syncSelection({ fitBounds: true });
+    syncSelection({ fitBounds: false, autoQuote: false });
   }
 
   // Weight-only preview (strictly real kg)
   function updateLocalWeightPreview() {
-    const realW = Math.max(0.01, parseFloat(weightEl.value || '0.01'));
     const chargeEl = document.getElementById('res-charge-weight');
-    if (chargeEl) chargeEl.textContent = `${realW.toFixed(2)} kg`;
+    const rawW = parseFloat(weightEl.value || '');
+    if (chargeEl) {
+      chargeEl.textContent = (!isNaN(rawW) && rawW > 0) ? `${rawW.toFixed(2)} kg` : '—';
+    }
   }
 
   let debounce = null;
   function scheduleQuote(opts = {}) {
     updateLocalWeightPreview();
     clearTimeout(debounce);
-    debounce = setTimeout(() => calculateQuote(opts), 180);
+    debounce = setTimeout(() => calculateQuote({ ...opts, explicit: false }), 180);
   }
 
   async function calculateQuote(opts = {}) {
@@ -150,10 +155,34 @@
 
     const o = getBranchById(originBranchSel.value);
     const d = getBranchById(destBranchSel.value);
-    if (!o || !d) return;
+    if (!o || !d) {
+      if (opts.explicit) {
+        errBox.textContent = 'Selecciona la oficina de origen y la oficina de destino.';
+        errBox.classList.remove('hidden');
+      }
+      return;
+    }
     if (String(o.id) === String(d.id)) {
       errBox.textContent = 'La oficina de origen y la oficina de destino deben ser diferentes.';
       errBox.classList.remove('hidden');
+      return;
+    }
+
+    const weightVal = parseFloat(weightEl.value || '');
+    if (isNaN(weightVal) || weightVal <= 0) {
+      if (opts.explicit) {
+        errBox.textContent = 'Ingresa el peso del envío en kilogramos.';
+        errBox.classList.remove('hidden');
+      }
+      return;
+    }
+
+    const declaredVal = parseFloat(declaredInput.value || '0');
+    if (packageTypeSel.value === 'merchandise' && (isNaN(declaredVal) || declaredVal < 10)) {
+      if (opts.explicit) {
+        errBox.textContent = 'Ingresa el valor declarado de la mercancía (mínimo $10).';
+        errBox.classList.remove('hidden');
+      }
       return;
     }
 
@@ -256,7 +285,7 @@
     el.addEventListener('input', () => scheduleQuote({ fitBounds: false }));
     el.addEventListener('change', () => scheduleQuote({ fitBounds: false }));
   });
-  document.getElementById('btn-calc-quote').addEventListener('click', () => calculateQuote({ fitBounds: true }));
+  document.getElementById('btn-calc-quote').addEventListener('click', () => calculateQuote({ fitBounds: true, explicit: true }));
 
   populateBranches();
 })();
