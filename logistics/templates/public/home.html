@@ -60,65 +60,8 @@
     </div>
   </section>
 
-  <!-- 3. Soluciones Logísticas Nacionales (4 Tarjetas B2B Rectilíneas) -->
-  <section id="servicios" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20">
-    <div class="text-center max-w-2xl mx-auto mb-10 sm:mb-12">
-      <h2 class="font-display text-2xl sm:text-3xl font-extrabold tracking-tight" style="color: var(--color-secondary);">
-        Soluciones Logísticas Nacionales
-      </h2>
-      <p class="text-sm text-slate-500 mt-2">Accesos directos a nuestras plataformas operativas</p>
-    </div>
-
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-      <div class="bg-white rounded-2xl border shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all p-6 flex flex-col justify-between" style="border-color: #E2E0D8;">
-        <div>
-          <h3 class="font-display text-base font-bold" style="color: var(--color-secondary);">Rastreo de Guías</h3>
-          <p class="text-xs text-slate-600 leading-relaxed mt-3">
-            Consulte el estado actual, historial de escaneos y tiempo estimado de entrega de su encomienda.
-          </p>
-        </div>
-        <div class="border-t mt-6 pt-4" style="border-color: #EAE8E0;">
-          <a href="{% url 'logistics:public_tracking_search' %}" class="inline-flex items-center gap-1.5 text-xs font-bold hover:opacity-80 transition" style="color: var(--color-primary);">
-            <span>Ir a Rastreo</span>
-            <span>→</span>
-          </a>
-        </div>
-      </div>
-
-      <div class="bg-white rounded-2xl border shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all p-6 flex flex-col justify-between" style="border-color: #E2E0D8;">
-        <div>
-          <h3 class="font-display text-base font-bold" style="color: var(--color-secondary);">Cotizador de Tarifas</h3>
-          <p class="text-xs text-slate-600 leading-relaxed mt-3">
-            Calcule costos nacionales según peso, destino y modalidad prepagada o COD a tasa oficial BCV.
-          </p>
-        </div>
-        <div class="border-t mt-6 pt-4" style="border-color: #EAE8E0;">
-          <a href="{% url 'logistics:public_price_calculator' %}" class="inline-flex items-center gap-1.5 text-xs font-bold hover:opacity-80 transition" style="color: var(--color-primary);">
-            <span>Ir al Cotizador</span>
-            <span>→</span>
-          </a>
-        </div>
-      </div>
-
-      <div class="bg-white rounded-2xl border shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all p-6 flex flex-col justify-between" style="border-color: #E2E0D8;">
-        <div>
-          <h3 class="font-display text-base font-bold" style="color: var(--color-secondary);">Red de Oficinas</h3>
-          <p class="text-xs text-slate-600 leading-relaxed mt-3">
-            Consulte direcciones, horarios de atención y servicios disponibles en nuestras {{ total_branches }} agencias nacionales.
-          </p>
-        </div>
-        <div class="border-t mt-6 pt-4" style="border-color: #EAE8E0;">
-          <a href="{% url 'logistics:public_office_locator' %}" class="inline-flex items-center gap-1.5 text-xs font-bold hover:opacity-80 transition" style="color: var(--color-primary);">
-            <span>Ver Oficinas</span>
-            <span>→</span>
-          </a>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- 4. Estándar Operativo Certificado (Bloque Editorial 50/50) -->
-  <section id="estandar" class="bg-white border-y py-16 sm:py-20" style="border-color: #E2E0D8;">
+  <!-- 3. Estándar Operativo Certificado (Bloque Editorial 50/50) -->
+  <section id="estandar" class="py-16 sm:py-20">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
       <div class="lg:col-span-6">
         <img
@@ -167,8 +110,9 @@
     </div>
   </section>
 
-  <!-- 5. Presencia Nacional -->
-  <section id="oficinas" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+  <!-- 4. Presencia Nacional -->
+  <section id="oficinas" class="bg-white border-t py-16 sm:py-20" style="border-color: #E2E0D8;">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
     <div class="lg:col-span-5 space-y-6">
       <div>
         <h2 class="font-display text-2xl sm:text-3xl font-extrabold tracking-tight" style="color: var(--color-secondary);">
@@ -204,6 +148,7 @@
         class="w-full h-auto rounded-2xl border shadow-xs bg-white"
         style="border-color: #E2E0D8;"
       />
+    </div>
     </div>
   </section>
 {% endblock %}
