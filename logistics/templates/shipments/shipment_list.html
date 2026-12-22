@@ -198,9 +198,14 @@
             <td class="px-5 py-3.5 text-right whitespace-nowrap">
               <div class="inline-flex items-center gap-1.5">
                 {% if s.status == 'at_destination_branch' %}
-                <button type="button" onclick="openQuickDeliverModal({{ s.pk }})" title="Entregar paquete al cliente" aria-label="Entregar paquete" class="h-9 px-3 rounded-xl inline-flex items-center justify-center gap-1 text-white text-xs font-bold shadow-xs hover:opacity-95 transition cursor-pointer" style="background:var(--color-success, #059669);">
-                  <span class="material-symbols-outlined text-base">check_circle</span>
-                  <span>Entregar</span>
+                <button type="button" onclick="openQuickDeliverModal({{ s.pk }})" title="Entregar paquete al cliente" aria-label="Entregar paquete" class="w-9 h-9 rounded-xl inline-flex items-center justify-center text-white shadow-xs hover:opacity-95 transition cursor-pointer" style="background:var(--color-success, #059669);">
+                  <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21 10V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l2-1.14"/>
+                    <path d="m7.5 4.27 9 5.15"/>
+                    <polyline points="3.29 7 12 12 20.71 7"/>
+                    <line x1="12" y1="22" x2="12" y2="12"/>
+                    <path d="m16 18 2 2 4-4"/>
+                  </svg>
                 </button>
                 <button type="button" onclick="notifyPickupWhatsApp('{{ s.tracking_code|escapejs }}', '{{ s.recipient_name|escapejs }}', '{{ s.recipient_phone|escapejs }}', '{{ s.destination_branch.name|default:''|escapejs }}')" title="Avisar por WhatsApp" aria-label="Avisar por WhatsApp" class="w-9 h-9 rounded-xl inline-flex items-center justify-center border bg-white hover:bg-emerald-50 text-emerald-600 transition cursor-pointer" style="border-color:#D8D5CB;">
                   <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.031 2C6.506 2 2.02 6.486 2.02 12.011c0 1.763.461 3.485 1.337 5.002L2 22l5.115-1.341a9.97 9.97 0 0 0 4.916 1.292h.004c5.524 0 10.011-4.487 10.011-10.011A9.954 9.954 0 0 0 19.11 4.93 9.95 9.95 0 0 0 12.031 2zm5.825 14.122c-.246.692-1.434 1.322-1.99 1.404-.51.076-1.172.108-1.89-.12-.436-.138-.996-.324-1.713-.633-3.014-1.302-4.982-4.337-5.133-4.538-.15-.201-1.224-1.629-1.224-3.107 0-1.479.774-2.206 1.049-2.507.275-.3.6-.376.8-.376.2 0 .4.002.575.011.184.009.432-.07.676.516.25.601.85 2.078.925 2.229.075.15.125.325.025.526-.1.2-.15.325-.3.5-.15.176-.315.392-.45.526-.15.15-.306.313-.131.614.175.3.778 1.284 1.671 2.08 1.148 1.024 2.116 1.342 2.416 1.492.3.15.475.125.65-.075.175-.201.75-.876.95-1.177.2-.3.4-.25.675-.15.275.1 1.75.826 2.05.976.3.15.5.225.575.351.075.125.075.726-.17 1.418z"/></svg>
