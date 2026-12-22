@@ -106,25 +106,20 @@
     <div class="order-2 lg:order-1 lg:col-span-6 p-6 sm:p-10 text-white flex flex-col justify-between gap-6 border-t lg:border-t-0 lg:border-r"
       style="background:var(--color-secondary); border-color:#26282C;">
       <div class="space-y-4">
-        <div class="hidden lg:inline-flex items-center gap-3">
-          <div class="w-11 h-11 rounded-xl flex items-center justify-center border" style="background:#1A1B1E; border-color:#26282C;">
-            <svg viewBox="0 0 40 32" class="w-7 h-6">
-              <path d="M18.5 4H24.8L21.5 18.5L29.5 27H22.8L16 19.2Z" fill="#FFFFFF"/>
-              <path d="M4.5 4H12.2L10 17.5C9.5 20.5 11.2 22 14 20.8L30.8 4H37.8L18.6 24.5C15 28.2 6.8 27.6 5.8 20.4L7.8 9.2L4.5 4Z" fill="var(--color-primary)"/>
-            </svg>
-          </div>
-          <div>
-            <div class="font-display font-bold text-xl tracking-tight text-white leading-none">Urbi<span style="color:var(--color-primary);">Kargo</span></div>
-            <div class="font-mono text-[10px] tracking-widest text-slate-400 uppercase mt-1">Logística Urbana</div>
-          </div>
+        <div
+          class="w-60 sm:w-72 lg:w-80 h-20 sm:h-24 overflow-hidden -ml-4 sm:-ml-5"
+          style="-webkit-mask-image: linear-gradient(to right, transparent 0%, #000 16%, #000 84%, transparent 100%); mask-image: linear-gradient(to right, transparent 0%, #000 16%, #000 84%, transparent 100%);"
+        >
+          <img
+            src="{% static 'img/logo-animado.webp' %}?v={{ static_build_version }}"
+            alt="UrbiKargo Logística Urbana"
+            class="w-full h-full object-cover object-center block"
+          />
         </div>
 
-        <h1 class="font-display text-2xl sm:text-3xl font-bold tracking-tight leading-tight text-white">
-          Tus envíos nacionales, simples y seguros
+        <h1 class="font-display text-2xl sm:text-3xl font-extrabold tracking-tight leading-[1.1] text-white">
+          Conectamos tus envíos en toda Venezuela
         </h1>
-        <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
-          Consulta tus guías, gestiona rutas y realiza seguimiento en vivo a tus encomiendas en toda nuestra red de oficinas.
-        </p>
       </div>
 
       {% if demo_mode and demo_branch_slides %}
