@@ -30,7 +30,13 @@
 
   function formatBranchAddress(b) {
     if (!b) return '';
-    const parts = [b.name, b.address, b.city, b.state].filter(Boolean);
+    const parts = [];
+    [b.name, b.address, b.city, b.state].filter(Boolean).forEach((p) => {
+      const clean = String(p).trim();
+      if (!clean) return;
+      const joined = parts.join(', ').toLowerCase();
+      if (!joined.includes(clean.toLowerCase())) parts.push(clean);
+    });
     return parts.join(', ');
   }
 
@@ -162,14 +168,38 @@
     const destBranch = getBranchById(destBranchSel.value);
     const originPill = document.getElementById('pub-origin-pill');
     const destPill = document.getElementById('pub-dest-pill');
+    const errBox = document.getElementById('res-error-box');
+    const routeBadge = document.getElementById('pub-route-badge');
+    const isSameBranch = Boolean(originBranch && destBranch && String(originBranch.id) === String(destBranch.id));
+
     if (originPill) originPill.textContent = originBranch ? `Origen: ${originBranch.city}` : 'Origen';
     if (destPill) destPill.textContent = destBranch ? `Destino: ${destBranch.city}` : 'Destino';
+
     if (destAddressDisplay) {
-      destAddressDisplay.textContent = destBranch ? formatBranchAddress(destBranch) : '—';
+      if (isSameBranch) {
+        destAddressDisplay.textContent = 'La oficina de origen y la oficina de destino no pueden ser la misma. Selecciona un destino diferente.';
+        destAddressDisplay.classList.add('text-rose-600', 'font-bold');
+      } else {
+        destAddressDisplay.textContent = destBranch ? formatBranchAddress(destBranch) : '—';
+        destAddressDisplay.classList.remove('text-rose-600', 'font-bold');
+      }
     }
+
+    if (errBox) {
+      if (isSameBranch) {
+        errBox.textContent = 'La oficina de origen y la oficina de destino deben ser diferentes.';
+        errBox.classList.remove('hidden');
+      } else {
+        errBox.classList.add('hidden');
+      }
+    }
+
     renderOfficeMarkers();
     previewRouteOnMap(originBranch, destBranch, opts.fitBounds !== false);
-    if (opts.autoQuote !== false && originBranch && destBranch) {
+    if (isSameBranch && routeBadge) {
+      routeBadge.textContent = 'Origen y destino iguales';
+    }
+    if (opts.autoQuote !== false && originBranch && destBranch && !isSameBranch) {
       calculateQuote({ fitBounds: opts.fitBounds !== false, explicit: false });
     }
   }
