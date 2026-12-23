@@ -97,6 +97,63 @@
     });
   }
 
+  let routePreviewSeq = 0;
+
+  function clearRoutePreview() {
+    const src = map.getSource && map.getSource('urban-route-pub-calc-route');
+    if (src) {
+      src.setData({ type: 'FeatureCollection', features: [] });
+    }
+    const routeBadge = document.getElementById('pub-route-badge');
+    if (routeBadge) routeBadge.textContent = 'Seleccione ruta';
+  }
+
+  async function previewRouteOnMap(o, d, fitBounds = true) {
+    const routeBadge = document.getElementById('pub-route-badge');
+    if (!o || !d || String(o.id) === String(d.id) || o.lat == null || o.lng == null || d.lat == null || d.lng == null) {
+      clearRoutePreview();
+      return;
+    }
+
+    const seq = ++routePreviewSeq;
+    const directCoords = [
+      [Number(o.lat), Number(o.lng)],
+      [Number(d.lat), Number(d.lng)],
+    ];
+
+    // Draw immediate orange route preview between selected offices
+    UrbanMap.drawRoute(map, 'pub-calc-route', directCoords, {
+      width: 5,
+      fitBounds,
+      padding: 55,
+    });
+    if (routeBadge) routeBadge.textContent = 'Trazando ruta...';
+
+    try {
+      const url = `https://router.project-osrm.org/route/v1/driving/${Number(o.lng)},${Number(o.lat)};${Number(d.lng)},${Number(d.lat)}?overview=full&geometries=geojson`;
+      const res = await fetch(url);
+      if (seq !== routePreviewSeq) return;
+      if (!res.ok) throw new Error('osrm');
+      const data = await res.json();
+      const geom = data && data.routes && data.routes[0] && data.routes[0].geometry && data.routes[0].geometry.coordinates;
+      if (Array.isArray(geom) && geom.length >= 2) {
+        const roadLatLng = geom.map((pt) => [Number(pt[1]), Number(pt[0])]);
+        UrbanMap.drawRoute(map, 'pub-calc-route', roadLatLng, {
+          width: 5,
+          fitBounds,
+          padding: 55,
+        });
+        if (routeBadge) routeBadge.textContent = 'Ruta por Carretera';
+        return;
+      }
+      if (routeBadge) routeBadge.textContent = 'Ruta Estimada';
+    } catch (_) {
+      if (seq === routePreviewSeq && routeBadge) {
+        routeBadge.textContent = 'Ruta Estimada';
+      }
+    }
+  }
+
   /**
    * Sync selects <-> map office pins <-> Destination address display <-> route & tariff.
    */
@@ -111,6 +168,7 @@
       destAddressDisplay.textContent = destBranch ? formatBranchAddress(destBranch) : '—';
     }
     renderOfficeMarkers();
+    previewRouteOnMap(originBranch, destBranch, opts.fitBounds !== false);
     if (opts.autoQuote !== false && originBranch && destBranch) {
       calculateQuote({ fitBounds: opts.fitBounds !== false, explicit: false });
     }
