@@ -17,14 +17,13 @@ def _hex_to_rgb(hex_color, fallback='#FF4D00'):
         return colors.HexColor(fallback)
 
 
-def generate_shipping_label_pdf(shipment, tracking_url: str, thermal: bool = False) -> bytes:
+def generate_shipping_label_pdf(shipment, tracking_url: str) -> bytes:
     """
-    Generate a print-ready A6 (or 100x150mm 4x6" thermal) shipping label PDF with QR code.
+    Generate a print-ready A6 shipping label PDF with QR code.
     """
     buffer = io.BytesIO()
-    page_size = (100 * mm, 150 * mm) if thermal else A6
-    width, height = page_size
-    c = canvas.Canvas(buffer, pagesize=page_size)
+    width, height = A6
+    c = canvas.Canvas(buffer, pagesize=A6)
     c.setTitle(f"Guía {shipment.tracking_code}")
 
     tenant = shipment.tenant

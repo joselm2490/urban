@@ -803,9 +803,7 @@ def shipment_label_pdf_view(request, pk):
         messages.error(request, 'No tienes permisos para descargar guías donde no participa tu sucursal.')
         return redirect('logistics:shipment_list')
     tracking_url = request.build_absolute_uri(reverse('logistics:public_tracking_detail', args=[shipment.tracking_code]))
-    is_thermal = (request.GET.get('format') or '').strip().lower() == 'thermal'
-    pdf_bytes = generate_shipping_label_pdf(shipment, tracking_url, thermal=is_thermal)
+    pdf_bytes = generate_shipping_label_pdf(shipment, tracking_url)
     response = HttpResponse(pdf_bytes, content_type='application/pdf')
-    suffix = '-termica-4x6' if is_thermal else ''
-    response['Content-Disposition'] = f'inline; filename="guia-{shipment.tracking_code}{suffix}.pdf"'
+    response['Content-Disposition'] = f'inline; filename="guia-{shipment.tracking_code}.pdf"'
     return response

@@ -469,8 +469,6 @@
         : '<div class="text-xs text-slate-400 italic py-2">Sin movimientos en bitácora.</div>';
 
       document.getElementById('sd-btn-label').href = s.label_pdf_url;
-      const sdLabelThermal = document.getElementById('sd-btn-label-thermal');
-      if (sdLabelThermal) sdLabelThermal.href = `${s.label_pdf_url}?format=thermal`;
 
       const editBtn = document.getElementById('sd-btn-edit');
       if (s.can_edit) {
@@ -796,9 +794,6 @@
     <div id="sd-footer-view" class="px-5 py-3.5 border-t flex flex-wrap items-center gap-2 shrink-0" style="background:#FAF9F6; border-color:#EAE8E0;">
       <a id="sd-btn-label" href="#" target="_blank" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-white text-xs font-bold shadow-xs hover:opacity-90 transition" style="background:var(--color-secondary);">
         <span class="material-symbols-outlined text-base">qr_code_2</span>Guía PDF
-      </a>
-      <a id="sd-btn-label-thermal" href="#" target="_blank" title="Etiqueta Térmica 4×6 pulgadas" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border bg-white hover:bg-slate-100 text-xs font-bold transition" style="border-color:#D8D5CB; color:var(--color-secondary);">
-        <span class="material-symbols-outlined text-base">print</span>Etiqueta 4×6"
       </a>
       <a id="sd-btn-invoice" href="#" target="_blank" class="hidden items-center gap-1.5 px-3.5 py-2 rounded-xl text-white text-xs font-bold shadow-xs hover:opacity-95 transition" style="background:var(--color-primary);">
         <span class="material-symbols-outlined text-base">receipt_long</span>Factura PDF
