@@ -25,12 +25,6 @@
         {% endif %}
       </div>
       <div class="flex items-center gap-2">
-        <a href="{% url 'logistics:shipment_list' %}?status=at_destination_branch" title="Ver paquetes listos para retirar en oficina"
-          class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-xs font-bold transition {% if status_filter == 'at_destination_branch' %}text-white{% else %}bg-white hover:bg-[#FAF9F6]{% endif %}"
-          style="{% if status_filter == 'at_destination_branch' %}background:var(--color-primary); border-color:var(--color-primary);{% else %}border-color:#D8D5CB; color:var(--color-secondary);{% endif %}">
-          <span class="material-symbols-outlined text-sm" style="{% if status_filter != 'at_destination_branch' %}color:var(--color-primary);{% endif %}">storefront</span>
-          <span>Por Retirar</span>
-        </a>
         <a href="{% url 'logistics:shipment_export_csv' %}{% if request.GET.urlencode %}?{{ request.GET.urlencode }}{% endif %}" title="Exportar Guías CSV" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-xs font-bold bg-white hover:bg-[#FAF9F6] transition" style="border-color:#D8D5CB; color:var(--color-secondary);">
           <span class="material-symbols-outlined text-sm" style="color:var(--color-primary);">download</span>
           <span class="hidden sm:inline">Exportar CSV</span>
