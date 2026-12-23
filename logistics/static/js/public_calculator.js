@@ -116,18 +116,18 @@
     }
 
     const seq = ++routePreviewSeq;
-    const directCoords = [
-      [Number(o.lat), Number(o.lng)],
-      [Number(d.lat), Number(d.lng)],
-    ];
-
-    // Draw immediate orange route preview between selected offices
-    UrbanMap.drawRoute(map, 'pub-calc-route', directCoords, {
-      width: 5,
-      fitBounds,
-      padding: 55,
-    });
+    clearRoutePreview();
     if (routeBadge) routeBadge.textContent = 'Trazando ruta...';
+    if (fitBounds && UrbanMap.fitLngLatBounds) {
+      UrbanMap.fitLngLatBounds(
+        map,
+        [
+          [Number(o.lng), Number(o.lat)],
+          [Number(d.lng), Number(d.lat)],
+        ],
+        { padding: 55 }
+      );
+    }
 
     try {
       const url = `https://router.project-osrm.org/route/v1/driving/${Number(o.lng)},${Number(o.lat)};${Number(d.lng)},${Number(d.lat)}?overview=full&geometries=geojson`;
@@ -146,10 +146,10 @@
         if (routeBadge) routeBadge.textContent = 'Ruta por Carretera';
         return;
       }
-      if (routeBadge) routeBadge.textContent = 'Ruta Estimada';
+      if (routeBadge) routeBadge.textContent = 'Ruta no disponible';
     } catch (_) {
       if (seq === routePreviewSeq && routeBadge) {
-        routeBadge.textContent = 'Ruta Estimada';
+        routeBadge.textContent = 'Sin conexión';
       }
     }
   }
