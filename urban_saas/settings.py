@@ -12,7 +12,8 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / '.env')
 
 SECRET_KEY = os.environ.get('SECRET_KEY', 'urban-dev-secret-key-change-me')
-DEBUG = os.environ.get('DEBUG', 'True').lower() in ('true', '1', 'yes', 't')
+_default_debug = 'False' if (os.environ.get('VERCEL') or os.environ.get('VERCEL_ENV')) else 'True'
+DEBUG = os.environ.get('DEBUG', _default_debug).lower() in ('true', '1', 'yes', 't')
 
 raw_hosts = os.environ.get('ALLOWED_HOSTS', 'localhost,127.0.0.1,0.0.0.0,.vercel.app')
 ALLOWED_HOSTS = [h.strip() for h in raw_hosts.split(',') if h.strip()]

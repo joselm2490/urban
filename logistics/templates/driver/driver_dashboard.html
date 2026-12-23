@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static logistics_tags %}
+{% load static l10n logistics_tags %}
 {% block title %}App Repartidor{% endblock %}
 {% block extra_head %}
 <link rel="manifest" href="{% url 'logistics:driver_pwa_manifest' %}">
@@ -209,7 +209,7 @@ Traslados activos y entregas bajo tu custodia
         </div>
         {% if m.to_branch.latitude and m.to_branch.longitude %}
         <div>
-          <a href="https://www.google.com/maps/dir/?api=1&destination={{ m.to_branch.latitude }},{{ m.to_branch.longitude }}" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border bg-white hover:bg-[#FAF9F6] text-xs font-bold shadow-xs transition" style="border-color:#D8D5CB; color:var(--color-secondary);">
+          <a href="https://www.google.com/maps/dir/?api=1&destination={{ m.to_branch.latitude|unlocalize }},{{ m.to_branch.longitude|unlocalize }}" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border bg-white hover:bg-[#FAF9F6] text-xs font-bold shadow-xs transition" style="border-color:#D8D5CB; color:var(--color-secondary);">
             <span class="material-symbols-outlined text-base" style="color:var(--color-primary);">navigation</span>
             Abrir en Google Maps ({{ m.to_branch.city }})
           </a>

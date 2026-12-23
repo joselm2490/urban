@@ -6,6 +6,7 @@ from logistics.models import Branch, DispatchManifest, Shipment, ShipmentEvent, 
 from logistics.utils.audit_utils import append_history_log
 
 
+from .dispatch import driver_report_branch_arrival
 from .helpers import can_confirm_warehouse_custody, recommend_next_hop_for_shipment
 
 

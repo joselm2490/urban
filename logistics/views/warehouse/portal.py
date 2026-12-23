@@ -265,6 +265,22 @@ def warehouse_inspect_shipment_view(request, pk):
     if not shipment:
         messages.error(request, f"No se encontró ninguna guía con código '{tracking_code}'.")
         return redirect(f"{reverse('logistics:warehouse_branch_portal', args=[branch.pk])}?tab={return_tab}")
+
+    try:
+        res = warehouse_inspect_and_receive(
+            shipment=shipment,
+            branch=branch,
+            custodian_user=request.user,
+            condition_status=condition_status,
+            inspection_notes=inspection_notes,
+            receive_mode=receive_mode,
+            received_piece_ids=received_piece_ids,
+        )
+        messages.success(request, res.get('message') or f"Recepción física confirmada para {shipment.tracking_code}.")
+    except Exception as exc:
+        messages.error(request, str(exc))
+
+    return redirect(f"{reverse('logistics:warehouse_branch_portal', args=[branch.pk])}?tab={return_tab}")
 @login_required
 @tenant_required
 @requires_functionality('operate_warehouse')
