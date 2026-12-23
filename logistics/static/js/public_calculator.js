@@ -258,20 +258,34 @@
 
     const weightVal = parseFloat(weightEl.value || '');
     if (isNaN(weightVal) || weightVal <= 0) {
-      if (opts.explicit) {
-        errBox.textContent = 'Ingresa el peso del envío en kilogramos.';
+      if (opts.explicit || weightEl.value.trim() !== '') {
+        errBox.textContent = 'Ingresa el peso del envío en kilogramos (mayor a 0).';
         errBox.classList.remove('hidden');
       }
       return;
     }
 
-    const declaredVal = parseFloat(declaredInput.value || '0');
-    if (packageTypeSel.value === 'merchandise' && (isNaN(declaredVal) || declaredVal < 10)) {
-      if (opts.explicit) {
-        errBox.textContent = 'Ingresa el valor declarado de la mercancía (mínimo $10).';
+    const declaredRaw = declaredInput.value.trim();
+    const declaredVal = parseFloat(declaredRaw || '0');
+    if (packageTypeSel.value === 'merchandise') {
+      if (declaredRaw !== '' && (isNaN(declaredVal) || declaredVal < 10 || declaredVal > 5000)) {
+        errBox.textContent = declaredVal > 5000
+          ? 'El valor declarado máximo permitido es $5.000.'
+          : 'El valor declarado mínimo para mercancía es $10.';
         errBox.classList.remove('hidden');
+        declaredInput.classList.add('!border-rose-500');
+        return;
       }
-      return;
+      declaredInput.classList.remove('!border-rose-500');
+      if (declaredRaw === '' || isNaN(declaredVal) || declaredVal < 10) {
+        if (opts.explicit) {
+          errBox.textContent = 'Ingresa el valor declarado de la mercancía (mínimo $10).';
+          errBox.classList.remove('hidden');
+        }
+        return;
+      }
+    } else {
+      declaredInput.classList.remove('!border-rose-500');
     }
 
     if (routeBadge) routeBadge.textContent = 'Calculando ruta...';
