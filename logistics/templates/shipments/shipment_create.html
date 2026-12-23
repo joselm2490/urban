@@ -349,7 +349,7 @@ Tarifas Nacionales por Peso (kg) y Zona • Retiro en Oficina • Prepagado o CO
   <div class="bg-white rounded-3xl w-full shadow-2xl border overflow-hidden mx-auto" style="max-width: 30rem; border-color:#E2E0D8;">
     <!-- Dark Executive Header -->
     <div class="px-6 py-5 flex items-center gap-3.5" style="background:var(--color-secondary);">
-      <div class="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0" style="background:rgba(5,150,105,0.18); color:#10B981;">
+      <div class="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0" style="background:rgba(255,77,0,0.16); color:var(--color-primary);">
         <span class="material-symbols-outlined text-2xl">check_circle</span>
       </div>
       <div class="min-w-0">
@@ -396,9 +396,9 @@ Tarifas Nacionales por Peso (kg) y Zona • Retiro en Oficina • Prepagado o CO
 
       {% if created_whatsapp_url %}
       <a href="{{ created_whatsapp_url }}" target="_blank" rel="noopener"
-        class="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-white text-xs font-bold shadow-xs hover:opacity-95 transition"
-        style="background:var(--color-success, #059669);">
-        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.031 2C6.506 2 2.02 6.486 2.02 12.011c0 1.763.461 3.485 1.337 5.002L2 22l5.115-1.341a9.97 9.97 0 0 0 4.916 1.292h.004c5.524 0 10.011-4.487 10.011-10.011A9.954 9.954 0 0 0 19.11 4.93 9.95 9.95 0 0 0 12.031 2zm5.825 14.122c-.246.692-1.434 1.322-1.99 1.404-.51.076-1.172.108-1.89-.12-.436-.138-.996-.324-1.713-.633-3.014-1.302-4.982-4.337-5.133-4.538-.15-.201-1.224-1.629-1.224-3.107 0-1.479.774-2.206 1.049-2.507.275-.3.6-.376.8-.376.2 0 .4.002.575.011.184.009.432-.07.676.516.25.601.85 2.078.925 2.229.075.15.125.325.025.526-.1.2-.15.325-.3.5-.15.176-.315.392-.45.526-.15.15-.306.313-.131.614.175.3.778 1.284 1.671 2.08 1.148 1.024 2.116 1.342 2.416 1.492.3.15.475.125.65-.075.175-.201.75-.876.95-1.177.2-.3.4-.25.675-.15.275.1 1.75.826 2.05.976.3.15.5.225.575.351.075.125.075.726-.17 1.418z"/></svg>
+        class="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl border bg-white hover:bg-[#FAF9F6] text-xs font-bold transition"
+        style="border-color:#D8D5CB; color:var(--color-secondary);">
+        <svg class="w-4 h-4 shrink-0" style="color:var(--color-success, #059669);" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.031 2C6.506 2 2.02 6.486 2.02 12.011c0 1.763.461 3.485 1.337 5.002L2 22l5.115-1.341a9.97 9.97 0 0 0 4.916 1.292h.004c5.524 0 10.011-4.487 10.011-10.011A9.954 9.954 0 0 0 19.11 4.93 9.95 9.95 0 0 0 12.031 2zm5.825 14.122c-.246.692-1.434 1.322-1.99 1.404-.51.076-1.172.108-1.89-.12-.436-.138-.996-.324-1.713-.633-3.014-1.302-4.982-4.337-5.133-4.538-.15-.201-1.224-1.629-1.224-3.107 0-1.479.774-2.206 1.049-2.507.275-.3.6-.376.8-.376.2 0 .4.002.575.011.184.009.432-.07.676.516.25.601.85 2.078.925 2.229.075.15.125.325.025.526-.1.2-.15.325-.3.5-.15.176-.315.392-.45.526-.15.15-.306.313-.131.614.175.3.778 1.284 1.671 2.08 1.148 1.024 2.116 1.342 2.416 1.492.3.15.475.125.65-.075.175-.201.75-.876.95-1.177.2-.3.4-.25.675-.15.275.1 1.75.826 2.05.976.3.15.5.225.575.351.075.125.075.726-.17 1.418z"/></svg>
         <span>Enviar Guía y Tracking por WhatsApp</span>
       </a>
       {% endif %}
